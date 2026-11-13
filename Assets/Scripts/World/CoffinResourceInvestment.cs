@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,14 +15,19 @@ public class CoffinResourceInvestment : MonoBehaviour
     public static bool IsMenuOpen { get; private set; }
     public static bool ShouldPauseSimulation => IsMenuOpen && activeMenu != null && activeMenu.pauseGameWhileOpen;
     private static CoffinResourceInvestment activeMenu;
+    public bool PauseGameWhileOpen=>pauseGameWhileOpen;
+    public int FleshCost=>fleshCost;
+    public bool HasPendingProduction=>FindSavedInvestment(GetCurrentSave())!=null;
 
     [Header("INTERACTION")]
     [SerializeField, Min(0.5f)] private float interactionRange = 2.5f;
     [Tooltip("Tolerance verticale entre les pieds de Princess et ce point. Assigne un point près de la face accessible du cercueil.")]
     [SerializeField, Min(0f)] private float verticalInteractionRange = 1.25f;
     [SerializeField] private Transform interactionPoint;
-    [SerializeField] private bool pauseGameWhileOpen = true;
+    [SerializeField] private bool pauseGameWhileOpen = false;
     [SerializeField] private bool debugInteraction = false;
+    [Header("PERSISTENCE")]
+    [SerializeField] private string persistentCoffinId;
 
     [Header("UI — ASSIGN TON CANVAS ET TON PREFAB") ]
     [SerializeField] private Canvas menuCanvas;
@@ -52,6 +58,8 @@ public class CoffinResourceInvestment : MonoBehaviour
     private Text statusLegacy;
     private TMP_Text resourceSummaryTmp;
     private bool interactionPointSearchComplete;
+    private string resolvedCoffinId;
+    private string lastStatusMessage = "Choisis une ressource à confier à ce cercueil.";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -69,27 +77,9 @@ public class CoffinResourceInvestment : MonoBehaviour
 
     private void Awake()
     {
-        ResolveInteractionPoint();
-
-        if (menuCanvas == null)
-            menuCanvas = GetComponentInChildren<Canvas>(true);
-
-        if (menuCanvas == null)
-        {
-            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            if (canvases.Length == 1) menuCanvas = canvases[0];
-            else
-            {
-                Debug.LogError("CoffinResourceInvestment : aucun Canvas dédié trouvé. Assigne CoffinUICanvas dans Menu Canvas.", this);
-                return;
-            }
-        }
-
-        ConfigureRuntimeCanvas();
-        BuildInvestmentMenu();
-        UIPanelVisibility.Prepare(panelInstance, ref panelCanvasGroup, false);
-        WireButtons();
-        RefreshButtonLabels();
+        ResolveInteractionPoint();if(menuCanvas==null)menuCanvas=GetComponentInChildren<Canvas>(true);
+        if(menuCanvas!=null)menuCanvas.gameObject.SetActive(false);
+        resolvedCoffinId=BuildPersistentCoffinId();
     }
 
     private void ConfigureRuntimeCanvas()
@@ -307,13 +297,7 @@ public class CoffinResourceInvestment : MonoBehaviour
     private void Update()
     {
         ResolveInteractionPoint();
-        if (IsMenuOpen && activeMenu == this)
-        {
-            PickupPrompt.HideHintFor(this);
-            if (GameInputBindings.WasPausePressedThisFrame()) { CloseMenu(true); return; }
-            RefreshButtonLabels();
-            return;
-        }
+        if(IsMenuOpen&&activeMenu==this){PickupPrompt.HideHintFor(this);return;}
 
         // Use the same central gate as the bed and Core, plus the coffin-specific single-menu guard.
         if (!MenuInputController.CanUseWorldInteractions || IsMenuOpen)
@@ -327,7 +311,7 @@ public class CoffinResourceInvestment : MonoBehaviour
         {
             string keyName = GameInputBindings.GetKeyDisplayName(GameInputBindings.GetKey(GameplayAction.OpenCoffin));
             string hint = "[" + keyName + "] OUVRIR LE CERCUEIL";
-            if (panelInstance == null) hint += " (UI NON CONFIGURÉE)";
+            if (InventoryUI.Instance == null) hint += " (INVENTAIRE UI ABSENT)";
             PickupPrompt.ShowHintFor(this, hint, 105, interactionPoint != null ? interactionPoint : transform);
         }
         else PickupPrompt.HideHintFor(this);
@@ -450,113 +434,88 @@ public class CoffinResourceInvestment : MonoBehaviour
 
     private void OpenMenu()
     {
-        if (panelInstance == null)
-        {
-            Debug.LogError("CoffinResourceInvestment : assigne Menu Canvas et Menu Panel Prefab dans l'Inspector du cercueil.", this);
-            return;
-        }
-        if (activeMenu != null && activeMenu != this) activeMenu.CloseMenu(false);
-        activeMenu = this;
-        IsMenuOpen = true;
-        RefreshButtonLabels();
-        UIPanelVisibility.SetVisible(panelInstance, ref panelCanvasGroup, true);
-        SetStatus("Investis une ressource : le rendement sera versé au prochain lever du jour.");
-        MenuInputController.EnsureExistsForMenus();
-        MenuInputController.RefreshTimeScalePolicy();
-        MenuInputController.RefreshCursorPolicy();
+        if(activeMenu!=null&&activeMenu!=this)activeMenu.CloseMenu(false);
+        InventoryUI inv=InventoryUI.Instance;if(inv==null)inv=FindAnyObjectByType<InventoryUI>();
+        if(inv==null||!inv.OpenForCoffin(this)){lastStatusMessage="Inventaire indisponible.";Debug.LogError("InventoryUI absent pour le Coffin.",this);return;}
+        activeMenu=this;IsMenuOpen=true;lastStatusMessage=HasPendingProduction?"Ce cercueil contient déjà une production en attente.":"Clique une ressource ou glisse-la dans l'emplacement central.";
+        MenuInputController.EnsureExistsForMenus();MenuInputController.RefreshTimeScalePolicy();MenuInputController.RefreshCursorPolicy();
     }
-
-    private void CloseFromButton() => CloseMenu(false);
-
+    private void CloseFromButton()=>CloseMenu(false);
     private void CloseMenu(bool escapePressed)
     {
-        if (panelInstance != null) UIPanelVisibility.SetVisible(panelInstance, ref panelCanvasGroup, false);
-        if (activeMenu == this) activeMenu = null;
-        IsMenuOpen = activeMenu != null;
-        MenuInputController.RefreshTimeScalePolicy();
-        MenuInputController.RefreshCursorPolicy();
-        if (escapePressed) MenuInputController.MarkEscapeConsumedThisFrame();
+        if(activeMenu==this){activeMenu=null;IsMenuOpen=false;}
+        InventoryUI inv=InventoryUI.Instance;if(inv!=null)inv.CloseCoffinMenuFromOwner(this);
+        MenuInputController.RefreshTimeScalePolicy();MenuInputController.RefreshCursorPolicy();if(escapePressed)MenuInputController.MarkEscapeConsumedThisFrame();
     }
-
-    private void InvestFlesh() => Invest(ResourceKind.Flesh, fleshCost, fleshReturnNextDay);
-    private void InvestAxe() => Invest(ResourceKind.Axe, axeMaterialCost, axeMaterialReturnNextDay);
-    private void InvestShovel() => Invest(ResourceKind.Shovel, shovelMaterialCost, shovelMaterialReturnNextDay);
-    private void InvestUmbrella() => Invest(ResourceKind.Umbrella, umbrellaMaterialCost, umbrellaMaterialReturnNextDay);
-
-    private enum ResourceKind { Flesh, Axe, Shovel, Umbrella }
-
-    private void Invest(ResourceKind kind, int cost, int reward)
+    public void NotifyMenuClosedFromInventory()
     {
-        SaveManager saveManager = SaveManager.Instance;
-        SaveData data = saveManager != null && saveManager.HasSave ? saveManager.CurrentSave : null;
-        if (data == null)
-        { SetStatus("Sauvegarde indisponible : aucun investissement effectué."); return; }
-        if (cost <= 0 || reward < 0)
-        { SetStatus("Coût ou rendement invalide dans l'Inspector."); return; }
-
-        FleshManager flesh = FleshManager.Instance;
-        InventoryManager inventory = InventoryManager.Instance;
-        bool paid = false;
-        switch (kind)
-        {
-            case ResourceKind.Flesh:
-                if (flesh == null || flesh.GetFlesh() < cost) { SetStatus("Pas assez de chair."); return; }
-                paid = flesh.RemoveFleshWithoutImmediateSave(cost);
-                if (paid) data.coffinPendingFleshReturn += reward;
-                break;
-            case ResourceKind.Axe:
-                if (inventory == null || inventory.GetAxeMaterial() < cost) { SetStatus("Pas assez de matériaux Axe."); return; }
-                paid = inventory.TryRemoveMaterials(cost, 0, 0, false);
-                if (paid) data.coffinPendingAxeReturn += reward;
-                break;
-            case ResourceKind.Shovel:
-                if (inventory == null || inventory.GetShovelMaterial() < cost) { SetStatus("Pas assez de matériaux Shovel."); return; }
-                paid = inventory.TryRemoveMaterials(0, cost, 0, false);
-                if (paid) data.coffinPendingShovelReturn += reward;
-                break;
-            case ResourceKind.Umbrella:
-                if (inventory == null || inventory.GetUmbrellaMaterial() < cost) { SetStatus("Pas assez de matériaux Umbrella."); return; }
-                paid = inventory.TryRemoveMaterials(0, 0, cost, false);
-                if (paid) data.coffinPendingUmbrellaReturn += reward;
-                break;
-        }
-
-        if (!paid) { SetStatus("Investissement impossible, aucun coût débité."); return; }
-        data.hasCoffinInvestmentState = data.coffinPendingFleshReturn > 0 || data.coffinPendingAxeReturn > 0 ||
-            data.coffinPendingShovelReturn > 0 || data.coffinPendingUmbrellaReturn > 0;
-        saveManager.SaveGame();
-        SetStatus("Investissement enregistré. Rendement dû au prochain lever du jour.");
+        if(activeMenu==this){activeMenu=null;IsMenuOpen=false;}MenuInputController.RefreshTimeScalePolicy();MenuInputController.RefreshCursorPolicy();
     }
-
+    public string GetProductionSlotDescription()
+    {
+        CoffinInvestmentSaveState s=FindSavedInvestment(GetCurrentSave());
+        if(s==null)return "EMPLACEMENT VIDE\n\nDépose une ressource ici pour lancer une production.";
+        return "EN PRODUCTION\n\n"+GetResourceName(s.resourceKind)+"\n\n+"+Mathf.Max(0,s.returnAmount)+" au prochain lever du jour";
+    }
+    public string GetLastStatusMessage()=>string.IsNullOrEmpty(lastStatusMessage)?"Dépose une ressource pour lancer une production.":lastStatusMessage;
+    public bool TryAcceptProduction(int kind)
+    {
+        SaveManager saver=SaveManager.Instance;SaveData data=saver!=null&&saver.HasSave?saver.CurrentSave:null;
+        if(data==null){lastStatusMessage="Sauvegarde indisponible.";return false;}
+        if(kind<0||kind>3){lastStatusMessage="Ressource inconnue.";return false;}
+        if(FindSavedInvestment(data)!=null){lastStatusMessage="Ce cercueil est déjà occupé.";return false;}
+        int cost,reward;
+        switch(kind){case 0:cost=fleshCost;reward=fleshReturnNextDay;break;case 1:cost=axeMaterialCost;reward=axeMaterialReturnNextDay;break;case 2:cost=shovelMaterialCost;reward=shovelMaterialReturnNextDay;break;default:cost=umbrellaMaterialCost;reward=umbrellaMaterialReturnNextDay;break;}
+        if(cost<=0||reward<0){lastStatusMessage="Coût ou rendement invalide.";return false;}
+        bool paid=false;
+        if(kind==0){FleshManager f=FleshManager.Instance;if(f==null||f.GetFlesh()<cost){lastStatusMessage="Pas assez de chair.";return false;}paid=f.RemoveFleshWithoutImmediateSave(cost);}
+        else
+        {
+            InventoryManager inv=InventoryManager.Instance;if(inv==null){lastStatusMessage="Inventaire indisponible.";return false;}
+            if(kind==1){if(inv.GetAxeMaterial()<cost){lastStatusMessage="Pas assez d'Axe.";return false;}paid=inv.TryRemoveMaterials(cost,0,0,false);}
+            else if(kind==2){if(inv.GetShovelMaterial()<cost){lastStatusMessage="Pas assez de Shovel.";return false;}paid=inv.TryRemoveMaterials(0,cost,0,false);}
+            else{if(inv.GetUmbrellaMaterial()<cost){lastStatusMessage="Pas assez d'Umbrella.";return false;}paid=inv.TryRemoveMaterials(0,0,cost,false);}
+        }
+        if(!paid){lastStatusMessage="Débit impossible.";return false;}
+        List<CoffinInvestmentSaveState> entries=new List<CoffinInvestmentSaveState>(data.coffinInvestments??new CoffinInvestmentSaveState[0]);
+        entries.Add(new CoffinInvestmentSaveState{coffinId=GetPersistentCoffinId(),resourceKind=kind,returnAmount=reward});
+        data.coffinInvestments=entries.ToArray();data.hasCoffinInvestmentState=true;saver.SaveGame();
+        lastStatusMessage=GetResourceName(kind)+" confié au cercueil. +"+reward+" sera rendu à l'aube.";return true;
+    }
+    private SaveData GetCurrentSave()=>SaveManager.Instance!=null&&SaveManager.Instance.HasSave?SaveManager.Instance.CurrentSave:null;
+    private CoffinInvestmentSaveState FindSavedInvestment(SaveData data)
+    {
+        if(data==null||data.coffinInvestments==null)return null;string id=GetPersistentCoffinId();
+        for(int i=0;i<data.coffinInvestments.Length;i++){var s=data.coffinInvestments[i];if(s!=null&&s.coffinId==id)return s;}return null;
+    }
+    private string BuildPersistentCoffinId()
+    {
+        if(!string.IsNullOrWhiteSpace(persistentCoffinId))return persistentCoffinId.Trim();
+        Stack<string> names=new Stack<string>();Transform t=transform;while(t!=null){names.Push(t.GetSiblingIndex()+":"+t.name);t=t.parent;}
+        Vector3 p=transform.position;return gameObject.scene.path+"|"+string.Join("/",names.ToArray())+"|"+Mathf.RoundToInt(p.x*100f)+":"+Mathf.RoundToInt(p.y*100f)+":"+Mathf.RoundToInt(p.z*100f);
+    }
+    private string GetPersistentCoffinId(){if(!string.IsNullOrEmpty(persistentCoffinId))return persistentCoffinId.Trim();if(string.IsNullOrEmpty(resolvedCoffinId))resolvedCoffinId=BuildPersistentCoffinId();return resolvedCoffinId;}
+    private static string GetResourceName(int k){switch(k){case 0:return "Chair";case 1:return "Matériau Axe";case 2:return "Matériau Shovel";case 3:return "Matériau Umbrella";default:return "Ressource inconnue";}}
+    private void InvestFlesh()=>TryAcceptProduction(0);
+    private void InvestAxe()=>TryAcceptProduction(1);
+    private void InvestShovel()=>TryAcceptProduction(2);
+    private void InvestUmbrella()=>TryAcceptProduction(3);
+    private enum ResourceKind{Flesh,Axe,Shovel,Umbrella}
+    private void Invest(ResourceKind kind,int cost,int reward)=>TryAcceptProduction((int)kind);
     private static void HandleDayStarted()
     {
-        SaveManager saveManager = SaveManager.Instance;
-        SaveData data = saveManager != null && saveManager.HasSave ? saveManager.CurrentSave : null;
-        if (data == null) return;
-
-        int fleshReturn = Mathf.Max(0, data.coffinPendingFleshReturn);
-        int axeReturn = Mathf.Max(0, data.coffinPendingAxeReturn);
-        int shovelReturn = Mathf.Max(0, data.coffinPendingShovelReturn);
-        int umbrellaReturn = Mathf.Max(0, data.coffinPendingUmbrellaReturn);
-        if (fleshReturn + axeReturn + shovelReturn + umbrellaReturn <= 0) return;
-
-        if (fleshReturn > 0 && FleshManager.Instance == null)
-        { Debug.LogWarning("CoffinResourceInvestment : FleshManager absent au lever du jour ; rendement gardé en attente."); return; }
-        if ((axeReturn > 0 || shovelReturn > 0 || umbrellaReturn > 0) && InventoryManager.Instance == null)
-        { Debug.LogWarning("CoffinResourceInvestment : InventoryManager absent au lever du jour ; rendement gardé en attente."); return; }
-
-        // Clear the pending claim before the one authoritative save to prevent duplicate rewards.
-        data.coffinPendingFleshReturn = 0;
-        data.coffinPendingAxeReturn = 0;
-        data.coffinPendingShovelReturn = 0;
-        data.coffinPendingUmbrellaReturn = 0;
-        data.hasCoffinInvestmentState = false;
-
-        if (fleshReturn > 0) FleshManager.Instance.AddFleshWithoutImmediateSave(fleshReturn);
-        if (InventoryManager.Instance != null)
-            InventoryManager.Instance.AddMaterialsWithoutImmediateSave(axeReturn, shovelReturn, umbrellaReturn);
-        saveManager.SaveGame();
-        Debug.Log("Cercueil : rendements du lendemain distribués (chair " + fleshReturn + ", Axe " + axeReturn + ", Shovel " + shovelReturn + ", Umbrella " + umbrellaReturn + ").");
+        SaveManager saver=SaveManager.Instance;SaveData data=saver!=null&&saver.HasSave?saver.CurrentSave:null;if(data==null)return;
+        int flesh=Mathf.Max(0,data.coffinPendingFleshReturn),axe=Mathf.Max(0,data.coffinPendingAxeReturn),shovel=Mathf.Max(0,data.coffinPendingShovelReturn),umbrella=Mathf.Max(0,data.coffinPendingUmbrellaReturn);
+        CoffinInvestmentSaveState[] entries=data.coffinInvestments??new CoffinInvestmentSaveState[0];
+        for(int i=0;i<entries.Length;i++){var s=entries[i];if(s==null)continue;switch(s.resourceKind){case 0:flesh+=Mathf.Max(0,s.returnAmount);break;case 1:axe+=Mathf.Max(0,s.returnAmount);break;case 2:shovel+=Mathf.Max(0,s.returnAmount);break;case 3:umbrella+=Mathf.Max(0,s.returnAmount);break;}}
+        if(flesh+axe+shovel+umbrella<=0)return;
+        if(flesh>0&&FleshManager.Instance==null)return;
+        if((axe>0||shovel>0||umbrella>0)&&InventoryManager.Instance==null)return;
+        data.coffinPendingFleshReturn=data.coffinPendingAxeReturn=data.coffinPendingShovelReturn=data.coffinPendingUmbrellaReturn=0;
+        data.coffinInvestments=new CoffinInvestmentSaveState[0];data.hasCoffinInvestmentState=false;
+        if(flesh>0)FleshManager.Instance.AddFleshWithoutImmediateSave(flesh);
+        if(InventoryManager.Instance!=null)InventoryManager.Instance.AddMaterialsWithoutImmediateSave(axe,shovel,umbrella);
+        saver.SaveGame();
     }
 
     private void SetStatus(string message)
