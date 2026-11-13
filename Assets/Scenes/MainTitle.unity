@@ -1600,6 +1600,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuManager
   gameSceneName: Main
+  characterCreatorSceneName: DollCreator_Standalone
   startButton: {fileID: 1596402875}
   newGameButton: {fileID: 1119768412}
   settingsButton: {fileID: 2071852410}

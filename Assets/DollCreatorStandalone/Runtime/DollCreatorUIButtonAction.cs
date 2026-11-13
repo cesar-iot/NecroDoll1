@@ -61,7 +61,7 @@ namespace Project.DollCreatorStandalone
                     case DollCreatorButtonAction.ShowClothingCategory: manager.ShowClothingCategory(inventoryCategory); break;
                     case DollCreatorButtonAction.ShowAccessoryCategory: manager.ShowAccessoryCategory(inventoryCategory); break;
                     case DollCreatorButtonAction.Reset: manager.ResetAll(); break;
-                    case DollCreatorButtonAction.Confirm: manager.ConfirmAndSave(); break;
+                    case DollCreatorButtonAction.Confirm: manager.ConfirmAndStartGame(); break;
                     case DollCreatorButtonAction.SelectColorZoneX: manager.SelectColorZoneX(); break;
                     case DollCreatorButtonAction.SelectColorZoneY: manager.SelectColorZoneY(); break;
                     case DollCreatorButtonAction.SelectColorZoneZ: manager.SelectColorZoneZ(); break;

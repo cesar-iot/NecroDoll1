@@ -7,6 +7,7 @@ public class MainMenuManager : MonoBehaviour
 {
     [Header("Scene")]
     [SerializeField] private string gameSceneName = "Main";
+    [SerializeField] private string characterCreatorSceneName = "DollCreator_Standalone";
 
     [Header("Menu Buttons")]
     [SerializeField] private Button startButton;
@@ -101,7 +102,7 @@ public class MainMenuManager : MonoBehaviour
         PauseManager.ResetPauseStateForNewGame();
 
         HideConfirmation();
-        LoadGameScene();
+        LoadCharacterCreatorScene();
     }
 
     public void OpenSettings()
@@ -116,6 +117,23 @@ public class MainMenuManager : MonoBehaviour
         if (settingsButton != null) settingsButton.onClick.RemoveListener(OpenSettings);
         if (confirmButton != null) confirmButton.onClick.RemoveListener(ConfirmNewGame);
         if (cancelButton != null) cancelButton.onClick.RemoveListener(HideConfirmation);
+    }
+
+    private void LoadCharacterCreatorScene()
+    {
+        Time.timeScale = 1f;
+        MenuInputController.EnsureExistsForMenus();
+        if (Application.CanStreamedLevelBeLoaded(characterCreatorSceneName))
+        {
+            SceneManager.LoadScene(characterCreatorSceneName);
+        }
+        else
+        {
+            Debug.LogError(
+                "Scene '" + characterCreatorSceneName +
+                "' was not found. Check Build Profiles > Scene List."
+            );
+        }
     }
 
     private void LoadGameScene()
