@@ -50,6 +50,7 @@ public class CoffinResourceInvestment : MonoBehaviour
     private Button fleshButton, axeButton, shovelButton, umbrellaButton, closeButton;
     private TMP_Text statusTmp;
     private Text statusLegacy;
+    private TMP_Text resourceSummaryTmp;
     private bool interactionPointSearchComplete;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -64,29 +65,224 @@ public class CoffinResourceInvestment : MonoBehaviour
         DayNightCycle.DayStarted += HandleDayStarted;
     }
 
+    private bool ownsDetachedCanvas;
+
     private void Awake()
     {
         ResolveInteractionPoint();
+
+        if (menuCanvas == null)
+            menuCanvas = GetComponentInChildren<Canvas>(true);
+
         if (menuCanvas == null)
         {
             Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             if (canvases.Length == 1) menuCanvas = canvases[0];
             else
             {
-                Debug.LogWarning("CoffinResourceInvestment : assigne explicitement Menu Canvas. Il y a " + canvases.Length + " Canvas actifs ; le script ne choisira pas un Canvas arbitraire.", this);
+                Debug.LogError("CoffinResourceInvestment : aucun Canvas dédié trouvé. Assigne CoffinUICanvas dans Menu Canvas.", this);
                 return;
             }
         }
-        if (menuPanelPrefab == null)
-        {
-            Debug.LogWarning("CoffinResourceInvestment : assigne Menu Panel Prefab pour le menu d'investissement.", this);
-            return;
-        }
 
-        panelInstance = Instantiate(menuPanelPrefab, menuCanvas.transform, false);
-        panelInstance.name = menuPanelPrefab.name + " (Coffin Instance)";
+        ConfigureRuntimeCanvas();
+        BuildInvestmentMenu();
         UIPanelVisibility.Prepare(panelInstance, ref panelCanvasGroup, false);
         WireButtons();
+        RefreshButtonLabels();
+    }
+
+    private void ConfigureRuntimeCanvas()
+    {
+        if (menuCanvas == null) return;
+
+        menuCanvas.gameObject.SetActive(true);
+        // A Screen Space Overlay canvas must not inherit the coffin's world transform.
+        if (menuCanvas.transform.parent != null)
+        {
+            menuCanvas.transform.SetParent(null, false);
+            ownsDetachedCanvas = true;
+        }
+
+        RectTransform canvasRect = menuCanvas.GetComponent<RectTransform>();
+        if (canvasRect != null)
+        {
+            canvasRect.localPosition = Vector3.zero;
+            canvasRect.localRotation = Quaternion.identity;
+            canvasRect.localScale = Vector3.one;
+            canvasRect.anchorMin = Vector2.zero;
+            canvasRect.anchorMax = Vector2.one;
+            canvasRect.offsetMin = Vector2.zero;
+            canvasRect.offsetMax = Vector2.zero;
+            canvasRect.pivot = new Vector2(0.5f, 0.5f);
+        }
+
+        menuCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        menuCanvas.worldCamera = null;
+        menuCanvas.overrideSorting = true;
+        menuCanvas.sortingOrder = 20;
+
+        CanvasScaler scaler = menuCanvas.GetComponent<CanvasScaler>();
+        if (scaler == null) scaler = menuCanvas.gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+
+        if (menuCanvas.GetComponent<GraphicRaycaster>() == null)
+            menuCanvas.gameObject.AddComponent<GraphicRaycaster>();
+    }
+
+    private void BuildInvestmentMenu()
+    {
+        if (menuCanvas == null) return;
+
+        panelInstance = new GameObject("Coffin Investment Menu",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+        panelInstance.transform.SetParent(menuCanvas.transform, false);
+
+        RectTransform root = panelInstance.GetComponent<RectTransform>();
+        root.anchorMin = Vector2.zero;
+        root.anchorMax = Vector2.one;
+        root.offsetMin = Vector2.zero;
+        root.offsetMax = Vector2.zero;
+        root.localScale = Vector3.one;
+
+        Image overlay = panelInstance.GetComponent<Image>();
+        overlay.sprite = GetBuiltInUiSprite();
+        overlay.color = new Color(0.012f, 0.014f, 0.022f, 0.64f);
+        overlay.raycastTarget = true;
+
+        RectTransform card = CreateMenuImage("Coffin Investment Window", panelInstance.transform,
+            new Vector2(900f, 620f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Color(0.075f, 0.064f, 0.078f, 0.99f));
+        AddMenuOutline(card.gameObject, new Color(0.57f, 0.40f, 0.25f, 1f), 2f);
+
+        RectTransform header = CreateMenuImage("Coffin Investment Header", card,
+            new Vector2(900f, 104f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            Vector2.zero, new Color(0.16f, 0.105f, 0.09f, 1f));
+
+        CreateMenuText("Coffin Menu Title", header, "LES OFFRANDES DU CERCUEIL",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-8f, 10f),
+            new Vector2(700f, 44f), 29f, new Color(0.94f, 0.82f, 0.64f, 1f),
+            TextAlignmentOptions.Center, FontStyles.Bold);
+
+        CreateMenuText("Coffin Menu Subtitle", header,
+            "Confie une ressource au cercueil. Elle te sera rendue au prochain lever du jour.",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-8f, -27f),
+            new Vector2(760f, 28f), 15f, new Color(0.76f, 0.69f, 0.64f, 1f),
+            TextAlignmentOptions.Center, FontStyles.Normal);
+
+        Button close = CreateMenuButton("Close Button", header, "×",
+            new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-40f, 0f),
+            new Vector2(48f, 48f), new Color(0.34f, 0.17f, 0.16f, 1f), 27f);
+
+        resourceSummaryTmp = CreateMenuText("Resource Summary", card,
+            "EN POSSESSION : —",
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f),
+            new Vector2(790f, 34f), 16f, new Color(0.82f, 0.76f, 0.68f, 1f),
+            TextAlignmentOptions.Center, FontStyles.Bold);
+
+        fleshButton = CreateMenuButton("Flesh Button", card, "CHAIR\n5  →  +20 DEMAIN",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-190f, 62f),
+            new Vector2(350f, 140f), new Color(0.34f, 0.17f, 0.17f, 1f), 20f);
+
+        axeButton = CreateMenuButton("Axe Button", card, "MATÉRIAU AXE\n1  →  +3 DEMAIN",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(190f, 62f),
+            new Vector2(350f, 140f), new Color(0.28f, 0.22f, 0.15f, 1f), 19f);
+
+        shovelButton = CreateMenuButton("Shovel Button", card, "MATÉRIAU SHOVEL\n1  →  +3 DEMAIN",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-190f, -100f),
+            new Vector2(350f, 140f), new Color(0.15f, 0.25f, 0.31f, 1f), 19f);
+
+        umbrellaButton = CreateMenuButton("Umbrella Button", card, "MATÉRIAU UMBRELLA\n1  →  +3 DEMAIN",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(190f, -100f),
+            new Vector2(350f, 140f), new Color(0.25f, 0.19f, 0.33f, 1f), 19f);
+
+        statusTmp = CreateMenuText("Status", card,
+            "Le rendement sera distribué au prochain lever du jour.",
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f),
+            new Vector2(800f, 52f), 15f, new Color(0.91f, 0.80f, 0.65f, 1f),
+            TextAlignmentOptions.Center, FontStyles.Normal);
+
+        closeButton = close;
+    }
+
+    private RectTransform CreateMenuImage(string objectName, Transform parent, Vector2 size,
+        Vector2 anchor, Vector2 pivot, Vector2 position, Color color)
+    {
+        GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+        Image image = go.GetComponent<Image>();
+        image.sprite = GetBuiltInUiSprite();
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        return rect;
+    }
+
+    private TMP_Text CreateMenuText(string objectName, Transform parent, string value,
+        Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, float fontSize,
+        Color color, TextAlignmentOptions alignment, FontStyles fontStyle)
+    {
+        GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+        TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
+        if (TMP_Settings.defaultFontAsset != null)
+            text.font = TMP_Settings.defaultFontAsset;
+        text.text = value;
+        text.fontSize = fontSize;
+        text.color = color;
+        text.alignment = alignment;
+        text.fontStyle = fontStyle;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private Button CreateMenuButton(string objectName, Transform parent, string caption,
+        Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, Color color, float fontSize)
+    {
+        RectTransform rect = CreateMenuImage(objectName, parent, size, anchor, pivot, position, color);
+        Button button = rect.gameObject.AddComponent<Button>();
+        Image image = rect.GetComponent<Image>();
+        button.targetGraphic = image;
+        button.transition = Selectable.Transition.ColorTint;
+        ColorBlock colors = button.colors;
+        colors.normalColor = color;
+        colors.highlightedColor = new Color(Mathf.Min(1f, color.r + 0.13f), Mathf.Min(1f, color.g + 0.13f), Mathf.Min(1f, color.b + 0.13f), color.a);
+        colors.pressedColor = new Color(color.r * 0.75f, color.g * 0.75f, color.b * 0.75f, color.a);
+        button.colors = colors;
+
+        CreateMenuText(objectName + " Label", rect, caption,
+            Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero,
+            size - new Vector2(12f, 12f), fontSize, new Color(0.96f, 0.91f, 0.84f, 1f),
+            TextAlignmentOptions.Center, FontStyles.Bold);
+        return button;
+    }
+
+    private static Sprite GetBuiltInUiSprite()
+    {
+        return Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+    }
+
+    private static void AddMenuOutline(GameObject target, Color color, float thickness)
+    {
+        Outline outline = target.GetComponent<Outline>();
+        if (outline == null) outline = target.AddComponent<Outline>();
+        outline.effectColor = color;
+        outline.effectDistance = new Vector2(thickness, -thickness);
+        outline.useGraphicAlpha = true;
     }
 
     private void OnDisable()
@@ -105,6 +301,7 @@ public class CoffinResourceInvestment : MonoBehaviour
         if (shovelButton != null) shovelButton.onClick.RemoveListener(InvestShovel);
         if (umbrellaButton != null) umbrellaButton.onClick.RemoveListener(InvestUmbrella);
         if (panelInstance != null) Destroy(panelInstance);
+        if (ownsDetachedCanvas && menuCanvas != null) Destroy(menuCanvas.gameObject);
     }
 
     private void Update()
@@ -113,7 +310,8 @@ public class CoffinResourceInvestment : MonoBehaviour
         if (IsMenuOpen && activeMenu == this)
         {
             PickupPrompt.HideHintFor(this);
-            if (GameInputBindings.WasPausePressedThisFrame()) CloseMenu(true);
+            if (GameInputBindings.WasPausePressedThisFrame()) { CloseMenu(true); return; }
+            RefreshButtonLabels();
             return;
         }
 
@@ -222,11 +420,23 @@ public class CoffinResourceInvestment : MonoBehaviour
 
     private void RefreshButtonLabels()
     {
-        if (!updateButtonLabelsWithInvestmentDetails) return;
-        SetButtonText(fleshButton, "Investir " + fleshCost + " Chair → " + fleshReturnNextDay + " demain");
-        SetButtonText(axeButton, "Investir " + axeMaterialCost + " matériau Axe → " + axeMaterialReturnNextDay + " demain");
-        SetButtonText(shovelButton, "Investir " + shovelMaterialCost + " matériau Shovel → " + shovelMaterialReturnNextDay + " demain");
-        SetButtonText(umbrellaButton, "Investir " + umbrellaMaterialCost + " matériau Umbrella → " + umbrellaMaterialReturnNextDay + " demain");
+        FleshManager flesh = FleshManager.Instance;
+        InventoryManager inventory = InventoryManager.Instance;
+
+        int fleshAmount = flesh != null ? flesh.GetFlesh() : 0;
+        int axeAmount = inventory != null ? inventory.GetAxeMaterial() : 0;
+        int shovelAmount = inventory != null ? inventory.GetShovelMaterial() : 0;
+        int umbrellaAmount = inventory != null ? inventory.GetUmbrellaMaterial() : 0;
+
+        SetButtonText(fleshButton, "CHAIR\nOFFRIR " + fleshCost + "  →  +" + fleshReturnNextDay + " DEMAIN");
+        SetButtonText(axeButton, "MATÉRIAU AXE\nOFFRIR " + axeMaterialCost + "  →  +" + axeMaterialReturnNextDay + " DEMAIN");
+        SetButtonText(shovelButton, "MATÉRIAU SHOVEL\nOFFRIR " + shovelMaterialCost + "  →  +" + shovelMaterialReturnNextDay + " DEMAIN");
+        SetButtonText(umbrellaButton, "MATÉRIAU UMBRELLA\nOFFRIR " + umbrellaMaterialCost + "  →  +" + umbrellaMaterialReturnNextDay + " DEMAIN");
+
+        if (resourceSummaryTmp != null)
+            resourceSummaryTmp.text = "EN POSSESSION  •  CHAIR " + fleshAmount +
+                "     AXE " + axeAmount + "     SHOVEL " + shovelAmount +
+                "     UMBRELLA " + umbrellaAmount;
     }
 
     private static void SetButtonText(Button button, string caption)
@@ -248,6 +458,7 @@ public class CoffinResourceInvestment : MonoBehaviour
         if (activeMenu != null && activeMenu != this) activeMenu.CloseMenu(false);
         activeMenu = this;
         IsMenuOpen = true;
+        RefreshButtonLabels();
         UIPanelVisibility.SetVisible(panelInstance, ref panelCanvasGroup, true);
         SetStatus("Investis une ressource : le rendement sera versé au prochain lever du jour.");
         MenuInputController.EnsureExistsForMenus();
