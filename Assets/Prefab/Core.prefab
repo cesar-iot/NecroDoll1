@@ -1607,7 +1607,7 @@ RectTransform:
   m_GameObject: {fileID: 2125915517749248842}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5993399320096458486}
@@ -1616,13 +1616,13 @@ RectTransform:
   - {fileID: 3989672298292866691}
   - {fileID: 3062886225913660481}
   - {fileID: 8591553514035719490}
-  m_Father: {fileID: 5095284628339952387}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &3725592623682225903
 Canvas:
   m_ObjectHideFlags: 0
@@ -2822,7 +2822,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Unlock Crow Servant
+  m_text: 'Craft Umbrella
 
 '
   m_isRightToLeft: 0
@@ -3234,7 +3234,6 @@ Transform:
   m_LocalScale: {x: 500, y: 500, z: 500}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3950323261674336467}
   - {fileID: 4096136807063162589}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
@@ -3314,8 +3313,6 @@ MonoBehaviour:
   storagePerLevel: 25
   startingUpgradeCost: 50
   upgradeCostMultiplier: 1.5
-  interactionRange: 4
-  verticalInteractionRange: 2.5
   corruptibleAxePrefab: {fileID: 5290963405488258696, guid: e7b244f825aa84f44bbe4e40a44b65cc, type: 3}
   corruptibleRangePrefab: {fileID: 5665338069895737955, guid: a311bb24455021741b162eeb15204470, type: 3}
   corruptibleHealPrefab: {fileID: 431023215742726031, guid: 3424935538e95ec4da2a0578babd3796, type: 3}
@@ -3367,7 +3364,7 @@ MonoBehaviour:
   player: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
   interactionPoint: {fileID: 4096136807063162589}
   interactionRange: 4.63
-  verticalInteractionRange: 7.32
+  verticalInteractionRange: 2.5
   customMenuPanel: {fileID: 2125915517749248842}
   customContentText: {fileID: 1027250079728356768}
   customCloseButton: {fileID: 359984605396197400}
