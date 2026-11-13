@@ -79,7 +79,8 @@ public class CoffinResourceInvestment : MonoBehaviour
     {
         ResolveInteractionPoint();if(menuCanvas==null)menuCanvas=GetComponentInChildren<Canvas>(true);
         if(menuCanvas!=null)menuCanvas.gameObject.SetActive(false);
-        resolvedCoffinId=BuildPersistentCoffinId();
+        // Resolve the stable ID lazily when the Coffin is first used, after any spawner
+        // has placed it at its final world position.
     }
 
     private void ConfigureRuntimeCanvas()
@@ -508,7 +509,17 @@ public class CoffinResourceInvestment : MonoBehaviour
         int flesh=Mathf.Max(0,data.coffinPendingFleshReturn),axe=Mathf.Max(0,data.coffinPendingAxeReturn),shovel=Mathf.Max(0,data.coffinPendingShovelReturn),umbrella=Mathf.Max(0,data.coffinPendingUmbrellaReturn);
         CoffinInvestmentSaveState[] entries=data.coffinInvestments??new CoffinInvestmentSaveState[0];
         for(int i=0;i<entries.Length;i++){var s=entries[i];if(s==null)continue;switch(s.resourceKind){case 0:flesh+=Mathf.Max(0,s.returnAmount);break;case 1:axe+=Mathf.Max(0,s.returnAmount);break;case 2:shovel+=Mathf.Max(0,s.returnAmount);break;case 3:umbrella+=Mathf.Max(0,s.returnAmount);break;}}
-        if(flesh+axe+shovel+umbrella<=0)return;
+        if(flesh+axe+shovel+umbrella<=0)
+        {
+            // A zero-yield production still completes at dawn and must free its Coffin slot.
+            if(entries.Length>0)
+            {
+                data.coffinInvestments=new CoffinInvestmentSaveState[0];
+                data.hasCoffinInvestmentState=false;
+                saver.SaveGame();
+            }
+            return;
+        }
         if(flesh>0&&FleshManager.Instance==null)return;
         if((axe>0||shovel>0||umbrella>0)&&InventoryManager.Instance==null)return;
         data.coffinPendingFleshReturn=data.coffinPendingAxeReturn=data.coffinPendingShovelReturn=data.coffinPendingUmbrellaReturn=0;
