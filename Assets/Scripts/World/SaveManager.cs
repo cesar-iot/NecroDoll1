@@ -507,6 +507,14 @@ public class SaveManager : MonoBehaviour
         data.coffinPendingAxeReturn = Mathf.Max(0, data.coffinPendingAxeReturn);
         data.coffinPendingShovelReturn = Mathf.Max(0, data.coffinPendingShovelReturn);
         data.coffinPendingUmbrellaReturn = Mathf.Max(0, data.coffinPendingUmbrellaReturn);
+        if(data.coffinInvestments==null)data.coffinInvestments=new CoffinInvestmentSaveState[0];
+        else foreach(CoffinInvestmentSaveState e in data.coffinInvestments)
+        {
+            if(e==null)continue;
+            if(e.coffinId==null)e.coffinId=string.Empty;
+            e.resourceKind=Mathf.Clamp(e.resourceKind,0,3);
+            e.returnAmount=Mathf.Max(0,e.returnAmount);
+        }
         if (data.enemies == null) data.enemies = new EnemySaveState[0];
         if (data.servants == null) data.servants = new ServantSaveState[0];
         if (data.worldLoot == null) data.worldLoot = new LootSaveState[0];
