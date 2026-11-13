@@ -18,7 +18,7 @@ MonoBehaviour:
     m_Value: {r: 0.47, g: 0.49, b: 0.58, a: 1}
   highlights:
     m_OverrideState: 1
-    m_Value: {r: 0.58, g: 0.49, b: 0.43, a: 1}
+    m_Value: {r: 0.7169812, g: 0.64595944, b: 0.7104597, a: 1}
   balance:
     m_OverrideState: 1
     m_Value: 8
@@ -99,7 +99,7 @@ MonoBehaviour:
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -10
+    m_Value: 12
 --- !u!114 &-6288072647309666549
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -115,7 +115,7 @@ MonoBehaviour:
   active: 1
   type:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 3
   intensity:
     m_OverrideState: 1
     m_Value: 0.08
@@ -228,7 +228,7 @@ MonoBehaviour:
   active: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 0.035
+    m_Value: 0.085
 --- !u!114 &7391319092446245454
 MonoBehaviour:
   m_ObjectHideFlags: 3
