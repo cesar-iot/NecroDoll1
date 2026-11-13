@@ -35,6 +35,7 @@ public class InventoryUI : MonoBehaviour
     private TMP_Text fleshBalanceText,inventoryTitleText,coffinSlotText,coffinStatusText;
     private readonly List<InventorySlotView> slots = new List<InventorySlotView>();
     private Button closeButton,offerFleshButton;
+    private CanvasGroup offerFleshButtonCanvasGroup;
     private CoffinResourceInvestment coffinOwner;
     private float refreshTimer;
     private bool built;
@@ -141,6 +142,10 @@ public class InventoryUI : MonoBehaviour
         gridLayout.startCorner=GridLayoutGroup.Corner.UpperLeft;gridLayout.startAxis=GridLayoutGroup.Axis.Horizontal;gridLayout.childAlignment=TextAnchor.MiddleCenter;
         offerFleshButton=CreateButton("Offer Flesh",gridFrameRect,"CHAIR — OFFRIR",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-26f),new Vector2(490f,38f),new Color(0.34f,0.17f,0.17f,1f),15f);
         offerFleshButton.onClick.AddListener(TryDepositFlesh);
+        offerFleshButtonCanvasGroup = offerFleshButton.GetComponent<CanvasGroup>();
+        if (offerFleshButtonCanvasGroup == null)
+            offerFleshButtonCanvasGroup = offerFleshButton.gameObject.AddComponent<CanvasGroup>();
+        SetOfferFleshButtonVisible(false);
 
         for (int i = 0; i < SlotCount; i++)
             CreateSlot(i);
@@ -154,7 +159,7 @@ public class InventoryUI : MonoBehaviour
         AddOutline(coffinDropSlotRect.gameObject,new Color(0.80f,0.58f,0.31f,1f),3f);
         coffinSlotText=CreateText("Coffin Deposit Slot Label",coffinDropSlotRect,"DÉPOSE UNE RESSOURCE",Vector2.zero,new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(166f,166f),16f,new Color(0.86f,0.77f,0.65f,1f),TextAlignmentOptions.Center,FontStyles.Bold);
         coffinStatusText=CreateText("Coffin Deposit Status",coffinPanelRect,"Clique une ressource ou glisse-la dans le carré.",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,34f),new Vector2(430f,76f),15f,new Color(0.88f,0.78f,0.67f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
-        coffinPanelRect.gameObject.SetActive(false);offerFleshButton.gameObject.SetActive(false);CreateTooltip();
+        coffinPanelRect.gameObject.SetActive(false);CreateTooltip();
     }
 
     public bool OpenForCoffin(CoffinResourceInvestment owner)
@@ -176,8 +181,23 @@ public class InventoryUI : MonoBehaviour
         if(gridRect!=null){gridRect.sizeDelta=compact?new Vector2(500f,350f):new Vector2(580f,390f);gridRect.anchoredPosition=compact?new Vector2(0f,-24f):Vector2.zero;}
         if(gridLayout!=null){gridLayout.cellSize=compact?new Vector2(70f,70f):new Vector2(82f,82f);gridLayout.spacing=compact?new Vector2(8f,8f):new Vector2(9f,9f);}
         if(coffinPanelRect!=null){coffinPanelRect.anchoredPosition=new Vector2(300f,-18f);coffinPanelRect.gameObject.SetActive(compact);}
-        if(offerFleshButton!=null)offerFleshButton.gameObject.SetActive(compact);if(compact)RefreshCoffinDisplay();
+        SetOfferFleshButtonVisible(compact);if(compact)RefreshCoffinDisplay();
     }
+    private void SetOfferFleshButtonVisible(bool visible)
+    {
+        if (offerFleshButtonCanvasGroup == null && offerFleshButton != null)
+        {
+            offerFleshButtonCanvasGroup = offerFleshButton.GetComponent<CanvasGroup>();
+            if (offerFleshButtonCanvasGroup == null)
+                offerFleshButtonCanvasGroup = offerFleshButton.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        if (offerFleshButtonCanvasGroup == null) return;
+        offerFleshButtonCanvasGroup.alpha = visible ? 1f : 0f;
+        offerFleshButtonCanvasGroup.interactable = visible;
+        offerFleshButtonCanvasGroup.blocksRaycasts = visible;
+    }
+
     private void RefreshCoffinDisplay()
     {
         if(coffinOwner==null)return;
@@ -205,7 +225,14 @@ public class InventoryUI : MonoBehaviour
         for (int i = 0; i < legacyNames.Length; i++)
         {
             Transform old = inventoryPanel.transform.Find(legacyNames[i]);
-            if (old != null) old.gameObject.SetActive(false);
+            if (old != null)
+            {
+                CanvasGroup legacyGroup = old.GetComponent<CanvasGroup>();
+                if (legacyGroup == null) legacyGroup = old.gameObject.AddComponent<CanvasGroup>();
+                legacyGroup.alpha = 0f;
+                legacyGroup.interactable = false;
+                legacyGroup.blocksRaycasts = false;
+            }
         }
     }
 
