@@ -267,6 +267,14 @@ namespace Project.DollCreatorStandalone
         private static readonly int MetallicMapId = Shader.PropertyToID("_MetallicMap");
         private static readonly int AoMapId = Shader.PropertyToID("_OcclusionMap");
 
+        // Built-in Doll.fbx color targets. These are resolved by exact renderer name at runtime,
+        // rather than serialized prefab-child file IDs in the standalone scene YAML.
+        private const string DefaultSkinRendererObjectName = "Doll";
+        private const string DefaultEyesRendererObjectName = "Doll.001";
+        private const int DefaultSkinMaterialIndex = 0;
+        private const int DefaultEyesMaterialIndex = 2;
+        private const string DefaultDollColorProperty = "_BaseColor";
+
         private void Awake()
         {
             if (dollRoot == null && rigController != null) dollRoot = rigController.DollRoot;
@@ -275,6 +283,7 @@ namespace Project.DollCreatorStandalone
             if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
             RebuildBoneLookup();
             EnsureInventoryProfiles();
+            EnsureDefaultDollColorTargets();
             InitializeColors();
         }
 
@@ -1619,6 +1628,150 @@ namespace Project.DollCreatorStandalone
             if (accessoriesColorWheel != null) accessoriesColorWheel.RefreshFromManager();
         }
 
+
+        /// <summary>
+        /// Resolves the two built-in Doll.fbx color targets before InitializeColors reads
+        /// their source material colors. The mesh renderers are children of dollRoot, so
+        /// runtime lookup avoids fragile prefab-instance child file IDs in scene YAML.
+        /// Existing manually assigned targets always take precedence.
+        /// </summary>
+        private void EnsureDefaultDollColorTargets()
+        {
+            EnsureDefaultDollColorTarget("skin", DefaultSkinRendererObjectName, DefaultSkinMaterialIndex);
+            EnsureDefaultDollColorTarget("eyes", DefaultEyesRendererObjectName, DefaultEyesMaterialIndex);
+        }
+
+        private void EnsureDefaultDollColorTarget(string channelId, string rendererObjectName, int materialIndex)
+        {
+            if (colorTargets == null) colorTargets = new List<DollCreatorColorTarget>();
+
+            DollCreatorColorTarget emptyTarget = null;
+            bool hasConfiguredTarget = false;
+            for (int i = 0; i < colorTargets.Count; i++)
+            {
+                DollCreatorColorTarget existing = colorTargets[i];
+                if (existing == null || !string.Equals(existing.channelId, channelId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (existing.renderer != null)
+                {
+                    hasConfiguredTarget = true;
+                    ValidateColorTargetConfiguration(existing);
+                }
+                else if (emptyTarget == null)
+                {
+                    emptyTarget = existing;
+                }
+            }
+
+            // Do not replace explicit Inspector assignments, including intentionally custom targets.
+            if (hasConfiguredTarget) return;
+
+            if (dollRoot == null)
+            {
+                Debug.LogWarning("[Doll Creator] Impossible de résoudre la couleur '" + channelId +
+                    "' : Doll Root est absent. Assigne le root du prefab Doll.", this);
+                return;
+            }
+
+            SkinnedMeshRenderer[] renderers = dollRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            SkinnedMeshRenderer resolvedRenderer = null;
+            int rendererMatches = 0;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                SkinnedMeshRenderer candidate = renderers[i];
+                if (candidate == null || !string.Equals(candidate.gameObject.name, rendererObjectName, StringComparison.Ordinal))
+                    continue;
+
+                resolvedRenderer = candidate;
+                rendererMatches++;
+            }
+
+            if (rendererMatches != 1)
+            {
+                Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' non configurée : " +
+                    rendererMatches + " SkinnedMeshRenderer nommé '" + rendererObjectName +
+                    "' trouvé(s) sous '" + dollRoot.name + "' ; un seul est attendu.", this);
+                return;
+            }
+
+            Material[] materials = resolvedRenderer.sharedMaterials;
+            if (materialIndex < 0 || materialIndex >= materials.Length)
+            {
+                Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' invalide sur '" +
+                    rendererObjectName + "' : material index " + materialIndex +
+                    " hors limites (matériaux disponibles : " + materials.Length + ").", resolvedRenderer);
+                return;
+            }
+
+            Material material = materials[materialIndex];
+            if (material == null)
+            {
+                Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' invalide : le matériau " +
+                    materialIndex + " de '" + rendererObjectName + "' est absent.", resolvedRenderer);
+                return;
+            }
+
+            if (!material.HasProperty(DefaultDollColorProperty))
+            {
+                Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' invalide : le matériau '" +
+                    material.name + "' ne possède pas la propriété shader '" + DefaultDollColorProperty + "'.", material);
+                return;
+            }
+
+            DollCreatorColorTarget target = emptyTarget;
+            if (target == null)
+            {
+                target = new DollCreatorColorTarget();
+                colorTargets.Add(target);
+            }
+
+            target.channelId = channelId;
+            target.renderer = resolvedRenderer;
+            target.materialIndex = materialIndex;
+            target.colorProperty = DefaultDollColorProperty;
+
+            Debug.Log("[Doll Creator] Cible couleur '" + channelId + "' reliée à '" +
+                rendererObjectName + "', matériau " + materialIndex + " (" + material.name +
+                "), propriété " + DefaultDollColorProperty + ".", this);
+        }
+
+        private bool ValidateColorTargetConfiguration(DollCreatorColorTarget target)
+        {
+            if (target == null) return false;
+            if (target.renderer == null)
+            {
+                Debug.LogWarning("[Doll Creator] Color Target '" + target.channelId + "' sans Renderer.", this);
+                return false;
+            }
+
+            Material[] materials = target.renderer.sharedMaterials;
+            if (target.materialIndex < 0 || target.materialIndex >= materials.Length)
+            {
+                Debug.LogWarning("[Doll Creator] Color Target '" + target.channelId + "' : material index " +
+                    target.materialIndex + " hors limites sur '" + target.renderer.name +
+                    "' (matériaux disponibles : " + materials.Length + ").", target.renderer);
+                return false;
+            }
+
+            Material material = materials[target.materialIndex];
+            if (material == null)
+            {
+                Debug.LogWarning("[Doll Creator] Color Target '" + target.channelId + "' : matériau " +
+                    target.materialIndex + " absent sur '" + target.renderer.name + "'.", target.renderer);
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(target.colorProperty) || !material.HasProperty(target.colorProperty))
+            {
+                Debug.LogWarning("[Doll Creator] Color Target '" + target.channelId + "' : le matériau '" +
+                    material.name + "' ne possède pas la propriété shader '" + target.colorProperty + "'.", material);
+                return false;
+            }
+
+            return true;
+        }
+
         private void InitializeColors()
         {
             colors["skin"] = ReadInitialMaterialColor("skin", defaultSkinColor);
@@ -2035,7 +2188,7 @@ namespace Project.DollCreatorStandalone
             report.AppendLine();
             report.AppendLine("Color targets: " + (colorTargets != null ? colorTargets.Count : 0));
             if (colorTargets == null || colorTargets.Count == 0)
-                report.AppendLine("[WARN] Aucun Color Target : les roues peau/yeux ne peuvent modifier aucun renderer tant que leurs cibles ne sont pas assignées.");
+                report.AppendLine("[INFO] Les cibles intégrées peau/iris sont résolues au démarrage Play Mode sur les SkinnedMeshRenderer Doll (matériau 0) et Doll.001 (matériau 2). Voir la Console pour les avertissements de validation.");
             if (rigController != null)
             {
                 report.AppendLine();
