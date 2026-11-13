@@ -718,6 +718,7 @@ public class CathedralMenuUI : MonoBehaviour
         RegisterTabPanel("PRINCESS", princessTabPanel, princessInfoText);
         RegisterTabPanel("PRODUCTION", productionTabPanel, productionInfoText);
         RegisterTabPanel("SERVANTS", servantsTabPanel, servantsInfoText);
+        EnsureActionButtonsExist();
 
         alreadyWiredButtons.Clear();
         customButtonListeners.Clear();
@@ -781,6 +782,121 @@ public class CathedralMenuUI : MonoBehaviour
         };
         UIPanelVisibility.Prepare(panel, ref binding.runtimeCanvasGroup, false);
         tabPanelsRuntime.Add(binding);
+    }
+
+    private void EnsureActionButtonsExist()
+    {
+        // Reuse the two duplicate servant buttons already present in the prefab before creating new ones.
+        if (upgradeServantDamageButton == null)
+            upgradeServantDamageButton = FindButtonInPanel(servantsTabPanel, "UnLockCrow (1)");
+        if (upgradeServantHealthButton == null)
+            upgradeServantHealthButton = FindButtonInPanel(servantsTabPanel, "UnLockCrow (2)");
+
+        if (upgradeCoreHealthButton == null && coreTabPanel != null)
+            upgradeCoreHealthButton = CreateRuntimeActionButton(coreTabPanel, "Upgrade Core Health", new Vector2(372f, 240f));
+        if (reinforceWallsButton == null && coreTabPanel != null)
+            reinforceWallsButton = CreateRuntimeActionButton(coreTabPanel, "Reinforce Walls", new Vector2(372f, 0f));
+        if (collectStoredFleshButton == null && coreTabPanel != null)
+            collectStoredFleshButton = CreateRuntimeActionButton(coreTabPanel, "Collect Stored Flesh", new Vector2(372f, -430f));
+
+        if (upgradeProductionButton == null && productionTabPanel != null)
+            upgradeProductionButton = CreateRuntimeActionButton(productionTabPanel, "Upgrade Production", new Vector2(372f, 0f));
+
+        if (upgradePrincessDamageButton == null && princessTabPanel != null)
+            upgradePrincessDamageButton = CreateRuntimeActionButton(princessTabPanel, "Upgrade Princess Damage", new Vector2(372f, -70f));
+        if (upgradePrincessHealthButton == null && princessTabPanel != null)
+            upgradePrincessHealthButton = CreateRuntimeActionButton(princessTabPanel, "Upgrade Princess Health", new Vector2(372f, -290f));
+
+        if (upgradeServantDamageButton == null && servantsTabPanel != null)
+            upgradeServantDamageButton = CreateRuntimeActionButton(servantsTabPanel, "Upgrade Servant Damage", new Vector2(372f, 0f));
+        if (upgradeServantHealthButton == null && servantsTabPanel != null)
+            upgradeServantHealthButton = CreateRuntimeActionButton(servantsTabPanel, "Upgrade Servant Health", new Vector2(372f, -200f));
+        if (upgradeServantCapacityButton == null && servantsTabPanel != null)
+            upgradeServantCapacityButton = CreateRuntimeActionButton(servantsTabPanel, "Upgrade Servant Capacity", new Vector2(372f, -400f));
+
+        // Keep the four servant controls in a deliberate vertical stack.
+        SetRuntimeButtonPosition(unlockCrowButton, new Vector2(372f, 200f));
+        SetRuntimeButtonPosition(upgradeServantDamageButton, new Vector2(372f, 0f));
+        SetRuntimeButtonPosition(upgradeServantHealthButton, new Vector2(372f, -200f));
+        SetRuntimeButtonPosition(upgradeServantCapacityButton, new Vector2(372f, -400f));
+    }
+
+    private Button FindButtonInPanel(GameObject panel, string objectName)
+    {
+        if (panel == null) return null;
+        Button[] buttons = panel.GetComponentsInChildren<Button>(true);
+        foreach (Button button in buttons)
+            if (button != null && string.Equals(button.gameObject.name, objectName, StringComparison.OrdinalIgnoreCase))
+                return button;
+        return null;
+    }
+
+    private void SetRuntimeButtonPosition(Button button, Vector2 position)
+    {
+        if (button == null) return;
+        RectTransform rect = button.GetComponent<RectTransform>();
+        if (rect == null) return;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = new Vector2(1056f, 156f);
+    }
+
+    private Button CreateRuntimeActionButton(GameObject panel, string objectName, Vector2 position)
+    {
+        if (panel == null) return null;
+
+        GameObject buttonObject = new GameObject(objectName,
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(panel.transform, false);
+
+        RectTransform rect = buttonObject.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = new Vector2(1056f, 156f);
+
+        Image image = buttonObject.GetComponent<Image>();
+        image.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+        image.type = Image.Type.Sliced;
+        image.color = new Color(0.17f, 0.14f, 0.13f, 0.96f);
+        image.raycastTarget = true;
+
+        Button button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = image;
+        button.transition = Selectable.Transition.ColorTint;
+        ColorBlock colors = button.colors;
+        colors.normalColor = image.color;
+        colors.highlightedColor = new Color(0.27f, 0.22f, 0.18f, 1f);
+        colors.pressedColor = new Color(0.11f, 0.09f, 0.09f, 1f);
+        button.colors = colors;
+
+        GameObject labelObject = new GameObject("Label",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(16f, 8f);
+        labelRect.offsetMax = new Vector2(-16f, -8f);
+
+        TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+        if (TMP_Settings.defaultFontAsset != null)
+            label.font = TMP_Settings.defaultFontAsset;
+        label.text = objectName.ToUpperInvariant();
+        label.fontSize = 48f;
+        label.color = new Color(0.94f, 0.86f, 0.75f, 1f);
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontStyle = FontStyles.Bold;
+        label.raycastTarget = false;
+
+        Outline outline = buttonObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.55f, 0.39f, 0.24f, 1f);
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        outline.useGraphicAlpha = true;
+        return button;
     }
 
     private void BindButton(Button button, UnityAction action, string label)
