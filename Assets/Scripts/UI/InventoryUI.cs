@@ -7,7 +7,10 @@ using UnityEngine.UI;
 
 public class InventoryUI : MonoBehaviour
 {
+    public static InventoryUI Instance { get; private set; }
     public static bool IsOpen { get; private set; }
+    public static bool ShouldPauseSimulation => IsOpen && (Instance==null || !Instance.IsCoffinMode || Instance.coffinOwner==null || Instance.coffinOwner.PauseGameWhileOpen);
+    public bool IsCoffinMode => coffinOwner!=null;
 
     private const int Columns = 6;
     private const int Rows = 4;
@@ -21,29 +24,29 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private CanvasGroup panelCanvasGroup;
 
     private Canvas targetCanvas;
-    private RectTransform panelRect;
-    private RectTransform gridRect;
+    private RectTransform panelRect,windowRect,headerRect,gridFrameRect,gridRect,coffinPanelRect,coffinDropSlotRect;
+    private GridLayoutGroup gridLayout;
     private RectTransform tooltipRect;
     private RectTransform dragGhostRect;
     private Image tooltipImage;
     private Image dragGhostImage;
     private TMP_Text tooltipTitle;
     private TMP_Text tooltipDescription;
-    private TMP_Text fleshBalanceText;
+    private TMP_Text fleshBalanceText,inventoryTitleText,coffinSlotText,coffinStatusText;
     private readonly List<InventorySlotView> slots = new List<InventorySlotView>();
-    private Button closeButton;
+    private Button closeButton,offerFleshButton;
+    private CoffinResourceInvestment coffinOwner;
     private float refreshTimer;
     private bool built;
     private int draggedSlot = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStaticState()
-    {
-        IsOpen = false;
-    }
+    private static void ResetStaticState(){IsOpen=false;Instance=null;}
 
     private void Awake()
     {
+        if(Instance!=null&&Instance!=this){enabled=false;return;}
+        Instance=this;
         if (inventoryPanel == null) inventoryPanel = gameObject;
         if (!ResolveCanvas())
         {
@@ -109,18 +112,10 @@ public class InventoryUI : MonoBehaviour
         backdrop.color = new Color(0.015f, 0.018f, 0.028f, 0.68f);
         backdrop.raycastTarget = true;
 
-        RectTransform window = CreateImage("Inventory Window", inventoryPanel.transform,
-            new Vector2(930f, 650f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            Vector2.zero, new Color(0.075f, 0.065f, 0.085f, 0.985f));
-        AddOutline(window.gameObject, new Color(0.56f, 0.40f, 0.24f, 0.95f), 2f);
-
-        RectTransform header = CreateImage("Inventory Header", window,
-            new Vector2(930f, 94f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            Vector2.zero, new Color(0.15f, 0.105f, 0.09f, 1f));
-        CreateText("Inventory Title", header, "INVENTAIRE",
-            new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28f, 7f),
-            new Vector2(440f, 48f), 34f, new Color(0.94f, 0.83f, 0.67f, 1f),
-            TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        windowRect=CreateImage("Inventory Window",inventoryPanel.transform,new Vector2(930f,650f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Color(0.075f,0.065f,0.085f,0.985f));
+        AddOutline(windowRect.gameObject,new Color(0.56f,0.40f,0.24f,0.95f),2f);
+        headerRect=CreateImage("Inventory Header",windowRect,new Vector2(930f,94f),new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,new Color(0.15f,0.105f,0.09f,1f));
+        inventoryTitleText=CreateText("Inventory Title",headerRect,"INVENTAIRE",new Vector2(0f,0.5f),new Vector2(0f,0.5f),new Vector2(28f,7f),new Vector2(440f,48f),34f,new Color(0.94f,0.83f,0.67f,1f),TextAlignmentOptions.MidlineLeft,FontStyles.Bold);
 
         CreateText("Inventory Subtitle", header, "SACOCHE DE LA POUPÉE",
             new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, -27f),
@@ -137,33 +132,70 @@ public class InventoryUI : MonoBehaviour
             new Vector2(48f, 48f), new Color(0.33f, 0.17f, 0.16f, 1f), 28f);
         closeButton.onClick.AddListener(CloseInventory);
 
-        RectTransform gridFrame = CreateImage("Inventory Grid Frame", window,
-            new Vector2(620f, 440f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -18f), new Color(0.035f, 0.037f, 0.05f, 1f));
-        AddOutline(gridFrame.gameObject, new Color(0.28f, 0.24f, 0.22f, 1f), 1.5f);
-
-        gridRect = CreateRect("Inventory Grid", gridFrame,
-            new Vector2(580f, 390f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            Vector2.zero);
-        GridLayoutGroup grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(82f, 82f);
-        grid.spacing = new Vector2(9f, 9f);
-        grid.padding = new RectOffset(8, 8, 8, 8);
-        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = Columns;
-        grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
-        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
-        grid.childAlignment = TextAnchor.MiddleCenter;
+        gridFrameRect=CreateImage("Inventory Grid Frame",windowRect,new Vector2(620f,440f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,-18f),new Color(0.035f,0.037f,0.05f,1f));
+        AddOutline(gridFrameRect.gameObject,new Color(0.28f,0.24f,0.22f,1f),1.5f);
+        gridRect=CreateRect("Inventory Grid",gridFrameRect,new Vector2(580f,390f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero);
+        gridLayout=gridRect.gameObject.AddComponent<GridLayoutGroup>();
+        gridLayout.cellSize=new Vector2(82f,82f);gridLayout.spacing=new Vector2(9f,9f);gridLayout.padding=new RectOffset(8,8,8,8);
+        gridLayout.constraint=GridLayoutGroup.Constraint.FixedColumnCount;gridLayout.constraintCount=Columns;
+        gridLayout.startCorner=GridLayoutGroup.Corner.UpperLeft;gridLayout.startAxis=GridLayoutGroup.Axis.Horizontal;gridLayout.childAlignment=TextAnchor.MiddleCenter;
+        offerFleshButton=CreateButton("Offer Flesh",gridFrameRect,"CHAIR — OFFRIR",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-26f),new Vector2(490f,38f),new Color(0.34f,0.17f,0.17f,1f),15f);
+        offerFleshButton.onClick.AddListener(TryDepositFlesh);
 
         for (int i = 0; i < SlotCount; i++)
             CreateSlot(i);
 
-        CreateText("Inventory Drag Hint", window, "GLISSE UN OBJET POUR LE DÉPLACER  •  I OU ÉCHAP POUR FERMER",
-            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f),
-            new Vector2(840f, 28f), 14f, new Color(0.68f, 0.62f, 0.59f, 1f),
-            TextAlignmentOptions.Center, FontStyles.Normal);
+        CreateText("Inventory Drag Hint",windowRect,"GLISSE UN OBJET POUR LE DÉPLACER  •  B / I OU ÉCHAP POUR FERMER",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,22f),new Vector2(840f,28f),14f,new Color(0.68f,0.62f,0.59f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
+        coffinPanelRect=CreateImage("Coffin Offering Panel",windowRect,new Vector2(480f,470f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(300f,-18f),new Color(0.045f,0.042f,0.055f,0.98f));
+        AddOutline(coffinPanelRect.gameObject,new Color(0.56f,0.40f,0.24f,0.95f),1.5f);
+        CreateText("Coffin Offering Title",coffinPanelRect,"EMPLACEMENT DE PRODUCTION",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-34f),new Vector2(440f,40f),19f,new Color(0.94f,0.82f,0.64f,1f),TextAlignmentOptions.Center,FontStyles.Bold);
+        CreateText("Coffin Offering Subtitle",coffinPanelRect,"Un seul objet peut être confié à ce cercueil à la fois.",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-72f),new Vector2(430f,36f),14f,new Color(0.76f,0.69f,0.64f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
+        coffinDropSlotRect=CreateImage("Coffin Deposit Slot",coffinPanelRect,new Vector2(190f,190f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,28f),new Color(0.10f,0.085f,0.105f,1f));
+        AddOutline(coffinDropSlotRect.gameObject,new Color(0.80f,0.58f,0.31f,1f),3f);
+        coffinSlotText=CreateText("Coffin Deposit Slot Label",coffinDropSlotRect,"DÉPOSE UNE RESSOURCE",Vector2.zero,new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(166f,166f),16f,new Color(0.86f,0.77f,0.65f,1f),TextAlignmentOptions.Center,FontStyles.Bold);
+        coffinStatusText=CreateText("Coffin Deposit Status",coffinPanelRect,"Clique une ressource ou glisse-la dans le carré.",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,34f),new Vector2(430f,76f),15f,new Color(0.88f,0.78f,0.67f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
+        coffinPanelRect.gameObject.SetActive(false);offerFleshButton.gameObject.SetActive(false);CreateTooltip();
+    }
 
-        CreateTooltip();
+    public bool OpenForCoffin(CoffinResourceInvestment owner)
+    {
+        if(owner==null||inventoryPanel==null||!enabled)return false;
+        coffinOwner=owner;ApplyCoffinLayout(true);if(!IsOpen)SetInventoryVisible(true);else{RefreshInventory();RefreshCoffinDisplay();}HideTooltip();return true;
+    }
+    public void CloseCoffinMenuFromOwner(CoffinResourceInvestment owner)
+    {
+        if(owner==null||coffinOwner!=owner)return;coffinOwner=null;ApplyCoffinLayout(false);if(IsOpen)SetInventoryVisible(false);HideTooltip();
+    }
+    private void ApplyCoffinLayout(bool compact)
+    {
+        if(windowRect==null)return;
+        windowRect.sizeDelta=compact?new Vector2(1150f,650f):new Vector2(930f,650f);
+        if(headerRect!=null)headerRect.sizeDelta=compact?new Vector2(1150f,94f):new Vector2(930f,94f);
+        if(inventoryTitleText!=null)inventoryTitleText.text=compact?"INVENTAIRE — OFFRANDES":"INVENTAIRE";
+        if(gridFrameRect!=null){gridFrameRect.sizeDelta=compact?new Vector2(550f,470f):new Vector2(620f,440f);gridFrameRect.anchoredPosition=compact?new Vector2(-300f,-18f):new Vector2(0f,-18f);}
+        if(gridRect!=null){gridRect.sizeDelta=compact?new Vector2(500f,350f):new Vector2(580f,390f);gridRect.anchoredPosition=compact?new Vector2(0f,-24f):Vector2.zero;}
+        if(gridLayout!=null){gridLayout.cellSize=compact?new Vector2(70f,70f):new Vector2(82f,82f);gridLayout.spacing=compact?new Vector2(8f,8f):new Vector2(9f,9f);}
+        if(coffinPanelRect!=null){coffinPanelRect.anchoredPosition=new Vector2(300f,-18f);coffinPanelRect.gameObject.SetActive(compact);}
+        if(offerFleshButton!=null)offerFleshButton.gameObject.SetActive(compact);if(compact)RefreshCoffinDisplay();
+    }
+    private void RefreshCoffinDisplay()
+    {
+        if(coffinOwner==null)return;
+        if(coffinSlotText!=null)coffinSlotText.text=coffinOwner.GetProductionSlotDescription();
+        if(coffinStatusText!=null)coffinStatusText.text=coffinOwner.GetLastStatusMessage();
+        if(offerFleshButton!=null)offerFleshButton.interactable=!coffinOwner.HasPendingProduction&&FleshManager.Instance!=null&&FleshManager.Instance.GetFlesh()>=coffinOwner.FleshCost;
+    }
+    public void TryDepositFromSlot(int index)
+    {
+        if(coffinOwner==null)return;InventoryManager inv=InventoryManager.Instance;if(inv==null)return;
+        int kind=inv.GetMaterialKindAtSlot(index);if(kind<0)return;coffinOwner.TryAcceptProduction(kind+1);RefreshInventory();
+    }
+    private void TryDepositFlesh(){if(coffinOwner!=null){coffinOwner.TryAcceptProduction(0);RefreshInventory();}}
+    private bool IsPointerOverCoffinDropSlot(PointerEventData e)
+    {
+        if(coffinOwner==null||coffinDropSlotRect==null||EventSystem.current==null)return false;
+        List<RaycastResult> hits=new List<RaycastResult>();EventSystem.current.RaycastAll(e,hits);
+        for(int i=0;i<hits.Count;i++){Transform t=hits[i].gameObject!=null?hits[i].gameObject.transform:null;if(t==coffinDropSlotRect||(t!=null&&t.IsChildOf(coffinDropSlotRect)))return true;}return false;
     }
 
     private void HideLegacyContent()
@@ -350,24 +382,12 @@ public class InventoryUI : MonoBehaviour
             }
         }
 
-        if (Keyboard.current == null)
-            return;
-
-        if (IsOpen && GameInputBindings.WasPausePressedThisFrame())
-        {
-            CloseInventory();
-            MenuInputController.MarkEscapeConsumedThisFrame();
-            return;
-        }
-
-        if (!GameInputBindings.WasPressedThisFrame(GameplayAction.Inventory))
-            return;
-
-        if (PauseManager.IsPaused || CathedralMenuUI.IsOpen || BedSleepInteraction.IsMenuOpen ||
-            CoffinResourceInvestment.IsMenuOpen || ServantSystem.IsCommandMode ||
-            WorldMapOverlay.IsOpen || GameOverManager.IsGameOver)
-            return;
-
+        Keyboard keyboard=Keyboard.current;
+        bool close=GameInputBindings.WasPausePressedThisFrame()||(keyboard!=null&&keyboard.iKey.wasPressedThisFrame);
+        if(IsOpen&&close){CloseInventory();if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame)MenuInputController.MarkEscapeConsumedThisFrame();return;}
+        bool pressed=GameInputBindings.WasPressedThisFrame(GameplayAction.Inventory)||(keyboard!=null&&keyboard.bKey.wasPressedThisFrame);
+        if(!pressed)return;
+        if(PauseManager.IsPaused||CathedralMenuUI.IsOpen||BedSleepInteraction.IsMenuOpen||CoffinResourceInvestment.IsMenuOpen||ServantSystem.IsCommandMode||WorldMapOverlay.IsOpen||GameOverManager.IsGameOver)return;
         SetInventoryVisible(!IsOpen);
     }
 
@@ -386,6 +406,7 @@ public class InventoryUI : MonoBehaviour
             string abbreviation = kind >= 0 ? inventory.GetMaterialAbbreviation(kind) : string.Empty;
             slots[i].SetItem(kind, count, abbreviation);
         }
+        RefreshCoffinDisplay();
     }
 
     public void ShowTooltipForSlot(int slotIndex, Vector2 screenPosition)
@@ -500,6 +521,11 @@ public class InventoryUI : MonoBehaviour
             return;
         }
 
+        if(IsPointerOverCoffinDropSlot(eventData)&&coffinOwner!=null)
+        {
+            InventoryManager inv=InventoryManager.Instance;int kind=inv!=null?inv.GetMaterialKindAtSlot(source.SlotIndex):-1;
+            if(kind>=0){coffinOwner.TryAcceptProduction(kind+1);RefreshInventory();}draggedSlot=-1;return;
+        }
         InventorySlotView target = FindSlotUnderPointer(eventData);
         if (target != null && target.SlotIndex != source.SlotIndex)
         {
@@ -507,8 +533,7 @@ public class InventoryUI : MonoBehaviour
             if (inventory != null && inventory.MoveMaterialStack(source.SlotIndex, target.SlotIndex))
                 RefreshInventory();
         }
-
-        draggedSlot = -1;
+        draggedSlot=-1;
     }
 
     private InventorySlotView FindSlotUnderPointer(PointerEventData eventData)
@@ -526,22 +551,21 @@ public class InventoryUI : MonoBehaviour
 
     private void CloseInventory()
     {
-        if (!IsOpen) return;
-        SetInventoryVisible(false);
-        HideTooltip();
+        if(!IsOpen)return;CoffinResourceInvestment owner=coffinOwner;coffinOwner=null;ApplyCoffinLayout(false);
+        SetInventoryVisible(false);HideTooltip();if(owner!=null)owner.NotifyMenuClosedFromInventory();
     }
 
     private void OnDisable()
     {
-        if (inventoryPanel != null && panelCanvasGroup != null)
-            UIPanelVisibility.SetVisible(inventoryPanel, ref panelCanvasGroup, false);
-        IsOpen = false;
-        MenuInputController.RefreshTimeScalePolicy();
-        MenuInputController.RefreshCursorPolicy();
+        CoffinResourceInvestment owner=coffinOwner;coffinOwner=null;
+        if(inventoryPanel!=null&&panelCanvasGroup!=null)UIPanelVisibility.SetVisible(inventoryPanel,ref panelCanvasGroup,false);
+        IsOpen=false;ApplyCoffinLayout(false);if(owner!=null)owner.NotifyMenuClosedFromInventory();
+        MenuInputController.RefreshTimeScalePolicy();MenuInputController.RefreshCursorPolicy();
     }
-
     private void OnDestroy()
     {
-        if (closeButton != null) closeButton.onClick.RemoveListener(CloseInventory);
+        if(closeButton!=null)closeButton.onClick.RemoveListener(CloseInventory);
+        if(offerFleshButton!=null)offerFleshButton.onClick.RemoveListener(TryDepositFlesh);
+        if(Instance==this)Instance=null;
     }
 }
