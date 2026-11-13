@@ -7,7 +7,7 @@ public class MainMenuManager : MonoBehaviour
 {
     [Header("Scene")]
     [SerializeField] private string gameSceneName = "Main";
-    [SerializeField] private string characterCreatorSceneName = "DollCreator_Standalone";
+    [SerializeField] private string characterCreatorSceneName = "DollCreator";
 
     [Header("Menu Buttons")]
     [SerializeField] private Button startButton;
