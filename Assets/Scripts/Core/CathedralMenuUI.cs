@@ -153,6 +153,11 @@ public class CathedralMenuUI : MonoBehaviour
 
     private void Awake()
     {
+        // The Core Canvas is serialized active. Hide it immediately, before Start builds
+        // the interface, so it can never flash on screen or intercept clicks at scene load.
+        if (customMenuPanel != null)
+            UIPanelVisibility.Prepare(customMenuPanel, ref mainPanelCanvasGroup, false);
+
         if (activeInstance != null && activeInstance != this && activeInstance.isActiveAndEnabled)
         {
             bool thisOwnsCore = GetComponent<CathedralCore>() != null;
