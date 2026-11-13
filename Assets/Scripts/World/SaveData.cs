@@ -4,7 +4,7 @@ using System;
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
     public int version = CurrentVersion;
 
     public bool hasPrincessPosition;
@@ -52,6 +52,7 @@ public class SaveData
     public int coffinPendingAxeReturn;
     public int coffinPendingShovelReturn;
     public int coffinPendingUmbrellaReturn;
+    public CoffinInvestmentSaveState[] coffinInvestments = new CoffinInvestmentSaveState[0];
 
     public int coreTeddyMaterials;
     public int coreShovelMaterials;
@@ -93,6 +94,14 @@ public class SaveData
 
     public bool hasLootSnapshot;
     public LootSaveState[] worldLoot = new LootSaveState[0];
+}
+
+[Serializable]
+public class CoffinInvestmentSaveState
+{
+    public string coffinId;
+    public int resourceKind;
+    public int returnAmount;
 }
 
 [Serializable]
