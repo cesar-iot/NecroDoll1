@@ -126,6 +126,6 @@ Le JSON référence les assets par leur ID : il ne contient pas les meshes, pref
 
 - La bibliothèque fournie ne contient qu'une robe et aucun prefab de cheveux/accessoires supplémentaire ; aucun asset utilisateur n'a été inventé.
 - L'ancienne robe est un mesh statique : elle ne suit pas le rig Doll.
-- `colorTargets` est vide dans la scène fournie : assigner manuellement les renderers de peau et d'iris pour activer ces roues.
+- Les cibles peau et iris sont résolues automatiquement au démarrage : `Doll` / matériau 0 pour `skin`, `Doll.001` / matériau 2 pour `eyes`, propriété `_BaseColor`. La résolution exige un seul `SkinnedMeshRenderer` portant exactement le nom attendu et vérifie l'index matériau ainsi que la propriété shader ; les anomalies sont signalées dans la Console. Les références de sous-objets ne sont pas sérialisées dans la scène.
 - Le rig facial `DEF_*` doit être réalisé et pondéré dans Blender.
 - Le ZIP source ne contient pas `ProjectSettings` ni `Packages/manifest.json`. La compilation Unity/URP et les tests Play Mode finaux doivent donc être vérifiés dans le projet Unity d'origine. Les scripts, la scène et les shaders ont fait l'objet de contrôles statiques, mais pas d'une compilation par Unity dans cet environnement.
