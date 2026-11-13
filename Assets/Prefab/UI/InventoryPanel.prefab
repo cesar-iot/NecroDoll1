@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 7853618913085688766}
   - component: {fileID: 2261291493206067180}
   - component: {fileID: 6562694204690936252}
-  - component: {fileID: 7771170088110077881}
   m_Layer: 5
   m_Name: Panel
   m_TagString: Untagged
@@ -687,18 +686,3 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!114 &7771170088110077881
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2040426347347685776}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3284f06b7284ead44ad97838ea95cb04, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::InventoryUI
-  inventoryPanel: {fileID: 2040426347347685776}
-  openOnStart: 0
-  panelCanvasGroup: {fileID: 0}
