@@ -30,7 +30,7 @@ public class MenuInputController : MonoBehaviour
         BedSleepInteraction.IsMenuOpen || CoffinResourceInvestment.IsMenuOpen || ServantSystem.IsCommandMode || WorldMapOverlay.IsOpen || GameOverManager.IsGameOver;
 
     public static bool IsSimulationPaused =>
-        CathedralMenuUI.IsOpen || InventoryUI.IsOpen || PauseManager.IsPaused ||
+        CathedralMenuUI.IsOpen || InventoryUI.ShouldPauseSimulation || PauseManager.IsPaused ||
         BedSleepInteraction.ShouldPauseSimulation || CoffinResourceInvestment.ShouldPauseSimulation ||
         (GameOverManager.IsGameOver && instance != null && instance.cachedPrincess != null && instance.cachedPrincess.isActiveAndEnabled) ||
         CombatFeedbackManager.IsHitStopActive;
