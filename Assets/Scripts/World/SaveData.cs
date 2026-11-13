@@ -4,7 +4,7 @@ using System;
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
     public int version = CurrentVersion;
 
     public bool hasPrincessPosition;
@@ -39,6 +39,12 @@ public class SaveData
     public int teddyMaterials;
     public int shovelMaterials;
     public int umbrellaMaterials;
+
+    // Version 9: persist the position of each material stack in the MMORPG-style inventory grid.
+    public bool hasInventoryLayout;
+    public int inventoryAxeSlot;
+    public int inventoryShovelSlot;
+    public int inventoryUmbrellaSlot;
 
     // Payouts waiting for the next dawn after resource investments in a coffin.
     public bool hasCoffinInvestmentState;
