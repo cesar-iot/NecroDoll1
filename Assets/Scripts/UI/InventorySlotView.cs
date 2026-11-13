@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 [RequireComponent(typeof(Image))]
 public class InventorySlotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
-    IBeginDragHandler, IDragHandler, IEndDragHandler
+    IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     public int SlotIndex { get; private set; }
     public bool HasItem => currentKind >= 0 && currentCount > 0;
@@ -46,6 +46,12 @@ public class InventorySlotView : MonoBehaviour, IPointerEnterHandler, IPointerEx
         if (countText != null)
             countText.text = currentKind >= 0 ? currentCount.ToString() : string.Empty;
         RefreshAppearance();
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if(eventData.button!=PointerEventData.InputButton.Left||!HasItem||owner==null)return;
+        if(owner.IsCoffinMode)owner.TryDepositFromSlot(SlotIndex);
     }
 
     public void OnPointerEnter(PointerEventData eventData)
