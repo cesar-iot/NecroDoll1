@@ -74,11 +74,27 @@ public class CoffinResourceInvestment : MonoBehaviour
     }
 
     private bool ownsDetachedCanvas;
+    private CanvasGroup legacyMenuCanvasGroup;
 
     private void Awake()
     {
-        ResolveInteractionPoint();if(menuCanvas==null)menuCanvas=GetComponentInChildren<Canvas>(true);
-        if(menuCanvas!=null)menuCanvas.gameObject.SetActive(false);
+        ResolveInteractionPoint();
+        if (menuCanvas == null) menuCanvas = GetComponentInChildren<Canvas>(true);
+
+        // This legacy canvas is no longer used by the Coffin flow. Keep its hierarchy
+        // active so child Selectables complete their normal OnEnable registration;
+        // hide it through CanvasGroup instead of deactivating Buttons during Awake.
+        if (menuCanvas != null)
+        {
+            legacyMenuCanvasGroup = menuCanvas.GetComponent<CanvasGroup>();
+            if (legacyMenuCanvasGroup == null)
+                legacyMenuCanvasGroup = menuCanvas.gameObject.AddComponent<CanvasGroup>();
+
+            legacyMenuCanvasGroup.alpha = 0f;
+            legacyMenuCanvasGroup.interactable = false;
+            legacyMenuCanvasGroup.blocksRaycasts = false;
+        }
+
         // Resolve the stable ID lazily when the Coffin is first used, after any spawner
         // has placed it at its final world position.
     }
@@ -87,7 +103,17 @@ public class CoffinResourceInvestment : MonoBehaviour
     {
         if (menuCanvas == null) return;
 
-        menuCanvas.gameObject.SetActive(true);
+        if (legacyMenuCanvasGroup == null)
+        {
+            legacyMenuCanvasGroup = menuCanvas.GetComponent<CanvasGroup>();
+            if (legacyMenuCanvasGroup == null)
+                legacyMenuCanvasGroup = menuCanvas.gameObject.AddComponent<CanvasGroup>();
+        }
+        if (!menuCanvas.gameObject.activeSelf)
+            menuCanvas.gameObject.SetActive(true);
+        legacyMenuCanvasGroup.alpha = 1f;
+        legacyMenuCanvasGroup.interactable = true;
+        legacyMenuCanvasGroup.blocksRaycasts = true;
         // A Screen Space Overlay canvas must not inherit the coffin's world transform.
         if (menuCanvas.transform.parent != null)
         {
