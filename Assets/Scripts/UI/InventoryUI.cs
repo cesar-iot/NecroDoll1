@@ -380,7 +380,7 @@ public class InventoryUI : MonoBehaviour
 
     private static Sprite BuiltInUiSprite()
     {
-        return Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+        return RuntimeUISprite.GetWhiteSprite();
     }
 
     private void SetInventoryVisible(bool visible)
