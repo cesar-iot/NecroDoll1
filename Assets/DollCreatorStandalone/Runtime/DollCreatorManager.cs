@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 namespace Project.DollCreatorStandalone
 {
@@ -307,6 +308,11 @@ namespace Project.DollCreatorStandalone
                 "face.earSize", "Taille des oreilles", false);
             if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
             if (uiTheme != null) uiTheme.ApplyThemeNow();
+
+            // In gameplay the manager lives on the DollPlayer root; in the creator scene
+            // it lives beside the preview Doll. Only the gameplay instance loads the active save.
+            if (dollRoot == transform)
+                LoadActiveAppearance();
         }
 
         private void EnsureRuntimeMorphSlider(string templateName, string rowName, GameObject page,
@@ -621,6 +627,108 @@ namespace Project.DollCreatorStandalone
                 Debug.LogException(exception, this);
                 SetStatus("Échec de sauvegarde : " + exception.Message);
             }
+        }
+
+        /// <summary>
+        /// Confirms the current appearance, writes the stable gameplay appearance snapshot,
+        /// then enters the Main scene. This is the action used by the creator's final button.
+        /// </summary>
+        public void ConfirmAndStartGame()
+        {
+            try
+            {
+                SaveCharacter();
+                if (!SaveActiveAppearance())
+                    throw new IOException("Impossible d'écrire l'apparence active du joueur.");
+
+                const string gameplaySceneName = "Main";
+                if (!Application.CanStreamedLevelBeLoaded(gameplaySceneName))
+                    throw new InvalidOperationException("La scène '" + gameplaySceneName + "' n'est pas dans les Build Settings.");
+
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(gameplaySceneName);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                SetStatus("Impossible de lancer la partie : " + exception.Message);
+            }
+        }
+
+        /// <summary>Copies the last saved character into a stable file read by DollPlayer.</summary>
+        public bool SaveActiveAppearance()
+        {
+            if (string.IsNullOrWhiteSpace(LastSavedPath) || !File.Exists(LastSavedPath))
+                return false;
+
+            string path = GetActiveAppearancePath();
+            string temporaryPath = path + ".tmp";
+            try
+            {
+                string directory = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+                File.Copy(LastSavedPath, temporaryPath, true);
+
+                if (File.Exists(path))
+                {
+                    try
+                    {
+                        File.Replace(temporaryPath, path, null);
+                    }
+                    catch (PlatformNotSupportedException)
+                    {
+                        File.Copy(temporaryPath, path, true);
+                        File.Delete(temporaryPath);
+                    }
+                    catch (IOException)
+                    {
+                        File.Copy(temporaryPath, path, true);
+                        File.Delete(temporaryPath);
+                    }
+                }
+                else
+                {
+                    File.Move(temporaryPath, path);
+                }
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[Doll Creator] Impossible de sauvegarder l'apparence active : " + exception.Message, this);
+                try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
+                return false;
+            }
+        }
+
+        /// <summary>Loads the active character snapshot on the gameplay DollPlayer.</summary>
+        public bool LoadActiveAppearance()
+        {
+            string path = GetActiveAppearancePath();
+            if (!File.Exists(path))
+                return false;
+
+            try
+            {
+                DollCreatorAppearanceFile file = JsonUtility.FromJson<DollCreatorAppearanceFile>(File.ReadAllText(path));
+                if (file == null)
+                    throw new InvalidDataException("Le fichier d'apparence active est invalide.");
+
+                ApplyAppearanceFile(file);
+                LastSavedPath = path;
+                SetStatus("Apparence du joueur chargée.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[Doll Creator] Impossible de charger l'apparence active : " + exception.Message, this);
+                return false;
+            }
+        }
+
+        private string GetActiveAppearancePath()
+        {
+            string safeFolder = SafeFilePart(saveFolderName);
+            return Path.Combine(Application.persistentDataPath, safeFolder, "active_character.json");
         }
 
         public string SaveCharacter()
