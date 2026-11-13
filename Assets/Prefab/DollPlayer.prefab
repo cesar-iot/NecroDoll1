@@ -519,6 +519,8 @@ GameObject:
   - component: {fileID: 908120030000000002}
   - component: {fileID: 908120030000000003}
   - component: {fileID: 908120030000000004}
+  - component: {fileID: 908120030000000005}
+  - component: {fileID: 908120030000000006}
   m_Layer: 0
   m_Name: DollPlayer
   m_TagString: Untagged
@@ -4381,3 +4383,43 @@ MonoBehaviour:
   startingLevel: 1
   startingRequiredXP: 100
   xpGrowth: 1.35
+--- !u!95 &908120030000000005
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: 74296874f53d29c4fbeaf124f8fd29f7, type: 3}
+  m_Controller: {fileID: 9100000, guid: 1a551a701bb72d2449e9c22d739739d6, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &908120030000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf98f803cb9c44c4aa5e2c0a7f98da32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimatorBridge
+  targetAnimator: {fileID: 908120030000000005}
+  forceRootMotionOff: 0
+  rebindAnimatorOnSceneRestore: 0
+  warnOnMissingParameters: 1
+  debugParameterChanges: 0
+  useMinimalParameterSetForPrincess: 0
