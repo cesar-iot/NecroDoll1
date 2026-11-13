@@ -290,7 +290,7 @@ public class CoffinResourceInvestment : MonoBehaviour
 
     private static Sprite GetBuiltInUiSprite()
     {
-        return Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+        return RuntimeUISprite.GetWhiteSprite();
     }
 
     private static void AddMenuOutline(GameObject target, Color color, float thickness)
