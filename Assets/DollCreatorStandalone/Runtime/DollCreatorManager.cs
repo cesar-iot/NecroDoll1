@@ -1,0 +1,2060 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Project.DollCreatorStandalone
+{
+    public enum DollCreatorMainTab { Face = 0, Eyes = 1, Body = 2, Hairstyle = 3, ClothingAccessories = 4 }
+    public enum DollCreatorInventoryCategory { Outfit, Bottom, Top, Shoes, Hair, Accessory }
+    public enum DollCreatorRigBindingMode
+    {
+        Automatic = 0,
+        AttachToBone = 1,
+        RemapToDollRig = 2,
+        FollowDollRigWithSecondaryBones = 3
+    }
+    public enum DollCreatorColorMaskMode { GrayscaleBands = 0, RGBChannels = 1 }
+    public enum DollCreatorColorZone { X = 0, Y = 1, Z = 2 }
+
+    [Serializable]
+    public sealed class DollCreatorMaterialProfile
+    {
+        [Header("Material")]
+        [Tooltip("Matériau utilisant Doll/MultiColor Lit. Si vide, les matériaux du prefab sont conservés.")]
+        public Material materialTemplate;
+        [Tooltip("Matériau facultatif réservé aux assets de cheveux. Si vide, materialTemplate est utilisé.")]
+        public Material hairMaterialTemplate;
+        [Tooltip("Optionnel : matériaux par slot (index de sous-matériau). Un élément vide conserve le matériau déjà assigné au prefab. Prioritaire sur materialTemplate pour le slot concerné.")]
+        public List<Material> materialTemplates = new List<Material>();
+
+        [Header("Textures — UV communs")]
+        public Texture2D baseColor;
+        public Texture2D colorMaskXYZ;
+        public Texture2D normal;
+        public Texture2D roughness;
+        public Texture2D metallic;
+        public Texture2D ambientOcclusion;
+
+        [Header("Masque XYZ")]
+        public DollCreatorColorMaskMode maskMode = DollCreatorColorMaskMode.GrayscaleBands;
+        [Range(0.001f, 0.25f)] public float grayscaleTransition = 0.04f;
+        [Range(0f, 0.25f)] public float grayscaleBandWidth = 0.05f;
+        public bool enableColorX = true;
+        public bool enableColorY = true;
+        public bool enableColorZ = true;
+        [Tooltip("Conserve la BaseColor originale pour la zone concernée, sans appliquer la teinte de la roue.")]
+        public bool keepOriginalX;
+        public bool keepOriginalY;
+        public bool keepOriginalZ;
+        [Tooltip("Les zones sans override utilisent la palette globale de leur catégorie. Désactive pour utiliser les couleurs ci-dessous.")]
+        public bool useGlobalPaletteAsDefault = true;
+        public Color defaultColorX = Color.white;
+        public Color defaultColorY = Color.white;
+        public Color defaultColorZ = Color.white;
+
+        [Header("Hair — réglages dédiés")]
+        public Color defaultHairTint = Color.white;
+        public Color hairRootColor = Color.white;
+        public Color hairTipColor = Color.white;
+        [Range(0f, 1f)] public float hairGradientStrength;
+        [Range(0.1f, 8f)] public float hairGradientPower = 1f;
+        [Range(0f, 1f)] public float hairCutoff = 0.35f;
+
+        [Header("Surface")]
+        [Tooltip("Désactivé par défaut : les valeurs Surface du .mat restent intactes. Active pour remplacer roughness/metallic/normal/AO avec les multiplicateurs du profil.")]
+        public bool overrideSurfaceSettings;
+        [Range(0f, 1f)] public float roughnessMultiplier = 1f;
+        [Range(0f, 1f)] public float metallicMultiplier = 1f;
+        [Range(0f, 2f)] public float normalStrength = 1f;
+        [Range(0f, 1f)] public float aoStrength = 1f;
+
+        public Color GetDefaultColor(DollCreatorColorZone zone)
+        {
+            switch (zone)
+            {
+                case DollCreatorColorZone.X: return defaultColorX;
+                case DollCreatorColorZone.Y: return defaultColorY;
+                default: return defaultColorZ;
+            }
+        }
+    }
+
+    [Serializable]
+    public sealed class DollCreatorInventoryItem
+    {
+        [Tooltip("Identifiant stable utilisé pour sauvegarder la sélection.")]
+        public string id;
+        public string displayName;
+        public DollCreatorInventoryCategory category;
+        public Sprite preview;
+        public GameObject prefab;
+        [Tooltip("Automatic : remappe si tous les bones correspondent au rig Doll, sinon attache le prefab à un bone. Attach To Bone : conserve le rig propre. Remap To Doll Rig : relie directement le SkinnedMeshRenderer aux bones Doll. Follow Doll + Secondary Bones : synchronise les bones Doll du rig de l'asset et conserve ses bones supplémentaires pour la physique/jiggle.")]
+        public DollCreatorRigBindingMode rigBindingMode = DollCreatorRigBindingMode.Automatic;
+        [Tooltip("Os d'attache propre à cet asset. Vide = os d'attache statique par défaut du Doll Creator (root.x). Pour un accessoire, indique par exemple l'os de tête ou de main.")]
+        public string attachBoneName;
+        [Tooltip("Emplacement exclusif. Exemples : Hair, Shoes, Necklace, Earrings_L. Deux accessoires avec le même slot se remplacent.")]
+        public string equipSlotId;
+        [Tooltip("Canal couleur utilisé : hair, clothing ou accessories. Vide = choix automatique.")]
+        public string colorChannelId;
+        [Tooltip("Décalage local ajouté à la transform d'origine du prefab. Vector3.zero conserve sa position importée.")]
+        public Vector3 localPosition;
+        [Tooltip("Rotation supplémentaire appliquée à la rotation d'origine du prefab. Zero conserve sa correction d'axe FBX.")]
+        public Vector3 localEulerAngles;
+        [Tooltip("Multiplicateur appliqué à l'échelle d'origine du prefab. One conserve son échelle importée.")]
+        public Vector3 localScale = Vector3.one;
+        [Tooltip("Profil de matériau entièrement assigné manuellement pour cet asset.")]
+        public DollCreatorMaterialProfile materialProfile = new DollCreatorMaterialProfile();
+        [Tooltip("Accès optionnel, indépendant du plugin physique. Les adaptateurs éventuels de ce prefab recevront les CapsuleColliders Doll autorisés.")]
+        public DollCreatorPhysicsAssetProfile physicsProfile = new DollCreatorPhysicsAssetProfile();
+    }
+
+    [Serializable]
+    public sealed class DollCreatorColorTarget
+    {
+        public string channelId = "skin";
+        public Renderer renderer;
+        [Min(0)] public int materialIndex;
+        [Tooltip("Propriété couleur du shader. URP Lit : _BaseColor. Standard : _Color.")]
+        public string colorProperty = "_BaseColor";
+    }
+
+    [Serializable]
+    public sealed class DollCreatorSavedItem
+    {
+        public string slotId;
+        public string itemId;
+    }
+
+    [Serializable]
+    public sealed class DollCreatorSavedColor
+    {
+        public string channelId;
+        public Color color = Color.white;
+    }
+
+    [Serializable]
+    public sealed class DollCreatorSavedItemColors
+    {
+        public string itemId;
+        public bool overrideX;
+        public bool overrideY;
+        public bool overrideZ;
+        public bool overrideHair;
+        public Color colorX = Color.white;
+        public Color colorY = Color.white;
+        public Color colorZ = Color.white;
+        public Color hairColor = Color.white;
+    }
+
+    [Serializable]
+    public sealed class DollCreatorAppearanceFile
+    {
+        public string schemaVersion = "2.0";
+        public string characterId;
+        public string characterName;
+        public string savedUtc;
+        public List<DollCreatorSavedItem> equippedItems = new List<DollCreatorSavedItem>();
+        public List<DollCreatorSavedColor> colors = new List<DollCreatorSavedColor>();
+        public List<DollCreatorSavedItemColors> itemColors = new List<DollCreatorSavedItemColors>();
+        public List<DollSavedRigValue> rigValues = new List<DollSavedRigValue>();
+    }
+
+    [Serializable]
+    internal sealed class DollCreatorRuntimeItemColors
+    {
+        public bool overrideX;
+        public bool overrideY;
+        public bool overrideZ;
+        public bool overrideHair;
+        public Color colorX = Color.white;
+        public Color colorY = Color.white;
+        public Color colorZ = Color.white;
+        public Color hairColor = Color.white;
+    }
+
+    /// <summary>Standalone creator manager. All assets remain explicitly assigned in the Inspector.</summary>
+    [DisallowMultipleComponent]
+    public sealed class DollCreatorManager : MonoBehaviour
+    {
+        [Header("Character & rig")]
+        public Transform dollRoot;
+        [Tooltip("Os parent par défaut des assets rigides ou en mode Attach To Bone. root.x est le root principal du rig Doll. Un asset peut remplacer ce choix via son champ Attach Bone Name.")]
+        public string defaultStaticAttachBoneName = "root.x";
+        [Header("Physics bridge — indépendant du moteur choisi")]
+        [Tooltip("Composant DollCreatorPhysicsRig posé manuellement sur Doll Root. Il référence les CapsuleColliders du personnage par IDs stables. Laisse vide si aucun asset n'utilise de physique pour le moment.")]
+        public DollCreatorPhysicsRig physicsRig;
+        public DollRigMorphController rigController;
+        public DollCreatorOrbitCamera previewCamera;
+        [Tooltip("Réglages centralisés de l'interface. Le composant applique les styles aux sliders, textes et boutons existants et aux cartes d'inventaire créées en runtime.")]
+        public DollCreatorUITheme uiTheme;
+        [Range(-180f, 180f)] public float previewFrontYaw = 180f;
+
+        [Header("ONGLETS PRINCIPAUX")]
+        public GameObject facePage;
+        public GameObject eyesPage;
+        public GameObject bodyPage;
+        public GameObject clothingPage;
+        public GameObject accessoriesPage;
+        public Text statusText;
+        public DollCreatorColorWheelUI eyesColorWheel;
+        public DollCreatorColorWheelUI skinColorWheel;
+        public DollCreatorColorWheelUI clothingColorWheel;
+        public DollCreatorColorWheelUI accessoriesColorWheel;
+
+        [Header("Clothing inventory UI")]
+        public RectTransform clothingInventoryGrid;
+        public Text clothingEmptyState;
+
+        [Header("Hair inventory UI")]
+        public RectTransform accessoriesInventoryGrid;
+        public Text accessoriesEmptyState;
+
+        [Header("BIBLIOTHÈQUE D’ASSETS — assignation manuelle")]
+        public List<DollCreatorInventoryItem> inventoryItems = new List<DollCreatorInventoryItem>();
+        [Min(60f)] public float inventoryCardWidth = 112f;
+        [Min(70f)] public float inventoryCardHeight = 126f;
+        public Color inventoryCardColor = new Color(0.15f, 0.16f, 0.19f, 1f);
+        public Color inventorySelectedColor = new Color(0.28f, 0.43f, 0.43f, 1f);
+
+        [Header("Color targets — assign Doll renderers manually")]
+        public List<DollCreatorColorTarget> colorTargets = new List<DollCreatorColorTarget>();
+        public Color defaultSkinColor = new Color(1f, 0.78f, 0.67f, 1f);
+        public Color defaultEyeColor = new Color(0.25f, 0.48f, 0.32f, 1f);
+        public Color defaultHairColor = new Color(0.18f, 0.11f, 0.08f, 1f);
+        public Color defaultClothingColor = Color.white;
+        public Color defaultAccessoryColor = Color.white;
+        [Tooltip("Palette globale par défaut des trois zones XYZ. Chaque asset peut créer ses propres overrides.")]
+        public Color defaultColorX = Color.white;
+        public Color defaultColorY = Color.white;
+        public Color defaultColorZ = Color.white;
+
+        [Header("Color editing")]
+        [Tooltip("La roue existante modifie la zone sélectionnée du vêtement/accessoire sélectionné. Les méthodes SelectColorZoneX/Y/Z peuvent être reliées à des boutons si tu en ajoutes plus tard.")]
+        public DollCreatorColorZone activeColorZone = DollCreatorColorZone.X;
+        public bool editGlobalPalette;
+
+        [Header("Character save / export")]
+        public string saveFolderName = "DollCreatorStandalone";
+        public string saveFileName = "doll_appearance_v2.json";
+        public string characterName = "Doll";
+        [SerializeField] private string characterId = "";
+
+        private readonly Dictionary<string, Color> colors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, GameObject> equippedBySlot = new Dictionary<string, GameObject>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> equippedItemIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Transform> uniqueBones = new Dictionary<string, Transform>(StringComparer.Ordinal);
+        private readonly HashSet<string> ambiguousBones = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, DollCreatorRuntimeItemColors> itemColorOverrides = new Dictionary<string, DollCreatorRuntimeItemColors>(StringComparer.Ordinal);
+        private readonly Dictionary<GameObject, List<MonoBehaviour>> boundPhysicsAdapters = new Dictionary<GameObject, List<MonoBehaviour>>();
+        private DollCreatorMainTab activeTab = DollCreatorMainTab.Body;
+        private DollCreatorInventoryCategory activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
+        private DollCreatorInventoryItem selectedItem;
+        public string LastSavedPath { get; private set; }
+        public string SelectedItemId => selectedItem != null ? selectedItem.id : string.Empty;
+        public bool IsEditingGlobalColor(string channelId)
+        {
+            if (editGlobalPalette || selectedItem == null || string.IsNullOrWhiteSpace(channelId)) return true;
+            string normalized = channelId.Trim().ToLowerInvariant();
+            return !string.Equals(GetItemColorChannel(selectedItem), normalized, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int ColorMaskId = Shader.PropertyToID("_ColorMaskXYZ");
+        private static readonly int NormalMapId = Shader.PropertyToID("_BumpMap");
+        private static readonly int RoughnessMapId = Shader.PropertyToID("_RoughnessMap");
+        private static readonly int MetallicMapId = Shader.PropertyToID("_MetallicMap");
+        private static readonly int AoMapId = Shader.PropertyToID("_OcclusionMap");
+
+        private void Awake()
+        {
+            if (dollRoot == null && rigController != null) dollRoot = rigController.DollRoot;
+            if (rigController == null && dollRoot != null) rigController = dollRoot.GetComponent<DollRigMorphController>();
+            if (physicsRig == null && dollRoot != null) physicsRig = dollRoot.GetComponent<DollCreatorPhysicsRig>();
+            if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
+            RebuildBoneLookup();
+            EnsureInventoryProfiles();
+            InitializeColors();
+        }
+
+        private void Start()
+        {
+            // The rig controller migrates its profile in Awake. All Awake calls are complete
+            // by Start, so these cloned rows can bind to the final Auto-Rig Pro parameter set.
+            // Global weight is intentionally omitted. Abdomen/chest rows target dedicated
+            // cc_doll_* deform bones and remain disabled until those bones are present.
+            EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.jawWidth", facePage,
+                "face.jawWidth", "Largeur de la mâchoire", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.thighThickness", "SliderRow_body.abdomenVolume", bodyPage,
+                "body.abdomenVolume", "Volume de l'abdomen", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.thighThickness", "SliderRow_body.chestVolume", bodyPage,
+                "body.chestVolume", "Volume de la poitrine", false);
+            EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.jawProjection", facePage,
+                "face.jawProjection", "Projection de la mâchoire", false);
+            EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.browHeight", facePage,
+                "face.browHeight", "Hauteur des sourcils", false);
+            EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.earSize", facePage,
+                "face.earSize", "Taille des oreilles", false);
+            if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
+            if (uiTheme != null) uiTheme.ApplyThemeNow();
+        }
+
+        private void EnsureRuntimeMorphSlider(string templateName, string rowName, GameObject page,
+            string parameterId, string displayLabel, bool placeFirst)
+        {
+            if (page == null || rigController == null || !rigController.ContainsParameter(parameterId)) return;
+            Transform existing = FindDescendantByName(page.transform, rowName);
+            if (existing != null) return;
+            Transform template = FindDescendantByName(page.transform, templateName);
+            if (template == null)
+            {
+                Debug.LogWarning("[Doll Creator] Impossible de créer le slider '" + displayLabel + "' : template '" + templateName + "' introuvable sous " + page.name + ".", this);
+                return;
+            }
+
+            GameObject rowObject = Instantiate(template.gameObject, template.parent, false);
+            rowObject.name = rowName;
+            DollCreatorSliderBinding binding = rowObject.GetComponentInChildren<DollCreatorSliderBinding>(true);
+            if (binding == null)
+            {
+                Destroy(rowObject);
+                Debug.LogWarning("[Doll Creator] Le template " + templateName + " ne contient pas de DollCreatorSliderBinding.", this);
+                return;
+            }
+
+            binding.Bind(rigController, parameterId);
+            Slider slider = binding.GetComponent<Slider>();
+            if (slider != null)
+            {
+                slider.minValue = 0f;
+                slider.maxValue = 100f;
+                slider.wholeNumbers = true;
+            }
+
+            Text[] texts = rowObject.GetComponentsInChildren<Text>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] == null || texts[i] == binding.valueLabel || texts[i] == binding.availabilityLabel) continue;
+                if (texts[i].gameObject.name == "Label")
+                {
+                    texts[i].text = displayLabel;
+                    break;
+                }
+            }
+
+            if (placeFirst) rowObject.transform.SetAsFirstSibling();
+            binding.RefreshFromController();
+        }
+
+        private static Transform FindDescendantByName(Transform root, string targetName)
+        {
+            if (root == null || string.IsNullOrEmpty(targetName)) return null;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform child = root.GetChild(i);
+                if (child.name == targetName) return child;
+                Transform nested = FindDescendantByName(child, targetName);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
+        private void OnValidate()
+        {
+            inventoryCardWidth = Mathf.Clamp(IsFinite(inventoryCardWidth) ? inventoryCardWidth : 112f, 60f, 400f);
+            inventoryCardHeight = Mathf.Clamp(IsFinite(inventoryCardHeight) ? inventoryCardHeight : 126f, 70f, 500f);
+            if (!IsFinite(previewFrontYaw)) previewFrontYaw = 180f;
+            previewFrontYaw = Mathf.Clamp(previewFrontYaw, -180f, 180f);
+            if (string.IsNullOrWhiteSpace(saveFolderName)) saveFolderName = "DollCreatorStandalone";
+            if (string.IsNullOrWhiteSpace(saveFileName)) saveFileName = "doll_appearance_v2.json";
+            if (string.IsNullOrWhiteSpace(characterName)) characterName = "Doll";
+            if (string.IsNullOrWhiteSpace(characterId)) characterId = Guid.NewGuid().ToString("N");
+            EnsureInventoryProfiles();
+        }
+
+        // Existing scenes may have been serialized before materialProfile existed.
+        // Initialize only the profile data container; never discover or add assets/textures.
+        private void EnsureInventoryProfiles()
+        {
+            if (inventoryItems == null) inventoryItems = new List<DollCreatorInventoryItem>();
+            if (colorTargets == null) colorTargets = new List<DollCreatorColorTarget>();
+            for (int i = 0; i < inventoryItems.Count; i++)
+            {
+                DollCreatorInventoryItem item = inventoryItems[i];
+                if (item == null) continue;
+                if (item.materialProfile == null) item.materialProfile = new DollCreatorMaterialProfile();
+                else if (item.materialProfile.materialTemplates == null) item.materialProfile.materialTemplates = new List<Material>();
+                if (item.physicsProfile == null) item.physicsProfile = new DollCreatorPhysicsAssetProfile();
+                else if (item.physicsProfile.exposedColliderIds == null) item.physicsProfile.exposedColliderIds = new List<string>();
+            }
+        }
+
+        public void ShowFace() => ShowMainTab(DollCreatorMainTab.Face);
+        public void ShowEyes() => ShowMainTab(DollCreatorMainTab.Eyes);
+        public void ShowBody() => ShowMainTab(DollCreatorMainTab.Body);
+        public void ShowHair() => ShowMainTab(DollCreatorMainTab.Hairstyle);
+        public void ShowClothingAccessories() => ShowMainTab(DollCreatorMainTab.ClothingAccessories);
+        public void ShowClothing() => ShowClothingAccessories();
+        public void ShowAccessories() => ShowHair();
+
+        public void ShowMainTab(DollCreatorMainTab tab)
+        {
+            activeTab = tab;
+            SetActive(facePage, tab == DollCreatorMainTab.Face);
+            SetActive(eyesPage, tab == DollCreatorMainTab.Eyes);
+            SetActive(bodyPage, tab == DollCreatorMainTab.Body);
+            SetActive(clothingPage, tab == DollCreatorMainTab.ClothingAccessories);
+            SetActive(accessoriesPage, tab == DollCreatorMainTab.Hairstyle);
+
+            if (tab == DollCreatorMainTab.Body)
+            {
+                if (skinColorWheel != null) skinColorWheel.SetChannel("skin");
+            }
+            else if (tab == DollCreatorMainTab.Eyes)
+            {
+                if (eyesColorWheel != null) eyesColorWheel.SetChannel("eyes");
+            }
+            else if (tab == DollCreatorMainTab.Hairstyle)
+            {
+                activeInventoryCategory = DollCreatorInventoryCategory.Hair;
+                if (accessoriesColorWheel != null) accessoriesColorWheel.SetChannel("hair");
+                RebuildInventoryGrid();
+            }
+            else if (tab == DollCreatorMainTab.ClothingAccessories)
+            {
+                if (!IsWardrobeCategory(activeInventoryCategory)) activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
+                UpdateWardrobeColorWheelChannel();
+                RebuildInventoryGrid();
+            }
+            if (statusText != null) statusText.text = GetTabStatus(tab);
+        }
+
+        public void ShowClothingCategory(DollCreatorInventoryCategory category)
+        {
+            if (!IsWardrobeCategory(category)) return;
+            activeInventoryCategory = category;
+            selectedItem = null;
+            UpdateWardrobeColorWheelChannel();
+            RebuildInventoryGrid();
+            SetStatus(GetTabStatus(DollCreatorMainTab.ClothingAccessories));
+        }
+
+        public void ShowAccessoryCategory(DollCreatorInventoryCategory category)
+        {
+            if (category == DollCreatorInventoryCategory.Hair) { ShowHair(); return; }
+            if (category == DollCreatorInventoryCategory.Accessory)
+            {
+                ShowClothingAccessories();
+                ShowClothingCategory(DollCreatorInventoryCategory.Accessory);
+            }
+        }
+
+        private void UpdateWardrobeColorWheelChannel()
+        {
+            if (clothingColorWheel != null)
+                clothingColorWheel.SetChannel(activeInventoryCategory == DollCreatorInventoryCategory.Accessory ? "accessories" : "clothing");
+        }
+
+        private static bool IsWardrobeCategory(DollCreatorInventoryCategory category)
+        {
+            return category == DollCreatorInventoryCategory.Outfit || category == DollCreatorInventoryCategory.Bottom ||
+                   category == DollCreatorInventoryCategory.Top || category == DollCreatorInventoryCategory.Shoes ||
+                   category == DollCreatorInventoryCategory.Accessory;
+        }
+
+        public Color GetColor(string channelId)
+        {
+            if (string.IsNullOrEmpty(channelId)) return Color.white;
+            string normalized = channelId.Trim().ToLowerInvariant();
+            if (normalized == "clothing" || normalized == "accessories")
+            {
+                if (!editGlobalPalette && selectedItem != null && string.Equals(GetItemColorChannel(selectedItem), normalized, StringComparison.OrdinalIgnoreCase))
+                    return GetEffectiveItemZoneColor(selectedItem, activeColorZone);
+                return GetGlobalZoneColor(normalized, activeColorZone);
+            }
+            if (normalized == "hair" && !editGlobalPalette && selectedItem != null && selectedItem.category == DollCreatorInventoryCategory.Hair)
+            {
+                DollCreatorRuntimeItemColors state = GetItemColorState(selectedItem.id);
+                return state.overrideHair ? state.hairColor : GetHairDefault(selectedItem);
+            }
+            Color color;
+            if (colors.TryGetValue(normalized, out color)) return color;
+            return Color.white;
+        }
+
+        public void SetColor(string channelId, Color color)
+        {
+            if (string.IsNullOrWhiteSpace(channelId) || !IsFinite(color)) return;
+            string normalized = channelId.Trim().ToLowerInvariant();
+            if (normalized == "clothing" || normalized == "accessories")
+            {
+                if (!editGlobalPalette && selectedItem != null && string.Equals(GetItemColorChannel(selectedItem), normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    DollCreatorRuntimeItemColors state = GetItemColorState(selectedItem.id);
+                    SetItemZoneOverride(state, activeColorZone, color);
+                    ApplyItemAppearance(selectedItem);
+                }
+                else
+                {
+                    colors[GetZoneKey(normalized, activeColorZone)] = color;
+                    ReapplyEquippedCategory(normalized);
+                }
+                RefreshColorWheels();
+                return;
+            }
+            if (normalized == "hair")
+            {
+                if (!editGlobalPalette && selectedItem != null && selectedItem.category == DollCreatorInventoryCategory.Hair)
+                {
+                    DollCreatorRuntimeItemColors state = GetItemColorState(selectedItem.id);
+                    state.overrideHair = true;
+                    state.hairColor = color;
+                    ApplyItemAppearance(selectedItem);
+                }
+                else
+                {
+                    colors["hair"] = color;
+                    ReapplyEquippedCategory("hair");
+                }
+                RefreshColorWheels();
+                return;
+            }
+            colors[normalized] = color;
+            ApplyColorChannel(normalized, color);
+            RefreshColorWheels();
+        }
+
+        public void SelectColorZone(DollCreatorColorZone zone)
+        {
+            activeColorZone = zone;
+            RefreshColorWheels();
+        }
+        public void SelectColorZoneX() => SelectColorZone(DollCreatorColorZone.X);
+        public void SelectColorZoneY() => SelectColorZone(DollCreatorColorZone.Y);
+        public void SelectColorZoneZ() => SelectColorZone(DollCreatorColorZone.Z);
+        public void CycleColorZone()
+        {
+            activeColorZone = (DollCreatorColorZone)(((int)activeColorZone + 1) % 3);
+            RefreshColorWheels();
+            SetStatus("Zone de couleur " + activeColorZone.ToString() + " sélectionnée.");
+        }
+        public void SetGlobalPaletteEditing(bool enabled)
+        {
+            editGlobalPalette = enabled;
+            RefreshColorWheels();
+        }
+        public void ToggleGlobalPaletteEditing()
+        {
+            SetGlobalPaletteEditing(!editGlobalPalette);
+            SetStatus(editGlobalPalette ? "Édition de la palette globale." : "Édition des couleurs de l'asset sélectionné.");
+        }
+
+        public void ClearSelectedItemColorOverride()
+        {
+            if (selectedItem == null) return;
+            DollCreatorRuntimeItemColors state = GetItemColorState(selectedItem.id);
+            if (selectedItem.category == DollCreatorInventoryCategory.Hair)
+            {
+                state.overrideHair = false;
+            }
+            else
+            {
+                switch (activeColorZone)
+                {
+                    case DollCreatorColorZone.X: state.overrideX = false; break;
+                    case DollCreatorColorZone.Y: state.overrideY = false; break;
+                    case DollCreatorColorZone.Z: state.overrideZ = false; break;
+                }
+            }
+            ApplyItemAppearance(selectedItem);
+            RefreshColorWheels();
+        }
+
+        public void ResetAll()
+        {
+            if (rigController != null) rigController.ResetToDefaults();
+            colors["skin"] = ReadInitialMaterialColor("skin", defaultSkinColor);
+            colors["eyes"] = ReadInitialMaterialColor("eyes", defaultEyeColor);
+            colors["hair"] = defaultHairColor;
+            colors["clothing.x"] = defaultColorX;
+            colors["clothing.y"] = defaultColorY;
+            colors["clothing.z"] = defaultColorZ;
+            colors["accessories.x"] = defaultColorX;
+            colors["accessories.y"] = defaultColorY;
+            colors["accessories.z"] = defaultColorZ;
+            foreach (DollCreatorRuntimeItemColors state in itemColorOverrides.Values)
+            {
+                state.overrideX = state.overrideY = state.overrideZ = state.overrideHair = false;
+            }
+            foreach (KeyValuePair<string, Color> pair in colors) ApplyColorChannel(pair.Key, pair.Value);
+            foreach (KeyValuePair<string, GameObject> pair in equippedBySlot)
+            {
+                DollCreatorInventoryItem item = FindInventoryItem(equippedItemIds.ContainsKey(pair.Key) ? equippedItemIds[pair.Key] : string.Empty);
+                if (item != null) ApplyItemAppearance(item);
+            }
+            RefreshColorWheels();
+            if (previewCamera != null) previewCamera.ResetView();
+            RefreshAllSliderWidgets();
+            SetStatus("Morphologie et couleurs réinitialisées. Les vêtements équipés sont conservés.");
+        }
+
+        public void ConfirmAndSave()
+        {
+            try
+            {
+                SaveCharacter();
+                SetStatus("Personnage sauvegardé : " + LastSavedPath);
+                Debug.Log("[Doll Creator] Personnage sauvegardé : " + LastSavedPath, this);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                SetStatus("Échec de sauvegarde : " + exception.Message);
+            }
+        }
+
+        public string SaveCharacter()
+        {
+            if (string.IsNullOrWhiteSpace(characterId)) characterId = Guid.NewGuid().ToString("N");
+            DollCreatorAppearanceFile file = BuildAppearanceFile();
+            string safeFolder = SafeFilePart(saveFolderName);
+            string directory = Path.Combine(Application.persistentDataPath, safeFolder, "Characters");
+            Directory.CreateDirectory(directory);
+            string safeId = Guid.TryParse(characterId, out Guid parsedId) ? parsedId.ToString("N") : Guid.NewGuid().ToString("N");
+            characterId = safeId;
+            file.characterId = safeId;
+            string filename = SafeFilePart(characterName) + "_" + safeId + ".json";
+            LastSavedPath = Path.Combine(directory, filename);
+            string temporaryPath = LastSavedPath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonUtility.ToJson(file, true));
+            if (File.Exists(LastSavedPath)) File.Delete(LastSavedPath);
+            File.Move(temporaryPath, LastSavedPath);
+            return LastSavedPath;
+        }
+
+        /// <summary>Stores the current appearance as a separate character entry with a new stable ID.</summary>
+        public string SaveAsNewCharacter()
+        {
+            characterId = Guid.NewGuid().ToString("N");
+            LastSavedPath = string.Empty;
+            return SaveCharacter();
+        }
+
+        public string ExportCharacter(string destinationPath)
+        {
+            if (string.IsNullOrWhiteSpace(destinationPath)) throw new ArgumentException("Destination d'export vide.", nameof(destinationPath));
+            string sourcePath = SaveCharacter();
+            string fullDestination = Path.GetFullPath(destinationPath);
+            string sourceFullPath = Path.GetFullPath(sourcePath);
+            if (!string.Equals(sourceFullPath, fullDestination, StringComparison.OrdinalIgnoreCase))
+            {
+                string directory = Path.GetDirectoryName(fullDestination);
+                if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+                File.Copy(sourceFullPath, fullDestination, true);
+            }
+            return fullDestination;
+        }
+
+        public bool LoadCharacter(string sourcePath)
+        {
+            if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+            {
+                SetStatus("Fichier de personnage introuvable.");
+                return false;
+            }
+            try
+            {
+                string json = File.ReadAllText(sourcePath);
+                DollCreatorAppearanceFile file = JsonUtility.FromJson<DollCreatorAppearanceFile>(json);
+                if (file == null) throw new InvalidDataException("Le fichier JSON ne contient pas de personnage valide.");
+                ApplyAppearanceFile(file);
+                LastSavedPath = Path.GetFullPath(sourcePath);
+                SetStatus("Personnage chargé : " + characterName);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                SetStatus("Échec du chargement : " + exception.Message);
+                return false;
+            }
+        }
+
+        public bool ImportCharacter(string sourcePath)
+        {
+            if (!LoadCharacter(sourcePath)) return false;
+            try
+            {
+                // An import creates a new local entry instead of replacing a character
+                // that happens to carry the same ID as the external JSON file.
+                characterId = Guid.NewGuid().ToString("N");
+                LastSavedPath = string.Empty;
+                SaveCharacter();
+                SetStatus("Personnage importé : " + characterName);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                SetStatus("Import chargé, mais copie locale impossible : " + exception.Message);
+                return false;
+            }
+        }
+
+        public List<string> GetSavedCharacterFiles()
+        {
+            string directory = Path.Combine(Application.persistentDataPath, SafeFilePart(saveFolderName), "Characters");
+            if (!Directory.Exists(directory)) return new List<string>();
+            return new List<string>(Directory.GetFiles(directory, "*.json", SearchOption.TopDirectoryOnly));
+        }
+
+        private DollCreatorAppearanceFile BuildAppearanceFile()
+        {
+            DollCreatorAppearanceFile file = new DollCreatorAppearanceFile
+            {
+                characterId = characterId,
+                characterName = characterName,
+                savedUtc = DateTime.UtcNow.ToString("o")
+            };
+            foreach (KeyValuePair<string, string> pair in equippedItemIds)
+                file.equippedItems.Add(new DollCreatorSavedItem { slotId = pair.Key, itemId = pair.Value });
+            foreach (KeyValuePair<string, Color> pair in colors)
+                file.colors.Add(new DollCreatorSavedColor { channelId = pair.Key, color = pair.Value });
+            foreach (KeyValuePair<string, DollCreatorRuntimeItemColors> pair in itemColorOverrides)
+            {
+                DollCreatorRuntimeItemColors state = pair.Value;
+                file.itemColors.Add(new DollCreatorSavedItemColors
+                {
+                    itemId = pair.Key,
+                    overrideX = state.overrideX, overrideY = state.overrideY, overrideZ = state.overrideZ, overrideHair = state.overrideHair,
+                    colorX = state.colorX, colorY = state.colorY, colorZ = state.colorZ, hairColor = state.hairColor
+                });
+            }
+            if (rigController != null) file.rigValues = rigController.CaptureAppearanceValues();
+            return file;
+        }
+
+        private void ApplyAppearanceFile(DollCreatorAppearanceFile file)
+        {
+            if (file == null) throw new ArgumentNullException(nameof(file));
+            ClearAllEquippedItems();
+            selectedItem = null;
+            if (!string.IsNullOrWhiteSpace(file.characterId) && Guid.TryParse(file.characterId, out Guid importedId))
+                characterId = importedId.ToString("N");
+            else
+                characterId = Guid.NewGuid().ToString("N");
+            if (!string.IsNullOrWhiteSpace(file.characterName)) characterName = file.characterName;
+
+            colors.Clear();
+            if (file.colors != null)
+            {
+                for (int i = 0; i < file.colors.Count; i++)
+                {
+                    DollCreatorSavedColor saved = file.colors[i];
+                    if (saved != null && !string.IsNullOrWhiteSpace(saved.channelId) && IsFinite(saved.color)) colors[saved.channelId] = saved.color;
+                }
+            }
+            // Migration from schema 1.x: the former single clothing/accessory tint becomes the three zone defaults.
+            Color legacy;
+            if (colors.TryGetValue("clothing", out legacy))
+                for (int i = 0; i < 3; i++) colors[GetZoneKey("clothing", (DollCreatorColorZone)i)] = legacy;
+            if (colors.TryGetValue("accessories", out legacy))
+                for (int i = 0; i < 3; i++) colors[GetZoneKey("accessories", (DollCreatorColorZone)i)] = legacy;
+            EnsureDefaultColorEntries();
+
+            itemColorOverrides.Clear();
+            if (file.itemColors != null)
+            {
+                for (int i = 0; i < file.itemColors.Count; i++)
+                {
+                    DollCreatorSavedItemColors saved = file.itemColors[i];
+                    if (saved == null || string.IsNullOrWhiteSpace(saved.itemId)) continue;
+                    itemColorOverrides[saved.itemId] = new DollCreatorRuntimeItemColors
+                    {
+                        overrideX = saved.overrideX, overrideY = saved.overrideY, overrideZ = saved.overrideZ, overrideHair = saved.overrideHair,
+                        colorX = saved.colorX, colorY = saved.colorY, colorZ = saved.colorZ, hairColor = saved.hairColor
+                    };
+                }
+            }
+
+            if (rigController != null)
+            {
+                rigController.ResetToDefaults();
+                if (file.rigValues != null) rigController.ApplyAppearanceValues(file.rigValues);
+            }
+
+            if (file.equippedItems != null)
+            {
+                for (int i = 0; i < file.equippedItems.Count; i++)
+                {
+                    DollCreatorSavedItem saved = file.equippedItems[i];
+                    if (saved == null) continue;
+                    DollCreatorInventoryItem item = FindInventoryItem(saved.itemId);
+                    if (item == null)
+                    {
+                        Debug.LogWarning("[Doll Creator] Asset non disponible dans la bibliothèque : " + saved.itemId, this);
+                        continue;
+                    }
+                    EquipItem(item);
+                }
+            }
+
+            foreach (KeyValuePair<string, Color> pair in colors) ApplyColorChannel(pair.Key, pair.Value);
+            RefreshColorWheels();
+            RefreshAllSliderWidgets();
+            RebuildInventoryGrid();
+        }
+
+        private void ClearAllEquippedItems()
+        {
+            foreach (GameObject instance in equippedBySlot.Values)
+            {
+                if (instance == null) continue;
+                UnbindPhysicsAdapters(instance);
+                Destroy(instance);
+            }
+            equippedBySlot.Clear();
+            equippedItemIds.Clear();
+        }
+
+        /// <summary>Equipe un asset de la bibliothèque en conservant son rig et ses offsets configurés.</summary>
+        public void EquipItem(DollCreatorInventoryItem item)
+        {
+            if (item == null || item.prefab == null)
+            {
+                SetStatus("Cet élément n'a pas de prefab assigné dans la bibliothèque d'assets.");
+                return;
+            }
+            if (dollRoot == null)
+            {
+                SetStatus("Doll Root n'est pas assigné dans DollCreatorManager.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(item.id))
+            {
+                SetStatus("Chaque élément d'inventaire doit avoir un ID stable.");
+                return;
+            }
+
+            selectedItem = item;
+            string slot = GetSlotId(item);
+            string alreadyEquipped;
+            if (equippedItemIds.TryGetValue(slot, out alreadyEquipped) &&
+                string.Equals(alreadyEquipped, item.id, StringComparison.Ordinal))
+            {
+                ApplyItemAppearance(item);
+                RefreshColorWheels();
+                SetStatus(item.displayName + " sélectionné pour personnalisation.");
+                return;
+            }
+
+            if (item.category == DollCreatorInventoryCategory.Outfit)
+                RemoveEquippedCategories(DollCreatorInventoryCategory.Outfit, DollCreatorInventoryCategory.Top, DollCreatorInventoryCategory.Bottom);
+            else if (item.category == DollCreatorInventoryCategory.Top || item.category == DollCreatorInventoryCategory.Bottom)
+                RemoveEquippedCategories(DollCreatorInventoryCategory.Outfit);
+            RemoveEquippedSlot(slot);
+
+            GameObject instance = Instantiate(item.prefab, dollRoot, false);
+            instance.name = "Equipped_" + (string.IsNullOrWhiteSpace(item.displayName) ? item.id : item.displayName);
+            string error;
+            if (!TryAttachAndRemap(instance, item, out error))
+            {
+                Destroy(instance);
+                SetStatus("Impossible d'équiper " + item.displayName + " : " + error);
+                return;
+            }
+
+            equippedBySlot[slot] = instance;
+            equippedItemIds[slot] = item.id;
+            BindPhysicsAdapters(instance, item);
+            ApplyItemAppearance(item);
+            RefreshColorWheels();
+            SetStatus(item.displayName + " équipé et sélectionné.");
+        }
+
+        /// <summary>Sélectionne un asset déjà connu pour éditer ses couleurs sans le rééquiper.</summary>
+        public void SelectItemForColorEditing(string itemId)
+        {
+            DollCreatorInventoryItem item = FindInventoryItem(itemId);
+            if (item == null) return;
+            selectedItem = item;
+            RefreshColorWheels();
+        }
+
+        private void RemoveEquippedCategories(params DollCreatorInventoryCategory[] categories)
+        {
+            if (categories == null || categories.Length == 0) return;
+            List<string> slotsToRemove = new List<string>();
+            foreach (KeyValuePair<string, string> pair in equippedItemIds)
+            {
+                DollCreatorInventoryItem existing = FindInventoryItem(pair.Value);
+                if (existing == null) continue;
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    if (existing.category == categories[i])
+                    {
+                        slotsToRemove.Add(pair.Key);
+                        break;
+                    }
+                }
+            }
+            for (int i = 0; i < slotsToRemove.Count; i++) RemoveEquippedSlot(slotsToRemove[i]);
+        }
+
+        public void RemoveEquippedSlot(string slotId)
+        {
+            if (string.IsNullOrWhiteSpace(slotId)) return;
+            GameObject instance;
+            if (equippedBySlot.TryGetValue(slotId, out instance))
+            {
+                equippedBySlot.Remove(slotId);
+                if (instance != null)
+                {
+                    UnbindPhysicsAdapters(instance);
+                    Destroy(instance);
+                }
+            }
+
+            string itemId;
+            if (equippedItemIds.TryGetValue(slotId, out itemId) && selectedItem != null &&
+                string.Equals(selectedItem.id, itemId, StringComparison.Ordinal))
+                selectedItem = null;
+            equippedItemIds.Remove(slotId);
+        }
+
+        private void OnDestroy()
+        {
+            if (boundPhysicsAdapters == null) return;
+            List<GameObject> instances = new List<GameObject>(boundPhysicsAdapters.Keys);
+            for (int i = 0; i < instances.Count; i++) UnbindPhysicsAdapters(instances[i]);
+        }
+
+        private void BindPhysicsAdapters(GameObject instance, DollCreatorInventoryItem item)
+        {
+            if (instance == null || item == null || item.physicsProfile == null || !item.physicsProfile.bindAdaptersOnEquip)
+                return;
+
+            // EZSoftBone is optional. Detect its runtime component by its public full type name
+            // and add our adapter only to this equipped instance (never to the source prefab).
+            // The adapter uses reflection, so the core Creator has no compile-time package dependency.
+            if (DollCreatorEZSoftBoneAdapter.HasEZSoftBone(instance) &&
+                instance.GetComponent<DollCreatorEZSoftBoneAdapter>() == null)
+                instance.AddComponent<DollCreatorEZSoftBoneAdapter>();
+
+            MonoBehaviour[] behaviours = instance.GetComponentsInChildren<MonoBehaviour>(true);
+            List<MonoBehaviour> bound = new List<MonoBehaviour>();
+            DollCreatorPhysicsContext context = new DollCreatorPhysicsContext(dollRoot, instance, item, physicsRig, item.physicsProfile);
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                MonoBehaviour behaviour = behaviours[i];
+                if (behaviour == null || !behaviour.enabled || !behaviour.gameObject.activeInHierarchy) continue;
+                IDollCreatorPhysicsAdapter adapter = behaviour as IDollCreatorPhysicsAdapter;
+                if (adapter == null) continue;
+                bound.Add(behaviour);
+                try
+                {
+                    adapter.BindPhysics(context);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError("[Doll Creator] L'adaptateur physique de '" + item.displayName + "' a échoué pendant BindPhysics : " + exception.Message, behaviour);
+                }
+            }
+
+            if (bound.Count > 0) boundPhysicsAdapters[instance] = bound;
+            if (bound.Count > 0 && physicsRig == null)
+                Debug.LogWarning("[Doll Creator] '" + item.displayName + "' possède un adaptateur physique, mais aucun DollCreatorPhysicsRig n'est assigné. L'asset reste équipé ; ses références de collision Doll seront nulles.", instance);
+        }
+
+        private void UnbindPhysicsAdapters(GameObject instance)
+        {
+            if (instance == null || boundPhysicsAdapters == null) return;
+            List<MonoBehaviour> bound;
+            if (!boundPhysicsAdapters.TryGetValue(instance, out bound)) return;
+            boundPhysicsAdapters.Remove(instance);
+            for (int i = 0; i < bound.Count; i++)
+            {
+                MonoBehaviour behaviour = bound[i];
+                if (behaviour == null) continue;
+                IDollCreatorPhysicsAdapter adapter = behaviour as IDollCreatorPhysicsAdapter;
+                if (adapter == null) continue;
+                try { adapter.UnbindPhysics(); }
+                catch (Exception exception)
+                {
+                    Debug.LogError("[Doll Creator] L'adaptateur physique de '" + instance.name + "' a échoué pendant UnbindPhysics : " + exception.Message, behaviour);
+                }
+            }
+        }
+
+        private bool CanRemapToDollRig(GameObject prefab, out string reason)
+        {
+            reason = string.Empty;
+            if (prefab == null)
+            {
+                reason = "prefab manquant";
+                return false;
+            }
+
+            SkinnedMeshRenderer[] renderers = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (renderers == null || renderers.Length == 0)
+            {
+                reason = "aucun SkinnedMeshRenderer";
+                return false;
+            }
+
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                SkinnedMeshRenderer renderer = renderers[r];
+                if (renderer == null || renderer.sharedMesh == null)
+                {
+                    reason = "SkinnedMeshRenderer sans mesh";
+                    return false;
+                }
+
+                Transform[] sourceBones = renderer.bones;
+                if (sourceBones == null || sourceBones.Length == 0)
+                {
+                    reason = "liste de bones vide";
+                    return false;
+                }
+
+                for (int i = 0; i < sourceBones.Length; i++)
+                {
+                    Transform sourceBone = sourceBones[i];
+                    if (sourceBone == null) continue;
+                    if (FindUniqueBone(sourceBone.name) == null)
+                    {
+                        reason = "bone absent ou ambigu dans Doll : " + sourceBone.name;
+                        return false;
+                    }
+                }
+
+                if (renderer.rootBone != null && FindUniqueBone(renderer.rootBone.name) == null)
+                {
+                    reason = "rootBone absent ou ambigu dans Doll : " + renderer.rootBone.name;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private bool TryAttachAndRemap(GameObject instance, DollCreatorInventoryItem item, out string error)
+        {
+            error = string.Empty;
+            SkinnedMeshRenderer[] skinned = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            DollCreatorRigBindingMode mode = item.rigBindingMode;
+            if (mode == DollCreatorRigBindingMode.Automatic)
+            {
+                // Automatic binding supports three asset shapes:
+                // 1) rigid/static assets -> Attach To Bone;
+                // 2) ordinary skinned meshes whose bones all exist on Doll -> direct remap;
+                // 3) duplicated Doll rigs with asset-only secondary branches -> hybrid follower.
+                // Prefer hybrid whenever EZSoftBone is present, so its serialized Root Bones keep
+                // pointing to the asset-owned hierarchy instead of an abandoned duplicate rig.
+                if (skinned.Length == 0)
+                {
+                    mode = DollCreatorRigBindingMode.AttachToBone;
+                }
+                else
+                {
+                    bool hasEZSoftBone = DollCreatorEZSoftBoneAdapter.HasEZSoftBone(instance);
+                    string compatibilityMessage;
+                    bool canDirectRemap = CanRemapToDollRig(item.prefab, out compatibilityMessage);
+                    if (hasEZSoftBone)
+                    {
+                        List<KeyValuePair<Transform, Transform>> autoBindings;
+                        int autoSecondaryCount;
+                        string hybridReason;
+                        if (TryBuildHybridRigBoneBindings(instance, skinned, out autoBindings,
+                            out autoSecondaryCount, out hybridReason))
+                            mode = DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones;
+                        else
+                            mode = canDirectRemap ? DollCreatorRigBindingMode.RemapToDollRig : DollCreatorRigBindingMode.AttachToBone;
+                    }
+                    else if (canDirectRemap)
+                    {
+                        mode = DollCreatorRigBindingMode.RemapToDollRig;
+                    }
+                    else
+                    {
+                        List<KeyValuePair<Transform, Transform>> autoBindings;
+                        int autoSecondaryCount;
+                        string hybridReason;
+                        mode = TryBuildHybridRigBoneBindings(instance, skinned, out autoBindings,
+                            out autoSecondaryCount, out hybridReason)
+                            ? DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones
+                            : DollCreatorRigBindingMode.AttachToBone;
+                    }
+                }
+            }
+
+            if (mode == DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones)
+            {
+                List<KeyValuePair<Transform, Transform>> bindings;
+                int secondaryBoneCount;
+                if (!TryBuildHybridRigBoneBindings(instance, skinned, out bindings, out secondaryBoneCount, out error))
+                    return false;
+
+                // Keep the complete imported accessory/garment skeleton under its prefab root.
+                // Matching Doll bones are followed at runtime; unmatched branches remain local
+                // to the asset and are available to its jiggle/cloth physics components.
+                instance.transform.SetParent(dollRoot, false);
+                ApplyPrefabRootOffsets(instance.transform, item);
+                DollCreatorHybridRigFollower follower = instance.GetComponent<DollCreatorHybridRigFollower>();
+                if (follower == null) follower = instance.AddComponent<DollCreatorHybridRigFollower>();
+                follower.Initialize(bindings);
+                return true;
+            }
+
+            if (mode == DollCreatorRigBindingMode.RemapToDollRig)
+            {
+                if (skinned.Length == 0)
+                {
+                    error = "le mode Remap To Doll Rig nécessite au moins un SkinnedMeshRenderer. Pour un mesh rigide ou avec son propre rig, choisis Attach To Bone.";
+                    return false;
+                }
+
+                // Keep the FBX/prefab-authored root transform. The per-item values are offsets,
+                // not replacements, so axis conversion and scale stored in the prefab are preserved.
+                instance.transform.SetParent(dollRoot, false);
+                ApplyPrefabRootOffsets(instance.transform, item);
+
+                for (int r = 0; r < skinned.Length; r++)
+                {
+                    SkinnedMeshRenderer renderer = skinned[r];
+                    Transform[] sourceBones = renderer.bones;
+                    Transform[] mappedBones = new Transform[sourceBones.Length];
+                    for (int i = 0; i < sourceBones.Length; i++)
+                    {
+                        if (sourceBones[i] == null) continue;
+                        Transform mapped = FindUniqueBone(sourceBones[i].name);
+                        if (mapped == null)
+                        {
+                            error = "bone manquant ou ambigu dans le rig Doll : " + sourceBones[i].name + ". Vérifie les noms ou choisis Attach To Bone pour conserver le rig propre du prefab.";
+                            return false;
+                        }
+                        mappedBones[i] = mapped;
+                    }
+
+                    Transform mappedRoot = renderer.rootBone != null ? FindUniqueBone(renderer.rootBone.name) : null;
+                    if (renderer.rootBone != null && mappedRoot == null)
+                    {
+                        error = "rootBone manquant ou ambigu dans le rig Doll : " + renderer.rootBone.name + ". Vérifie les noms ou choisis Attach To Bone pour conserver le rig propre du prefab.";
+                        return false;
+                    }
+                    renderer.bones = mappedBones;
+                    if (mappedRoot != null) renderer.rootBone = mappedRoot;
+                }
+                return true;
+            }
+
+            // Rigid assets and assets using their own internal skeleton are parented as a whole
+            // beneath a selected Doll bone. Their local bone hierarchy is deliberately preserved.
+            Transform parent = dollRoot;
+            string targetBoneName = !string.IsNullOrWhiteSpace(item.attachBoneName)
+                ? item.attachBoneName.Trim()
+                : defaultStaticAttachBoneName;
+            if (!string.IsNullOrWhiteSpace(targetBoneName))
+            {
+                parent = FindUniqueBone(targetBoneName);
+                if (parent == null)
+                {
+                    error = "os d'attache introuvable ou ambigu : " + targetBoneName + ". Vérifie son nom dans le rig Doll ou renseigne un autre Attach Bone Name.";
+                    return false;
+                }
+            }
+
+            // The prefab was first instantiated under DollRoot, so its world pose is already
+            // the intended imported/authored pose. Preserve that world pose when parenting it
+            // under a non-root bone, then apply user offsets in the new bone-local space.
+            instance.transform.SetParent(parent, true);
+            ApplyPrefabRootOffsets(instance.transform, item);
+            return true;
+        }
+
+        private bool TryBuildHybridRigBoneBindings(GameObject sourceRoot, SkinnedMeshRenderer[] renderers,
+            out List<KeyValuePair<Transform, Transform>> bindings, out int secondaryBoneCount, out string error)
+        {
+            bindings = new List<KeyValuePair<Transform, Transform>>();
+            secondaryBoneCount = 0;
+            error = string.Empty;
+            if (sourceRoot == null || renderers == null || renderers.Length == 0)
+            {
+                error = "Follow Doll + Secondary Bones nécessite un prefab avec au moins un SkinnedMeshRenderer.";
+                return false;
+            }
+
+            // The manager lookup is captured from the Doll rig before any equipment is
+            // instantiated. Do not rebuild it here: hybrid prefabs contain duplicate bone
+            // names and must not make the Doll's own lookup ambiguous.
+            if (uniqueBones.Count == 0 && ambiguousBones.Count == 0) RebuildBoneLookup();
+            HashSet<Transform> sourceBones = new HashSet<Transform>();
+            HashSet<Transform> allSourceCandidates = new HashSet<Transform>();
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                SkinnedMeshRenderer renderer = renderers[r];
+                if (renderer == null || renderer.sharedMesh == null)
+                {
+                    error = "Un SkinnedMeshRenderer du prefab n'a pas de mesh.";
+                    return false;
+                }
+                if (renderer.bones == null || renderer.bones.Length == 0)
+                {
+                    error = "Un SkinnedMeshRenderer du prefab n'a pas de bones.";
+                    return false;
+                }
+
+                for (int i = 0; i < renderer.bones.Length; i++)
+                {
+                    Transform sourceBone = renderer.bones[i];
+                    if (sourceBone == null)
+                    {
+                        error = "Un SkinnedMeshRenderer contient une référence de bone nulle.";
+                        return false;
+                    }
+                    sourceBones.Add(sourceBone);
+                    AddSourceBoneAndAncestors(sourceBone, sourceRoot.transform, allSourceCandidates);
+                }
+                if (renderer.rootBone != null)
+                {
+                    sourceBones.Add(renderer.rootBone);
+                    AddSourceBoneAndAncestors(renderer.rootBone, sourceRoot.transform, allSourceCandidates);
+                }
+            }
+
+            Dictionary<Transform, Transform> map = new Dictionary<Transform, Transform>();
+            foreach (Transform source in allSourceCandidates)
+            {
+                if (source == null) continue;
+                if (ambiguousBones.Contains(source.name))
+                {
+                    if (sourceBones.Contains(source))
+                    {
+                        error = "Le nom '" + source.name + "' existe plusieurs fois dans le rig Doll. Ce bone ne peut pas être lié sans ambiguïté.";
+                        return false;
+                    }
+                    continue;
+                }
+                Transform target = FindUniqueBone(source.name);
+                if (target != null) map[source] = target;
+            }
+
+            foreach (Transform sourceBone in sourceBones)
+            {
+                if (map.ContainsKey(sourceBone)) continue;
+
+                // An unmatched bone is considered an asset-specific secondary/jiggle bone
+                // only when it remains below a source bone that can be matched to Doll.
+                Transform ancestor = sourceBone.parent;
+                while (ancestor != null && ancestor != sourceRoot.transform && !map.ContainsKey(ancestor))
+                    ancestor = ancestor.parent;
+                if (ancestor == null || !map.ContainsKey(ancestor))
+                {
+                    error = "Le bone secondaire '" + sourceBone.name + "' n'est pas rattaché à un bone Doll reconnu. Garde le rig complet sous Attach To Bone ou rattache ce bone à un parent du rig Doll dans Blender.";
+                    return false;
+                }
+                secondaryBoneCount++;
+            }
+
+            if (map.Count == 0)
+            {
+                error = "Aucun bone du prefab ne correspond au rig Doll. Vérifie les noms Auto-Rig Pro et la pose de repos.";
+                return false;
+            }
+
+            foreach (KeyValuePair<Transform, Transform> pair in map)
+                bindings.Add(pair);
+
+            return true;
+        }
+
+        private static void AddSourceBoneAndAncestors(Transform bone, Transform sourceRoot, HashSet<Transform> output)
+        {
+            if (bone == null || sourceRoot == null || (bone != sourceRoot && !bone.IsChildOf(sourceRoot))) return;
+            Transform current = bone;
+            while (current != null)
+            {
+                output.Add(current);
+                if (current == sourceRoot) break;
+                current = current.parent;
+            }
+        }
+
+        private static void ApplyPrefabRootOffsets(Transform target, DollCreatorInventoryItem item)
+        {
+            if (target == null || item == null) return;
+
+            // Zero position/rotation and unit scale mean "no extra offset". The transform authored
+            // on the prefab root (e.g. FBX axis correction and import scale) remains untouched.
+            target.localPosition += item.localPosition;
+            target.localRotation = target.localRotation * Quaternion.Euler(item.localEulerAngles);
+            target.localScale = Vector3.Scale(target.localScale, item.localScale);
+        }
+
+        private void RebuildInventoryGrid()
+        {
+            bool hairPage = activeTab == DollCreatorMainTab.Hairstyle;
+            RectTransform grid = hairPage ? accessoriesInventoryGrid : clothingInventoryGrid;
+            Text empty = hairPage ? accessoriesEmptyState : clothingEmptyState;
+            if (grid == null) return;
+            for (int i = grid.childCount - 1; i >= 0; i--) Destroy(grid.GetChild(i).gameObject);
+
+            int count = 0;
+            if (inventoryItems != null)
+            {
+                for (int i = 0; i < inventoryItems.Count; i++)
+                {
+                    DollCreatorInventoryItem item = inventoryItems[i];
+                    if (item == null || item.category != activeInventoryCategory || item.prefab == null) continue;
+                    CreateInventoryCard(grid, item);
+                    count++;
+                }
+            }
+            if (empty != null)
+            {
+                empty.gameObject.SetActive(count == 0);
+                empty.text = count == 0 ? "Aucun élément dans cette catégorie.\nAjoute les prefabs et miniatures dans DollCreatorManager > Asset Library." : string.Empty;
+            }
+            // Inventory cards are generated at runtime; reapply the shared theme so
+            // their buttons and labels match the same central UI settings object.
+            if (uiTheme != null) uiTheme.ApplyThemeNow();
+        }
+
+        private void CreateInventoryCard(RectTransform parent, DollCreatorInventoryItem item)
+        {
+            GameObject card = new GameObject("Inventory_" + item.id, typeof(RectTransform), typeof(Image), typeof(Button), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            card.transform.SetParent(parent, false);
+            Image background = card.GetComponent<Image>();
+            background.color = inventoryCardColor;
+            Button button = card.GetComponent<Button>();
+            button.targetGraphic = background;
+            ColorBlock buttonColors = button.colors;
+            buttonColors.highlightedColor = inventorySelectedColor;
+            buttonColors.pressedColor = Color.Lerp(inventorySelectedColor, Color.black, 0.2f);
+            button.colors = buttonColors;
+            LayoutElement element = card.GetComponent<LayoutElement>();
+            element.preferredWidth = inventoryCardWidth;
+            element.preferredHeight = inventoryCardHeight;
+            VerticalLayoutGroup layout = card.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(5, 5, 5, 5);
+            layout.spacing = 3f;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            GameObject previewObject = new GameObject("Preview", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            previewObject.transform.SetParent(card.transform, false);
+            Image preview = previewObject.GetComponent<Image>();
+            preview.sprite = item.preview;
+            preview.color = item.preview != null ? Color.white : new Color(0.28f, 0.29f, 0.32f, 1f);
+            preview.preserveAspect = true;
+            LayoutElement previewLayout = previewObject.GetComponent<LayoutElement>();
+            previewLayout.preferredHeight = inventoryCardHeight - 35f;
+            previewLayout.flexibleHeight = 1f;
+
+            GameObject labelObject = new GameObject("Name", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+            labelObject.transform.SetParent(card.transform, false);
+            Text label = labelObject.GetComponent<Text>();
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = 12;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = Color.white;
+            label.text = string.IsNullOrWhiteSpace(item.displayName) ? item.id : item.displayName;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.raycastTarget = false;
+            LayoutElement labelLayout = labelObject.GetComponent<LayoutElement>();
+            labelLayout.preferredHeight = 28f;
+            button.onClick.AddListener(() => EquipItem(item));
+        }
+
+        private void ApplyItemAppearance(DollCreatorInventoryItem item)
+        {
+            if (item == null) return;
+            GameObject instance = GetEquippedInstance(item.id);
+            if (instance == null) return;
+
+            DollCreatorMaterialProfile profile = item.materialProfile;
+            if (profile == null)
+            {
+                ApplyColorToHierarchy(instance, GetItemColorChannel(item), GetItemFallbackColor(item));
+                return;
+            }
+
+            bool isHair = item.category == DollCreatorInventoryCategory.Hair;
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                Renderer renderer = renderers[r];
+                if (renderer == null) continue;
+
+                // Assign only the slots explicitly configured by the user. Empty slots keep
+                // the prefab's authored materials; no Material is cloned or mutated.
+                Material[] currentMaterials = renderer.sharedMaterials;
+                bool materialsChanged = false;
+                for (int m = 0; m < currentMaterials.Length; m++)
+                {
+                    Material selectedTemplate = null;
+                    bool hasExplicitSlotEntry = profile.materialTemplates != null && m < profile.materialTemplates.Count;
+                    if (hasExplicitSlotEntry)
+                    {
+                        // A null entry is intentional: keep that sub-material from the prefab.
+                        selectedTemplate = profile.materialTemplates[m];
+                    }
+                    else
+                    {
+                        if (isHair && profile.hairMaterialTemplate != null)
+                            selectedTemplate = profile.hairMaterialTemplate;
+                        if (selectedTemplate == null) selectedTemplate = profile.materialTemplate;
+                    }
+                    if (selectedTemplate != null && currentMaterials[m] != selectedTemplate)
+                    {
+                        currentMaterials[m] = selectedTemplate;
+                        materialsChanged = true;
+                    }
+                }
+                if (materialsChanged) renderer.sharedMaterials = currentMaterials;
+                currentMaterials = renderer.sharedMaterials;
+                for (int m = 0; m < currentMaterials.Length; m++)
+                {
+                    Material material = currentMaterials[m];
+                    if (material == null) continue;
+                    MaterialPropertyBlock block = new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(block, m);
+                    SetTextureIfAvailable(block, material, BaseMapId, profile.baseColor);
+                    SetTextureIfAvailable(block, material, ColorMaskId, profile.colorMaskXYZ);
+                    SetTextureIfAvailable(block, material, NormalMapId, profile.normal);
+                    SetTextureIfAvailable(block, material, RoughnessMapId, profile.roughness);
+                    SetTextureIfAvailable(block, material, MetallicMapId, profile.metallic);
+                    SetTextureIfAvailable(block, material, AoMapId, profile.ambientOcclusion);
+
+                    if (isHair)
+                    {
+                        Color hairColor = GetHairEffectiveColor(item);
+                        bool hasHairShader = material.HasProperty("_HairTint");
+                        if (hasHairShader)
+                        {
+                            SetColorIfAvailable(block, material, "_HairTint", hairColor);
+                            SetColorIfAvailable(block, material, "_HairRootColor", profile.hairRootColor);
+                            SetColorIfAvailable(block, material, "_HairTipColor", profile.hairTipColor);
+                            SetFloatIfAvailable(block, material, "_HairGradientStrength", profile.hairGradientStrength);
+                            SetFloatIfAvailable(block, material, "_HairGradientPower", profile.hairGradientPower);
+                            SetFloatIfAvailable(block, material, "_Cutoff", profile.hairCutoff);
+                        }
+                        else
+                        {
+                            // Compatibility fallback for existing manually-assigned materials.
+                            SetColorIfAvailable(block, material, "_BaseColor", hairColor);
+                            SetColorIfAvailable(block, material, "_Color", hairColor);
+                        }
+                    }
+                    else
+                    {
+                        bool hasXyzShader = material.HasProperty("_ColorX") && material.HasProperty("_ColorY") && material.HasProperty("_ColorZ");
+                        // The shader's default texture can be a built-in black texture even
+                        // when the user did not assign a mask. Use the explicit shader toggle
+                        // for masks stored directly in a .mat; a profile texture enables it too.
+                        bool hasColorMask = profile.colorMaskXYZ != null ||
+                            (material.HasProperty("_UseColorMask") && material.GetFloat("_UseColorMask") > 0.5f);
+                        if (hasXyzShader)
+                        {
+                            // Without a mask, the selected wheel zone tints the entire asset.
+                            // With a grayscale/RGB mask, each zone is independent.
+                            DollCreatorColorZone singleZone = activeColorZone;
+                            Color colorX = hasColorMask ? GetEffectiveItemZoneColor(item, DollCreatorColorZone.X) : GetEffectiveItemZoneColor(item, singleZone);
+                            Color colorY = GetEffectiveItemZoneColor(item, DollCreatorColorZone.Y);
+                            Color colorZ = GetEffectiveItemZoneColor(item, DollCreatorColorZone.Z);
+                            bool keepSingleZone = singleZone == DollCreatorColorZone.X ? profile.keepOriginalX :
+                                (singleZone == DollCreatorColorZone.Y ? profile.keepOriginalY : profile.keepOriginalZ);
+                            bool enableSingleZone = singleZone == DollCreatorColorZone.X ? profile.enableColorX :
+                                (singleZone == DollCreatorColorZone.Y ? profile.enableColorY : profile.enableColorZ);
+                            SetColorIfAvailable(block, material, "_ColorX", colorX);
+                            SetColorIfAvailable(block, material, "_ColorY", colorY);
+                            SetColorIfAvailable(block, material, "_ColorZ", colorZ);
+                            SetFloatIfAvailable(block, material, "_UseColorMask", hasColorMask ? 1f : 0f);
+                            if (profile.colorMaskXYZ != null)
+                            {
+                                // A mask assigned in the item profile uses the profile's settings.
+                                SetFloatIfAvailable(block, material, "_MaskMode", (float)profile.maskMode);
+                                SetFloatIfAvailable(block, material, "_MaskTransition", profile.grayscaleTransition);
+                                SetFloatIfAvailable(block, material, "_MaskBandWidth", profile.grayscaleBandWidth);
+                                SetFloatIfAvailable(block, material, "_EnableX", profile.enableColorX ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_EnableY", profile.enableColorY ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_EnableZ", profile.enableColorZ ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_KeepOriginalX", profile.keepOriginalX ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_KeepOriginalY", profile.keepOriginalY ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_KeepOriginalZ", profile.keepOriginalZ ? 1f : 0f);
+                            }
+                            else if (!hasColorMask)
+                            {
+                                // Without a mask, only the currently selected zone is routed to X.
+                                // Other shader values authored in the .mat remain untouched.
+                                SetFloatIfAvailable(block, material, "_EnableX", enableSingleZone ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_EnableY", 0f);
+                                SetFloatIfAvailable(block, material, "_EnableZ", 0f);
+                                SetFloatIfAvailable(block, material, "_KeepOriginalX", keepSingleZone ? 1f : 0f);
+                                SetFloatIfAvailable(block, material, "_KeepOriginalY", 0f);
+                                SetFloatIfAvailable(block, material, "_KeepOriginalZ", 0f);
+                            }
+                            // If the mask lives directly in the .mat, its mode, transitions,
+                            // enabled zones and original-colour flags remain fully material-owned.
+                        }
+                        else
+                        {
+                            // Existing URP/Lit materials remain usable as a one-zone tint.
+                            Color fallbackTint = GetEffectiveItemZoneColor(item, activeColorZone);
+                            SetColorIfAvailable(block, material, "_BaseColor", fallbackTint);
+                            SetColorIfAvailable(block, material, "_Color", fallbackTint);
+                        }
+                    }
+                    if (profile.overrideSurfaceSettings)
+                    {
+                        SetFloatIfAvailable(block, material, "_Roughness", profile.roughnessMultiplier);
+                        SetFloatIfAvailable(block, material, "_Metallic", profile.metallicMultiplier);
+                        SetFloatIfAvailable(block, material, "_BumpScale", profile.normalStrength);
+                        SetFloatIfAvailable(block, material, "_OcclusionStrength", profile.aoStrength);
+                    }
+                    renderer.SetPropertyBlock(block, m);
+                }
+            }
+        }
+
+        private GameObject GetEquippedInstance(string itemId)
+        {
+            foreach (KeyValuePair<string, string> pair in equippedItemIds)
+            {
+                if (!string.Equals(pair.Value, itemId, StringComparison.Ordinal)) continue;
+                GameObject instance;
+                if (equippedBySlot.TryGetValue(pair.Key, out instance)) return instance;
+            }
+            return null;
+        }
+
+        private Color GetEffectiveItemZoneColor(DollCreatorInventoryItem item, DollCreatorColorZone zone)
+        {
+            if (item == null) return Color.white;
+            DollCreatorRuntimeItemColors state = GetItemColorState(item.id);
+            bool hasOverride = zone == DollCreatorColorZone.X ? state.overrideX : (zone == DollCreatorColorZone.Y ? state.overrideY : state.overrideZ);
+            if (hasOverride) return zone == DollCreatorColorZone.X ? state.colorX : (zone == DollCreatorColorZone.Y ? state.colorY : state.colorZ);
+            DollCreatorMaterialProfile profile = item.materialProfile;
+            if (profile != null && !profile.useGlobalPaletteAsDefault) return profile.GetDefaultColor(zone);
+            return GetGlobalZoneColor(GetItemColorChannel(item), zone);
+        }
+
+        private Color GetHairEffectiveColor(DollCreatorInventoryItem item)
+        {
+            DollCreatorRuntimeItemColors state = GetItemColorState(item.id);
+            if (state.overrideHair) return state.hairColor;
+            return GetHairDefault(item);
+        }
+
+        private Color GetHairDefault(DollCreatorInventoryItem item)
+        {
+            DollCreatorMaterialProfile profile = item != null ? item.materialProfile : null;
+            if (profile != null && !profile.useGlobalPaletteAsDefault) return profile.defaultHairTint;
+            Color global;
+            return colors.TryGetValue("hair", out global) ? global : defaultHairColor;
+        }
+
+        private Color GetItemFallbackColor(DollCreatorInventoryItem item)
+        {
+            if (item.category == DollCreatorInventoryCategory.Hair) return GetHairEffectiveColor(item);
+            return GetEffectiveItemZoneColor(item, activeColorZone);
+        }
+
+        private DollCreatorRuntimeItemColors GetItemColorState(string itemId)
+        {
+            DollCreatorRuntimeItemColors state;
+            if (!itemColorOverrides.TryGetValue(itemId ?? string.Empty, out state))
+            {
+                state = new DollCreatorRuntimeItemColors();
+                itemColorOverrides[itemId ?? string.Empty] = state;
+            }
+            return state;
+        }
+
+        private static void SetItemZoneOverride(DollCreatorRuntimeItemColors state, DollCreatorColorZone zone, Color color)
+        {
+            if (state == null) return;
+            switch (zone)
+            {
+                case DollCreatorColorZone.X: state.overrideX = true; state.colorX = color; break;
+                case DollCreatorColorZone.Y: state.overrideY = true; state.colorY = color; break;
+                case DollCreatorColorZone.Z: state.overrideZ = true; state.colorZ = color; break;
+            }
+        }
+
+        private Color GetGlobalZoneColor(string channel, DollCreatorColorZone zone)
+        {
+            Color color;
+            string key = GetZoneKey(channel, zone);
+            if (colors.TryGetValue(key, out color)) return color;
+            if (zone == DollCreatorColorZone.X) return defaultColorX;
+            if (zone == DollCreatorColorZone.Y) return defaultColorY;
+            return defaultColorZ;
+        }
+
+        private static string GetZoneKey(string channel, DollCreatorColorZone zone)
+        {
+            return channel + "." + zone.ToString().ToLowerInvariant();
+        }
+
+        private void ReapplyEquippedCategory(string channel)
+        {
+            foreach (KeyValuePair<string, string> pair in equippedItemIds)
+            {
+                DollCreatorInventoryItem item = FindInventoryItem(pair.Value);
+                if (item != null && string.Equals(GetItemColorChannel(item), channel, StringComparison.OrdinalIgnoreCase)) ApplyItemAppearance(item);
+            }
+        }
+
+        private void RefreshColorWheels()
+        {
+            if (eyesColorWheel != null) eyesColorWheel.RefreshFromManager();
+            if (skinColorWheel != null) skinColorWheel.RefreshFromManager();
+            if (clothingColorWheel != null) clothingColorWheel.RefreshFromManager();
+            if (accessoriesColorWheel != null) accessoriesColorWheel.RefreshFromManager();
+        }
+
+        private void InitializeColors()
+        {
+            colors["skin"] = ReadInitialMaterialColor("skin", defaultSkinColor);
+            colors["eyes"] = ReadInitialMaterialColor("eyes", defaultEyeColor);
+            colors["hair"] = defaultHairColor;
+            colors["clothing.x"] = defaultColorX;
+            colors["clothing.y"] = defaultColorY;
+            colors["clothing.z"] = defaultColorZ;
+            colors["accessories.x"] = defaultColorX;
+            colors["accessories.y"] = defaultColorY;
+            colors["accessories.z"] = defaultColorZ;
+        }
+
+        private void EnsureDefaultColorEntries()
+        {
+            if (!colors.ContainsKey("skin")) colors["skin"] = ReadInitialMaterialColor("skin", defaultSkinColor);
+            if (!colors.ContainsKey("eyes")) colors["eyes"] = ReadInitialMaterialColor("eyes", defaultEyeColor);
+            if (!colors.ContainsKey("hair")) colors["hair"] = defaultHairColor;
+            for (int i = 0; i < 3; i++)
+            {
+                DollCreatorColorZone zone = (DollCreatorColorZone)i;
+                string clothingKey = GetZoneKey("clothing", zone);
+                string accessoriesKey = GetZoneKey("accessories", zone);
+                if (!colors.ContainsKey(clothingKey)) colors[clothingKey] = zone == DollCreatorColorZone.X ? defaultColorX : (zone == DollCreatorColorZone.Y ? defaultColorY : defaultColorZ);
+                if (!colors.ContainsKey(accessoriesKey)) colors[accessoriesKey] = zone == DollCreatorColorZone.X ? defaultColorX : (zone == DollCreatorColorZone.Y ? defaultColorY : defaultColorZ);
+            }
+        }
+
+        private Color ReadInitialMaterialColor(string channelId, Color fallback)
+        {
+            if (colorTargets == null) return fallback;
+            for (int i = 0; i < colorTargets.Count; i++)
+            {
+                DollCreatorColorTarget target = colorTargets[i];
+                if (target == null || target.renderer == null || !string.Equals(target.channelId, channelId, StringComparison.OrdinalIgnoreCase)) continue;
+                Material[] materials = target.renderer.sharedMaterials;
+                if (target.materialIndex < 0 || target.materialIndex >= materials.Length) continue;
+                Material material = materials[target.materialIndex];
+                if (material != null && material.HasProperty(target.colorProperty)) return material.GetColor(target.colorProperty);
+            }
+            return fallback;
+        }
+
+        private void ApplyColorChannel(string channelId, Color color)
+        {
+            if (colorTargets != null)
+            {
+                for (int i = 0; i < colorTargets.Count; i++)
+                {
+                    DollCreatorColorTarget target = colorTargets[i];
+                    if (target == null || target.renderer == null || !string.Equals(target.channelId, channelId, StringComparison.OrdinalIgnoreCase)) continue;
+                    ApplyColorToRenderer(target.renderer, target.materialIndex, target.colorProperty, color);
+                }
+            }
+
+            string normalized = channelId != null ? channelId.Trim().ToLowerInvariant() : string.Empty;
+            if (normalized == "hair" || normalized == "clothing" || normalized == "accessories") ReapplyEquippedCategory(normalized);
+        }
+
+        private static void ApplyColorToHierarchy(GameObject root, string channelId, Color color)
+        {
+            if (root == null) return;
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null) continue;
+                Material[] materials = renderer.sharedMaterials;
+                for (int m = 0; m < materials.Length; m++)
+                {
+                    Material material = materials[m];
+                    if (material == null) continue;
+                    string property = material.HasProperty("_BaseColor") ? "_BaseColor" : (material.HasProperty("_Color") ? "_Color" : string.Empty);
+                    if (!string.IsNullOrEmpty(property)) ApplyColorToRenderer(renderer, m, property, color);
+                }
+            }
+        }
+
+        private static void ApplyColorToRenderer(Renderer renderer, int materialIndex, string propertyName, Color color)
+        {
+            if (renderer == null || string.IsNullOrWhiteSpace(propertyName)) return;
+            Material[] materials = renderer.sharedMaterials;
+            if (materialIndex < 0 || materialIndex >= materials.Length || materials[materialIndex] == null) return;
+            Material material = materials[materialIndex];
+            if (!material.HasProperty(propertyName)) return;
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block, materialIndex);
+            block.SetColor(propertyName, color);
+            renderer.SetPropertyBlock(block, materialIndex);
+        }
+
+        private static void SetTextureIfAvailable(MaterialPropertyBlock block, Material material, int propertyId, Texture texture)
+        {
+            if (block != null && material != null && texture != null && material.HasProperty(propertyId)) block.SetTexture(propertyId, texture);
+        }
+        private static void SetColorIfAvailable(MaterialPropertyBlock block, Material material, string property, Color value)
+        {
+            if (block != null && material != null && material.HasProperty(property)) block.SetColor(property, value);
+        }
+        private static void SetFloatIfAvailable(MaterialPropertyBlock block, Material material, string property, float value)
+        {
+            if (block != null && material != null && material.HasProperty(property)) block.SetFloat(property, value);
+        }
+
+        private string GetItemColorChannel(DollCreatorInventoryItem item)
+        {
+            if (item == null) return "clothing";
+            if (!string.IsNullOrWhiteSpace(item.colorChannelId)) return item.colorChannelId.Trim().ToLowerInvariant();
+            switch (item.category)
+            {
+                case DollCreatorInventoryCategory.Hair: return "hair";
+                case DollCreatorInventoryCategory.Accessory: return "accessories";
+                default: return "clothing";
+            }
+        }
+
+        private static string GetSlotId(DollCreatorInventoryItem item)
+        {
+            if (!string.IsNullOrWhiteSpace(item.equipSlotId)) return item.equipSlotId.Trim();
+            switch (item.category)
+            {
+                case DollCreatorInventoryCategory.Outfit: return "Outfit";
+                case DollCreatorInventoryCategory.Bottom: return "Bottom";
+                case DollCreatorInventoryCategory.Top: return "Top";
+                case DollCreatorInventoryCategory.Shoes: return "Shoes";
+                case DollCreatorInventoryCategory.Hair: return "Hair";
+                default: return "Accessory_" + item.id;
+            }
+        }
+
+        private DollCreatorInventoryItem FindInventoryItem(string id)
+        {
+            if (string.IsNullOrEmpty(id) || inventoryItems == null) return null;
+            for (int i = 0; i < inventoryItems.Count; i++)
+                if (inventoryItems[i] != null && string.Equals(inventoryItems[i].id, id, StringComparison.Ordinal)) return inventoryItems[i];
+            return null;
+        }
+
+        private Transform FindUniqueBone(string boneName)
+        {
+            if (string.IsNullOrWhiteSpace(boneName) || dollRoot == null) return null;
+            if (uniqueBones.Count == 0 && ambiguousBones.Count == 0) RebuildBoneLookup();
+            if (ambiguousBones.Contains(boneName)) return null;
+            Transform result;
+            return uniqueBones.TryGetValue(boneName, out result) ? result : null;
+        }
+
+        private void RebuildBoneLookup()
+        {
+            uniqueBones.Clear();
+            ambiguousBones.Clear();
+            if (dollRoot == null) return;
+            Transform[] all = dollRoot.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform candidate = all[i];
+                if (candidate == null || IsInsideEquippedAsset(candidate)) continue;
+                if (uniqueBones.ContainsKey(candidate.name))
+                {
+                    uniqueBones.Remove(candidate.name);
+                    ambiguousBones.Add(candidate.name);
+                }
+                else if (!ambiguousBones.Contains(candidate.name)) uniqueBones.Add(candidate.name, candidate);
+            }
+        }
+
+        private bool IsInsideEquippedAsset(Transform candidate)
+        {
+            Transform current = candidate;
+            while (current != null && current != dollRoot)
+            {
+                if (current.name.StartsWith("Equipped_", StringComparison.Ordinal)) return true;
+                current = current.parent;
+            }
+            return false;
+        }
+
+        private void RefreshAllSliderWidgets()
+        {
+            DollCreatorSliderBinding[] bindings = GetComponentsInChildren<DollCreatorSliderBinding>(true);
+            for (int i = 0; i < bindings.Length; i++) if (bindings[i] != null) bindings[i].RefreshFromController();
+        }
+
+        private string GetTabStatus(DollCreatorMainTab tab)
+        {
+            switch (tab)
+            {
+                case DollCreatorMainTab.Face: return "Visage — personnalisation par bones Auto-Rig Pro du rig Doll.";
+                case DollCreatorMainTab.Eyes: return "Yeux — position, paupières et couleur des iris.";
+                case DollCreatorMainTab.Body: return "Corps — proportions du rig et couleur de peau.";
+                case DollCreatorMainTab.Hairstyle: return "Coiffure — inventaire et couleur dédiée des cheveux.";
+                case DollCreatorMainTab.ClothingAccessories: return "Vêtements & accessoires — ensembles, bas, hauts, chaussures et accessoires.";
+                default: return "Doll Creator autonome.";
+            }
+        }
+
+        /// <summary>Reports missing manual references and asset authoring issues without modifying the library.</summary>
+        public string GetSetupReport()
+        {
+            System.Text.StringBuilder report = new System.Text.StringBuilder();
+            report.AppendLine("DOLL CREATOR — CONFIGURATION REPORT");
+            report.AppendLine("Doll Root: " + (dollRoot != null ? dollRoot.name : "MISSING"));
+            report.AppendLine("Rig Controller: " + (rigController != null ? "assigned" : "MISSING"));
+            report.AppendLine("Preview Camera: " + (previewCamera != null ? "assigned" : "MISSING"));
+            report.AppendLine("UI Theme Settings: " + (uiTheme != null ? "assigned" : "MISSING — add DollCreatorUITheme to DollCreator_UI_Settings"));
+            report.AppendLine("Physics collider registry: " + (physicsRig != null ? (physicsRig.ColliderCount + " exposed collider(s)") : "not assigned (optional)"));
+            report.AppendLine("Inventory entries: " + (inventoryItems != null ? inventoryItems.Count : 0));
+            if (physicsRig != null)
+            {
+                report.AppendLine();
+                report.AppendLine(physicsRig.GetValidationReport());
+            }
+            report.AppendLine();
+
+            Dictionary<string, int> dollBoneNameCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (dollRoot != null)
+            {
+                Transform[] dollTransforms = dollRoot.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < dollTransforms.Length; i++)
+                {
+                    if (dollTransforms[i] == null || IsInsideEquippedAsset(dollTransforms[i])) continue;
+                    string boneName = dollTransforms[i].name;
+                    if (string.IsNullOrEmpty(boneName)) continue;
+                    int count;
+                    dollBoneNameCounts.TryGetValue(boneName, out count);
+                    dollBoneNameCounts[boneName] = count + 1;
+                }
+            }
+
+            if (inventoryItems == null || inventoryItems.Count == 0)
+                report.AppendLine("[INFO] La bibliothèque est vide. Les assets sont à ajouter manuellement dans l'Inspector.");
+
+            HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+            if (inventoryItems != null)
+            {
+                for (int i = 0; i < inventoryItems.Count; i++)
+                {
+                    DollCreatorInventoryItem item = inventoryItems[i];
+                    if (item == null) { report.AppendLine("[ERROR] Entrée " + i + " nulle."); continue; }
+                    string itemName = string.IsNullOrWhiteSpace(item.displayName) ? "Entrée " + i : item.displayName;
+                    if (string.IsNullOrWhiteSpace(item.id)) report.AppendLine("[ERROR] " + itemName + " : ID stable manquant.");
+                    else if (!ids.Add(item.id)) report.AppendLine("[ERROR] ID dupliqué : " + item.id);
+                    if (item.prefab == null) report.AppendLine("[ERROR] " + itemName + " : prefab non assigné.");
+                    if (item.preview == null) report.AppendLine("[WARN] " + itemName + " : miniature non assignée.");
+
+                    if (item.prefab != null)
+                    {
+                        MonoBehaviour[] assetBehaviours = item.prefab.GetComponentsInChildren<MonoBehaviour>(true);
+                        int physicsAdapterCount = 0;
+                        for (int componentIndex = 0; componentIndex < assetBehaviours.Length; componentIndex++)
+                            if (assetBehaviours[componentIndex] is IDollCreatorPhysicsAdapter) physicsAdapterCount++;
+                        bool hasEZSoftBone = DollCreatorEZSoftBoneAdapter.HasEZSoftBone(item.prefab);
+                        if (physicsAdapterCount > 0 || hasEZSoftBone)
+                        {
+                            string detectedPhysics = physicsAdapterCount + (hasEZSoftBone ? 1 : 0) + " adaptateur(s)/système(s) physique(s) détecté(s)";
+                            if (item.physicsProfile == null || !item.physicsProfile.bindAdaptersOnEquip)
+                                report.AppendLine("[WARN] " + itemName + " : " + detectedPhysics + ", mais le binding est désactivé pour cet asset.");
+                            else if (physicsRig == null)
+                                report.AppendLine("[WARN] " + itemName + " : " + detectedPhysics + ", mais DollCreatorPhysicsRig n'est pas assigné.");
+                            else if (item.physicsProfile != null && !item.physicsProfile.exposeAllDollColliders && item.physicsProfile.exposedColliderIds != null)
+                            {
+                                for (int colliderIndex = 0; colliderIndex < item.physicsProfile.exposedColliderIds.Count; colliderIndex++)
+                                {
+                                    string colliderId = item.physicsProfile.exposedColliderIds[colliderIndex];
+                                    if (!physicsRig.HasColliderId(colliderId))
+                                        report.AppendLine("[WARN] " + itemName + " : collider ID non résolu dans le profil physique : " + colliderId);
+                                }
+                            }
+                            if (hasEZSoftBone)
+                                report.AppendLine("[OK] " + itemName + " : EZSoftBone détecté automatiquement ; les CapsuleColliders Doll autorisés seront ajoutés à Extra Colliders au runtime.");
+                            if (physicsAdapterCount > 0)
+                                report.AppendLine("[INFO] " + itemName + " : " + physicsAdapterCount + " adaptateur(s) provider-agnostic détecté(s).");
+                        }
+                        bool hasSkinned = item.prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) != null;
+                        bool garment = item.category == DollCreatorInventoryCategory.Outfit || item.category == DollCreatorInventoryCategory.Top ||
+                                       item.category == DollCreatorInventoryCategory.Bottom || item.category == DollCreatorInventoryCategory.Shoes;
+                        if (garment && !hasSkinned)
+                            report.AppendLine("[WARN] " + itemName + " : aucun SkinnedMeshRenderer. Un vêtement statique ne suivra pas la morphologie Doll.");
+                        // Automatic mode prefers the hybrid copy when EZSoftBone is present,
+                        // preserving the exact transforms serialized in its Root Bones list.
+                        string autoRemapReason = "remappage automatique non évalué";
+                        bool isAutomatic = item.rigBindingMode == DollCreatorRigBindingMode.Automatic && hasSkinned;
+                        bool automaticCanRemap = isAutomatic && CanRemapToDollRig(item.prefab, out autoRemapReason);
+                        bool automaticHybrid = false;
+                        string autoHybridReason = "liaison hybride non évaluée";
+                        bool preferHybrid = isAutomatic && (hasEZSoftBone || !automaticCanRemap);
+                        if (preferHybrid)
+                        {
+                            List<KeyValuePair<Transform, Transform>> autoHybridBindings;
+                            int autoSecondaryCount;
+                            automaticHybrid = TryBuildHybridRigBoneBindings(item.prefab,
+                                item.prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true),
+                                out autoHybridBindings, out autoSecondaryCount, out autoHybridReason);
+                        }
+                        bool remapToDollRig = item.rigBindingMode == DollCreatorRigBindingMode.RemapToDollRig || (automaticCanRemap && !automaticHybrid);
+                        bool hybridRig = item.rigBindingMode == DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones || automaticHybrid;
+                        bool attachToBone = item.rigBindingMode == DollCreatorRigBindingMode.AttachToBone ||
+                                            (item.rigBindingMode == DollCreatorRigBindingMode.Automatic && !automaticCanRemap && !automaticHybrid);
+                        if (item.rigBindingMode == DollCreatorRigBindingMode.Automatic && automaticHybrid)
+                            report.AppendLine("[OK] " + itemName + " : le mode Automatic choisira Follow Doll + Secondary Bones pour conserver les bones spécifiques de l'asset.");
+                        else if (item.rigBindingMode == DollCreatorRigBindingMode.Automatic && hasSkinned && !automaticCanRemap)
+                            report.AppendLine("[INFO] " + itemName + " : aucun remappage direct ou hybride possible (" + autoRemapReason + " / " + autoHybridReason + "). Le prefab sera attaché au bone Doll indiqué et conservera son rig propre.");
+                        if (remapToDollRig)
+                        {
+                            if (!hasSkinned)
+                                report.AppendLine("[ERROR] " + itemName + " : mode Remap To Doll Rig sans SkinnedMeshRenderer.");
+                            SkinnedMeshRenderer[] skinnedRenderers = item.prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                            HashSet<string> missingBones = new HashSet<string>(StringComparer.Ordinal);
+                            HashSet<string> ambiguousNames = new HashSet<string>(StringComparer.Ordinal);
+                            for (int r = 0; r < skinnedRenderers.Length; r++)
+                            {
+                                SkinnedMeshRenderer skinnedRenderer = skinnedRenderers[r];
+                                if (skinnedRenderer == null || skinnedRenderer.sharedMesh == null)
+                                {
+                                    report.AppendLine("[ERROR] " + itemName + " : SkinnedMeshRenderer sans mesh.");
+                                    continue;
+                                }
+                                Transform[] sourceBones = skinnedRenderer.bones;
+                                for (int b = 0; b < sourceBones.Length; b++)
+                                {
+                                    if (sourceBones[b] == null) continue;
+                                    int matchCount;
+                                    if (!dollBoneNameCounts.TryGetValue(sourceBones[b].name, out matchCount)) missingBones.Add(sourceBones[b].name);
+                                    else if (matchCount > 1) ambiguousNames.Add(sourceBones[b].name);
+                                }
+                                if (skinnedRenderer.rootBone != null)
+                                {
+                                    int rootMatches;
+                                    if (!dollBoneNameCounts.TryGetValue(skinnedRenderer.rootBone.name, out rootMatches)) missingBones.Add(skinnedRenderer.rootBone.name);
+                                    else if (rootMatches > 1) ambiguousNames.Add(skinnedRenderer.rootBone.name);
+                                }
+                            }
+                            if (missingBones.Count > 0) report.AppendLine("[ERROR] " + itemName + " : bones absents du rig Doll : " + string.Join(", ", new List<string>(missingBones).ToArray()));
+                            if (ambiguousNames.Count > 0) report.AppendLine("[WARN] " + itemName + " : noms de bones ambigus dans Doll : " + string.Join(", ", new List<string>(ambiguousNames).ToArray()));
+                        }
+                        if (hybridRig)
+                        {
+                            List<KeyValuePair<Transform, Transform>> hybridBindings;
+                            int secondaryCount;
+                            string hybridError;
+                            if (!TryBuildHybridRigBoneBindings(item.prefab, item.prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true),
+                                out hybridBindings, out secondaryCount, out hybridError))
+                                report.AppendLine("[ERROR] " + itemName + " : liaison hybride impossible — " + hybridError);
+                            else
+                                report.AppendLine("[OK] " + itemName + " : " + hybridBindings.Count + " bones Doll suivis + " + secondaryCount + " bones secondaires conservés pour la physique.");
+                        }
+                        if (attachToBone)
+                        {
+                            string targetBone = !string.IsNullOrWhiteSpace(item.attachBoneName) ? item.attachBoneName.Trim() : defaultStaticAttachBoneName;
+                            if (!string.IsNullOrWhiteSpace(targetBone))
+                            {
+                                int attachMatches;
+                                if (!dollBoneNameCounts.TryGetValue(targetBone, out attachMatches))
+                                    report.AppendLine("[ERROR] " + itemName + " : os d'attache absent du rig Doll : " + targetBone);
+                                else if (attachMatches > 1)
+                                    report.AppendLine("[WARN] " + itemName + " : nom d'os d'attache ambigu : " + targetBone);
+                                else
+                                    report.AppendLine("[OK] " + itemName + " : attaché au bone Doll '" + targetBone + "'.");
+                            }
+                            else report.AppendLine("[WARN] " + itemName + " : aucun bone d'attache configuré ; l'asset restera sous Doll Root.");
+                        }
+                    }
+
+                    DollCreatorMaterialProfile profile = item.materialProfile;
+                    if (profile == null)
+                        report.AppendLine("[WARN] " + itemName + " : profil matériau absent.");
+                    else
+                    {
+                        bool isHair = item.category == DollCreatorInventoryCategory.Hair;
+                        List<Material> templatesToCheck = new List<Material>();
+                        Material defaultTemplate = isHair && profile.hairMaterialTemplate != null ? profile.hairMaterialTemplate : profile.materialTemplate;
+                        if (defaultTemplate != null) templatesToCheck.Add(defaultTemplate);
+                        if (profile.materialTemplates != null)
+                        {
+                            for (int materialIndex = 0; materialIndex < profile.materialTemplates.Count; materialIndex++)
+                            {
+                                Material slotMaterial = profile.materialTemplates[materialIndex];
+                                if (slotMaterial != null && !templatesToCheck.Contains(slotMaterial)) templatesToCheck.Add(slotMaterial);
+                            }
+                        }
+                        if (templatesToCheck.Count == 0)
+                            report.AppendLine("[WARN] " + itemName + " : aucun matériau-template assigné ; les matériaux du prefab seront conservés.");
+                        else
+                        {
+                            string expectedShader = isHair ? "Doll/Hair Lit" : "Doll/MultiColor Lit";
+                            for (int materialIndex = 0; materialIndex < templatesToCheck.Count; materialIndex++)
+                            {
+                                Material materialToCheck = templatesToCheck[materialIndex];
+                                if (materialToCheck.shader == null || materialToCheck.shader.name != expectedShader)
+                                    report.AppendLine("[WARN] " + itemName + " : matériau '" + materialToCheck.name + "' — shader attendu '" + expectedShader + "'.");
+                            }
+                        }
+                        if (!isHair)
+                        {
+                            bool hasMaskInMaterial = false;
+                            for (int materialIndex = 0; materialIndex < templatesToCheck.Count; materialIndex++)
+                            {
+                                Material slotMaterial = templatesToCheck[materialIndex];
+                                if (slotMaterial.HasProperty("_UseColorMask") && slotMaterial.GetFloat("_UseColorMask") > 0.5f)
+                                {
+                                    hasMaskInMaterial = true;
+                                    break;
+                                }
+                            }
+                            if (profile.colorMaskXYZ == null && !hasMaskInMaterial)
+                                report.AppendLine("[INFO] " + itemName + " : aucun masque XYZ ; la roue applique alors une teinte uniforme à tout l'asset via la zone sélectionnée.");
+                        }
+                        if (profile.baseColor == null)
+                            report.AppendLine("[INFO] " + itemName + " : BaseColor non assignée ; le shader utilisera sa texture par défaut.");
+                    }
+                }
+            }
+
+            report.AppendLine();
+            report.AppendLine("Color targets: " + (colorTargets != null ? colorTargets.Count : 0));
+            if (colorTargets == null || colorTargets.Count == 0)
+                report.AppendLine("[WARN] Aucun Color Target : les roues peau/yeux ne peuvent modifier aucun renderer tant que leurs cibles ne sont pas assignées.");
+            if (rigController != null)
+            {
+                report.AppendLine();
+                report.AppendLine(rigController.GetRigReport());
+            }
+            return report.ToString();
+        }
+
+        private void SetStatus(string message) { if (statusText != null) statusText.text = message; }
+        private static void SetActive(GameObject target, bool active) { if (target != null && target.activeSelf != active) target.SetActive(active); }
+        private static string SafeFilePart(string value)
+        {
+            string safe = string.IsNullOrWhiteSpace(value) ? "Doll" : value.Trim();
+            foreach (char invalid in Path.GetInvalidFileNameChars()) safe = safe.Replace(invalid, '_');
+            safe = safe.Replace(' ', '_').Replace('/', '_').Replace('\\', '_');
+            if (safe == "." || safe == "..") safe = "Doll";
+            return safe;
+        }
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        private static bool IsFinite(Color value) => IsFinite(value.r) && IsFinite(value.g) && IsFinite(value.b) && IsFinite(value.a);
+    }
+}

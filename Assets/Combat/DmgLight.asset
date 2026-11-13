@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 574321b765744e8f944654499d8a58cf, type: 3}
+  m_Name: DmgLight
+  m_EditorClassIdentifier: Assembly-CSharp::CombatDamageCategory
+  displayName: Physical
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashDuration: 0.12
+  minimumDamageForVisualFeedback: 0
+  impactVfxPrefab: {fileID: 0}
+  impactVfxLocalOffset: {x: 0, y: 0, z: 0}
+  impactVfxLifetime: 2
+  impactSound: {fileID: 0}
+  impactSoundVolume: 0.8
+  damageAuraMaterial: {fileID: 2100000, guid: 010959c8ec372fc44a79fe6bf74a6e5b, type: 2}
+  damageAuraColor: {r: 1, g: 0.16, b: 0.08, a: 1}
+  damageAuraDuration: 0.22
+  damageAuraIntensity: 2
+  damageAuraShellWidth: 0.025
+  damageAuraFresnelPower: 3
+  damageAuraPulseSpeed: 12
+  damageAuraAlpha: 0.75
+  overrideHitStunDuration: 0
+  hitStunDuration: 0.25
+  statusesToApply: []

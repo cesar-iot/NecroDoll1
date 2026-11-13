@@ -1,0 +1,131 @@
+# Doll Character Creator — guide de reprise
+
+## Direction retenue
+
+- Doll est le personnage de référence du Creator autonome. Princess reste indépendant.
+- L'interface et la disposition de la scène sont conservées.
+- La bibliothèque, les prefabs, matériaux, textures et miniatures restent assignés manuellement dans l'Inspector. Aucun asset n'est généré ou détecté automatiquement.
+- Les couleurs des vêtements/accessoires combinent une palette globale et des overrides par asset. Les cheveux utilisent leur shader dédié.
+
+## Première ouverture dans Unity
+
+1. Importer/mettre à jour le dossier `Assets` dans le projet Unity d'origine.
+2. Ouvrir `DollCreatorStandalone/Scenes/DollCreator_Standalone.unity`.
+3. Sélectionner l'objet portant `DollCreatorManager`.
+4. Dans **Outils du personnage**, cliquer une seule fois sur **Migrer les sliders actuels vers le rig Doll (conserver les valeurs)**.
+5. Enregistrer la scène (`Ctrl+S`).
+6. Cliquer sur **Contrôler toute la configuration Doll Creator** et consulter le rapport dans la Console.
+
+La migration conserve les valeurs existantes, renseigne les os parents des sliders de déplacement, remplace l'ancien target `spine_03.x` par `neck.x` et convertit les sliders de longueur des jambes en échelle longitudinale Y des os `thigh_stretch` / `leg_stretch`. L'axe Y est l'hypothèse actuelle du profil : contrôle le résultat en Play Mode, car l'orientation réelle des axes locaux doit être confirmée sur le rig importé.
+
+Ne pas cliquer sur **Recréer le profil morphologique adapté à Doll.fbx** sauf si tu acceptes de remplacer les paramètres et leurs valeurs actuels.
+
+## Caméra
+
+- Glisser dans la zone de prévisualisation : orbite.
+- Molette : zoom ancré sur la position du pointeur. Le pivot de cadrage peut donc se déplacer dans la prévisualisation ; `DollRoot` n'est pas déplacé.
+- Réinitialiser : restaure la pose de caméra et la position initiale du pivot.
+
+## Bibliothèque manuelle
+
+Dans `DollCreatorManager > Bibliothèque d'assets`, créer une entrée par asset et renseigner soi-même :
+
+- ID stable et nom affiché ;
+- miniature ;
+- prefab ;
+- catégorie et slot d'équipement ;
+- bone d'attache pour les assets statiques ;
+- profil matériau et textures.
+
+Les vêtements, hauts, bas et chaussures doivent utiliser un `SkinnedMeshRenderer` compatible avec les os du rig Doll. Les noms de bones du prefab doivent correspondre sans ambiguïté aux noms du squelette Doll. Le contrôle de configuration signale les bones absents ou ambigus.
+
+Les meshes statiques restent adaptés aux accessoires qui s'attachent à un bone précis. L'ancienne `Robe1.prefab` est statique : elle ne suivra pas les morphologies tant qu'un prefab skinné compatible ne l'aura pas remplacée dans la bibliothèque.
+
+## Matériaux et textures
+
+Créer les assets `.mat` manuellement dans Unity, puis choisir le shader dans l'Inspector :
+
+- vêtements, chaussures et accessoires : `Doll/MultiColor Lit` ;
+- cheveux : `Doll/Hair Lit`.
+
+Chaque entrée d'inventaire possède son propre profil et ses propres références de textures. Les textures ne sont pas créées par le Creator.
+
+| Texture | Import Unity |
+|---|---|
+| BaseColor | sRGB activé |
+| ColorMaskXYZ | sRGB désactivé |
+| Normal | Texture Type = Normal Map |
+| Roughness | sRGB désactivé |
+| Metallic | sRGB désactivé |
+| AO | sRGB désactivé |
+
+Les textures doivent utiliser les mêmes UV.
+
+### Masque XYZ gris
+
+- Noir (0) = Z.
+- Gris moyen (0,5) = Y.
+- Blanc (1) = X.
+- `Grayscale Transition` règle la largeur du fondu entre les zones ; `Grayscale Band Width` règle la tolérance autour du noir et du blanc.
+
+### Masque RGB
+
+- Rouge = X.
+- Vert = Y.
+- Bleu = Z.
+- Les canaux peuvent contenir des valeurs intermédiaires et se mélanger. Si leur somme dépasse 1, les poids sont normalisés.
+
+Les options Enable X/Y/Z désactivent une zone. Keep Original X/Y/Z conserve la BaseColor originale pour la zone correspondante. Les zones sans masque gardent la BaseColor.
+
+URP utilise Smoothness : le shader calcule `Smoothness = 1 - Roughness`.
+
+### Cheveux
+
+Le shader `Doll/Hair Lit` applique une teinte, un dégradé racines-pointes basé sur `UV.y`, une normal map, la rugosité, le métallique, l'AO et un alpha cutoff. Les réglages de cheveux restent indépendants des zones XYZ des vêtements.
+
+### Contrôle des imports
+
+Dans l'Inspector du manager, **Vérifier les réglages d'import des textures** affiche les réglages sRGB / Normal Map. Le rapport ne change aucun réglage automatiquement.
+
+## Couleurs dans l'interface
+
+Sur le titre existant de la roue vêtements/accessoires :
+
+- clic gauche : passer de X à Y à Z ;
+- clic droit : basculer entre palette globale et couleur de l'asset sélectionné.
+
+Sur le titre de la roue cheveux, clic droit bascule entre la palette cheveux globale et l'override de la coiffure sélectionnée. Le mode courant est affiché dans le titre existant.
+
+Les couleurs sont appliquées avec `MaterialPropertyBlock` : elles ne modifient pas les assets `.mat` partagés. Si un matériau standard est utilisé sans shader Doll, une teinte uniforme de compatibilité reste possible, mais pas trois zones indépendantes.
+
+## Visage par bones
+
+Les sliders faciaux sont déjà déclarés dans le profil, mais le fichier `Doll.fbx` fourni ne contient pas encore le rig facial. Ils restent donc désactivés jusqu'à la création et la pondération de ces bones dans Blender.
+
+Créer `DEF_FaceRoot` comme racine faciale sous `head.x`, puis les bones enfants directs suivants (orthographe exacte) :
+
+- yeux : `DEF_Eye.L`, `DEF_Eye.R` ;
+- paupières : `DEF_EyelidUpper.L`, `DEF_EyelidUpper.R`, `DEF_EyelidLower.L`, `DEF_EyelidLower.R` ;
+- nez : `DEF_NoseRoot`, `DEF_NoseBridge`, `DEF_NoseTip`, `DEF_NoseWing.L`, `DEF_NoseWing.R` ;
+- bouche : `DEF_MouthRoot`, `DEF_MouthUpper`, `DEF_MouthLower`, `DEF_MouthCorner.L`, `DEF_MouthCorner.R` ;
+- autres : `DEF_Forehead`, `DEF_Chin`.
+
+Les vertices concernés doivent être pondérés sur ces bones. Ajouter uniquement les bones ne suffit pas à déformer le visage.
+
+## Sauvegarde / import / export
+
+La fiche JSON version 2 contient : ID et nom du personnage, sliders du rig, assets équipés, palette globale, overrides couleur par asset et couleur de cheveux.
+
+- **Sauvegarder** met à jour la fiche courante.
+- **Enregistrer comme nouveau** crée une nouvelle fiche avec un nouvel ID.
+- **Charger une sauvegarde locale**, **Importer JSON** et **Exporter JSON** sont disponibles dans l'Inspector du manager en Play Mode.
+
+Le JSON référence les assets par leur ID : il ne contient pas les meshes, prefabs, miniatures ou textures. Le projet qui importe la fiche doit posséder les mêmes assets et les mêmes IDs dans sa bibliothèque manuelle.
+
+## Limites connues de cette livraison
+
+- La bibliothèque fournie ne contient qu'une robe et aucun prefab de cheveux/accessoires supplémentaire ; aucun asset utilisateur n'a été inventé.
+- L'ancienne robe est un mesh statique : elle ne suit pas le rig Doll.
+- `colorTargets` est vide dans la scène fournie : assigner manuellement les renderers de peau et d'iris pour activer ces roues.
+- Le rig facial `DEF_*` doit être réalisé et pondéré dans Blender.
+- Le ZIP source ne contient pas `ProjectSettings` ni `Packages/manifest.json`. La compilation Unity/URP et les tests Play Mode finaux doivent donc être vérifiés dans le projet Unity d'origine. Les scripts, la scène et les shaders ont fait l'objet de contrôles statiques, mais pas d'une compilation par Unity dans cet environnement.
