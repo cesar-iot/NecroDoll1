@@ -18,8 +18,19 @@ internal static class CoreMeshRecovery
 
     static CoreMeshRecovery()
     {
-        EditorApplication.delayCall += RepairCorePrefabIfNeeded;
+        EditorApplication.delayCall += RunInitialRepair;
         EditorSceneManager.sceneOpened += OnSceneOpened;
+    }
+
+    private static void RunInitialRepair()
+    {
+        RepairCorePrefabIfNeeded();
+        RepairLoadedScenes();
+    }
+
+    private static void RunSceneRepair()
+    {
+        RepairLoadedScenes();
     }
 
     [MenuItem("NecroDoll/Repair Core Mesh")]
@@ -37,7 +48,7 @@ internal static class CoreMeshRecovery
 
     private static void OnSceneOpened(Scene scene, OpenSceneMode mode)
     {
-        EditorApplication.delayCall += RepairLoadedScenes;
+        EditorApplication.delayCall += RunSceneRepair;
     }
 
     private static Mesh FindImportedCoreMesh()
