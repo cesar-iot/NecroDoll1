@@ -891,7 +891,7 @@ public class CathedralMenuUI : MonoBehaviour
         rect.sizeDelta = new Vector2(1056f, 156f);
 
         Image image = buttonObject.GetComponent<Image>();
-        image.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
+        image.sprite = RuntimeUISprite.GetWhiteSprite();
         image.type = Image.Type.Sliced;
         image.color = new Color(0.17f, 0.14f, 0.13f, 0.96f);
         image.raycastTarget = true;
