@@ -117,17 +117,17 @@ public class InventoryUI : MonoBehaviour
         headerRect=CreateImage("Inventory Header",windowRect,new Vector2(930f,94f),new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,new Color(0.15f,0.105f,0.09f,1f));
         inventoryTitleText=CreateText("Inventory Title",headerRect,"INVENTAIRE",new Vector2(0f,0.5f),new Vector2(0f,0.5f),new Vector2(28f,7f),new Vector2(440f,48f),34f,new Color(0.94f,0.83f,0.67f,1f),TextAlignmentOptions.MidlineLeft,FontStyles.Bold);
 
-        CreateText("Inventory Subtitle", header, "SACOCHE DE LA POUPÉE",
+        CreateText("Inventory Subtitle", headerRect, "SACOCHE DE LA POUPÉE",
             new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, -27f),
             new Vector2(440f, 24f), 14f, new Color(0.72f, 0.65f, 0.59f, 1f),
             TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
 
-        fleshBalanceText = CreateText("Flesh Balance", header, "CHAIR : 0",
+        fleshBalanceText = CreateText("Flesh Balance", headerRect, "CHAIR : 0",
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-104f, 0f),
             new Vector2(220f, 44f), 20f, new Color(0.82f, 0.70f, 0.68f, 1f),
             TextAlignmentOptions.MidlineRight, FontStyles.Bold);
 
-        closeButton = CreateButton("Close Inventory", header, "×",
+        closeButton = CreateButton("Close Inventory", headerRect, "×",
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-38f, 0f),
             new Vector2(48f, 48f), new Color(0.33f, 0.17f, 0.16f, 1f), 28f);
         closeButton.onClick.AddListener(CloseInventory);
