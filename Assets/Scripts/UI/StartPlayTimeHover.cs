@@ -9,6 +9,17 @@ public class StartPlayTimeHover : MonoBehaviour,
     [SerializeField] private GameObject tooltipObject;
     [SerializeField] private TMP_Text tooltipText;
 
+    private void Awake()
+    {
+        // The tooltip is display-only; it must not intercept the pointer and
+        // immediately trigger OnPointerExit on the hover target underneath.
+        if (tooltipText != null)
+            tooltipText.raycastTarget = false;
+
+        if (tooltipObject != null)
+            tooltipObject.SetActive(false);
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (tooltipObject == null)
