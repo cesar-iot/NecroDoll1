@@ -20,10 +20,13 @@ public class CathedralMenuUI : MonoBehaviour
     [SerializeField] private Transform player;
     [Tooltip("Centre unique de la portée. Le joueur est à portée si le centre de son CharacterController (ou son Transform si aucun CharacterController n'existe) se trouve dans le cylindre dessiné. Vide = position du GameObject du Core. Aucun calcul de collider ou point automatique n'est appliqué.")]
     [SerializeField] private Transform interactionPoint;
-    [Tooltip("Rayon horizontal exact du cylindre orange et du test de portée, en mètres.")]
+    [Tooltip("Utilise le CapsuleCollider du mesh Core comme volume de référence.")]
+    [SerializeField] private bool useColliderAsInteractionVolume = true;
+    [SerializeField, Min(0f)] private float colliderHorizontalPadding = 2f;
+    [SerializeField, Min(0f)] private float colliderVerticalPadding = 1.5f;
     [SerializeField, Min(0f)] private float interactionRange = 3f;
-    [Tooltip("Demi-hauteur exacte du cylindre orange et du test de portée, mesurée depuis le centre du cylindre.")]
     [SerializeField, Min(0f)] private float verticalInteractionRange = 1.25f;
+    [SerializeField] private Collider interactionReferenceCollider;
 
     [Header("CUSTOM UI — NO RUNTIME-GENERATED CONTROLS")]
     [Tooltip("Racine de ton menu Core déjà construit dans le prefab. Doit être sous un Canvas actif. Le script la masque via CanvasGroup, sans désactiver ses boutons.")]
@@ -153,10 +156,8 @@ public class CathedralMenuUI : MonoBehaviour
 
     private void Awake()
     {
-        // The Core Canvas is serialized active. Hide it immediately, before Start builds
-        // the interface, so it can never flash on screen or intercept clicks at scene load.
-        if (customMenuPanel != null)
-            UIPanelVisibility.Prepare(customMenuPanel, ref mainPanelCanvasGroup, false);
+        if(customMenuPanel!=null)UIPanelVisibility.Prepare(customMenuPanel,ref mainPanelCanvasGroup,false);
+        ResolveInteractionReferenceCollider();
 
         if (activeInstance != null && activeInstance != this && activeInstance.isActiveAndEnabled)
         {
@@ -351,8 +352,8 @@ public class CathedralMenuUI : MonoBehaviour
             return;
         }
 
-        // The runtime drawing and the actual interaction test use the same center and dimensions.
-        Vector3 center = GetInteractionCenter();
+        if(useColliderAsInteractionVolume&&interactionReferenceCollider!=null){SetInteractionRangeVisualVisible(false);return;}
+        Vector3 center=GetInteractionCenter();
         bool visible = !showInteractionRangeOnlyWhenPlayerNearby || IsPlayerWithinInteractionRange();
 
         if (!visible)
@@ -543,10 +544,22 @@ public class CathedralMenuUI : MonoBehaviour
         if (playerObject != null) player = playerObject.transform;
     }
 
+    private void ResolveInteractionReferenceCollider()
+    {
+        if(interactionReferenceCollider!=null)return;
+        interactionReferenceCollider=GetComponent<CapsuleCollider>();
+        if(interactionReferenceCollider==null)interactionReferenceCollider=GetComponent<Collider>();
+        if(interactionReferenceCollider==null)
+        {
+            Collider[] all=GetComponentsInChildren<Collider>(true);
+            for(int i=0;i<all.Length;i++)if(all[i]!=null&&!all[i].isTrigger){interactionReferenceCollider=all[i];break;}
+        }
+    }
     private Vector3 GetInteractionCenter()
     {
-        // One source of truth: explicit marker if assigned, otherwise this Core's Transform.
-        return interactionPoint != null ? interactionPoint.position : transform.position;
+        if(interactionPoint!=null)return interactionPoint.position;
+        if(useColliderAsInteractionVolume&&interactionReferenceCollider!=null)return interactionReferenceCollider.bounds.center;
+        return transform.position;
     }
 
     private Vector3 GetPlayerRangePoint()
@@ -573,11 +586,17 @@ public class CathedralMenuUI : MonoBehaviour
 
     private bool IsPointInsideInteractionCylinder(Vector3 point)
     {
-        Vector3 delta = point - GetInteractionCenter();
-        float radius = Mathf.Max(0f, interactionRange);
-        float halfHeight = Mathf.Max(0f, verticalInteractionRange);
-        float horizontalSqr = delta.x * delta.x + delta.z * delta.z;
-        return horizontalSqr <= radius * radius && Mathf.Abs(delta.y) <= halfHeight;
+        if(useColliderAsInteractionVolume&&interactionReferenceCollider!=null)
+        {
+            Bounds b=interactionReferenceCollider.bounds;
+            float dx=point.x<b.min.x?b.min.x-point.x:point.x>b.max.x?point.x-b.max.x:0f;
+            float dz=point.z<b.min.z?b.min.z-point.z:point.z>b.max.z?point.z-b.max.z:0f;
+            float dy=point.y<b.min.y?b.min.y-point.y:point.y>b.max.y?point.y-b.max.y:0f;
+            float pad=Mathf.Max(0f,colliderHorizontalPadding);
+            return dx*dx+dz*dz<=pad*pad&&dy<=Mathf.Max(0f,colliderVerticalPadding);
+        }
+        Vector3 delta=point-GetInteractionCenter();float radius=Mathf.Max(0f,interactionRange),height=Mathf.Max(0f,verticalInteractionRange);
+        return delta.x*delta.x+delta.z*delta.z<=radius*radius&&Mathf.Abs(delta.y)<=height;
     }
 
     public bool IsPlayerWithinInteractionRange()
@@ -618,9 +637,17 @@ public class CathedralMenuUI : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        float radius = Mathf.Max(0f, interactionRange);
-        float halfHeight = Mathf.Max(0f, verticalInteractionRange);
-        DrawInteractionCylinder(GetInteractionCenter(), radius, halfHeight);
+        if(useColliderAsInteractionVolume)
+        {
+            Collider c=interactionReferenceCollider!=null?interactionReferenceCollider:GetComponent<Collider>();
+            if(c==null)c=GetComponentInChildren<Collider>(true);
+            if(c!=null)
+            {
+                Bounds b=c.bounds;b.Expand(new Vector3(colliderHorizontalPadding*2f,colliderVerticalPadding*2f,colliderHorizontalPadding*2f));
+                Gizmos.color=new Color(1f,0.65f,0.2f,0.85f);Gizmos.DrawWireCube(b.center,b.size);return;
+            }
+        }
+        DrawInteractionCylinder(GetInteractionCenter(),Mathf.Max(0f,interactionRange),Mathf.Max(0f,verticalInteractionRange));
     }
 
     private static void DrawInteractionCylinder(Vector3 center, float radius, float halfHeight)
