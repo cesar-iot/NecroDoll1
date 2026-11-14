@@ -624,15 +624,23 @@ public sealed class CombatFeedbackManager : MonoBehaviour
     private static bool IsFinite(Vector3 value) => IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
     private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
+    private void OnEnable()
+    {
+        if (Instance != null && Instance != this)
+        {
+            enabled = false;
+            return;
+        }
+        Instance = this;
+    }
+
     private void OnDisable()
     {
         if (Instance != this) return;
-        Instance = null;
-        hitStopActive = false;
-        if (hitStopRoutine != null) StopCoroutine(hitStopRoutine);
-        hitStopRoutine = null;
+        foreach (LocalHitStopState state in localHitStopActors.Values)
+            RestoreFrozenActor(state);
+        localHitStopActors.Clear();
         combatActors.Clear();
-        if (Application.isPlaying)
-            MenuInputController.RefreshTimeScalePolicy();
+        Instance = null;
     }
 }
