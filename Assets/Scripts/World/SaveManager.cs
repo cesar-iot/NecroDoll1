@@ -231,15 +231,49 @@ public class SaveManager : MonoBehaviour
     /// <summary>Creates a genuinely fresh profile without snapshotting old scene objects.</summary>
     public void CreateNewGame()
     {
+        TryCreateNewGame();
+    }
+
+    public bool TryCreateNewGame()
+    {
         StopSceneRestore();
-        Time.timeScale = 1f;
+        deferredSaveRequested = false;
+        deferredSaveDueTime = 0f;
+        if (!TryDeleteSaveFiles())
+            return false;
+
         CurrentSave = new SaveData();
-        HasSave = true;
+        HasSave = false;
         autoSaveTimer = 0f;
         pendingNewGameInitialization = true;
-        try { if (File.Exists(RetryCheckpointPath)) File.Delete(RetryCheckpointPath); } catch (Exception e) { Debug.LogWarning("Impossible de supprimer l'ancien checkpoint Retry : " + e.Message); }
-        WriteFile(CurrentSave);
+        if (!WriteFile(CurrentSave))
+        {
+            pendingNewGameInitialization = false;
+            return false;
+        }
+
+        HasSave = true;
+        Time.timeScale = 1f;
         Debug.Log("Nouvelle partie créée : progression et état du monde réinitialisés.");
+        return true;
+    }
+
+    private bool TryDeleteSaveFiles()
+    {
+        try
+        {
+            if (File.Exists(SavePath)) File.Delete(SavePath);
+            if (File.Exists(BackupPath)) File.Delete(BackupPath);
+            if (File.Exists(TempPath)) File.Delete(TempPath);
+            if (File.Exists(RetryCheckpointPath)) File.Delete(RetryCheckpointPath);
+            if (File.Exists(RetryCheckpointPath + ".tmp")) File.Delete(RetryCheckpointPath + ".tmp");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("Impossible de nettoyer les fichiers de sauvegarde avant le reset : " + e.Message);
+            return false;
+        }
     }
 
     public void SaveGame()
@@ -576,20 +610,16 @@ public class SaveManager : MonoBehaviour
     public void DeleteSave()
     {
         StopSceneRestore();
-        try
-        {
-            if (File.Exists(SavePath)) File.Delete(SavePath);
-            if (File.Exists(BackupPath)) File.Delete(BackupPath);
-            if (File.Exists(TempPath)) File.Delete(TempPath);
-            if (File.Exists(RetryCheckpointPath)) File.Delete(RetryCheckpointPath);
-            if (File.Exists(RetryCheckpointPath + ".tmp")) File.Delete(RetryCheckpointPath + ".tmp");
-            CurrentSave = new SaveData();
-            HasSave = false;
-            pendingNewGameInitialization = false;
-            autoSaveTimer = 0f;
-            Debug.Log("Sauvegarde supprimée.");
-        }
-        catch (Exception e) { Debug.LogError("Impossible de supprimer la sauvegarde : " + e.Message); }
+        deferredSaveRequested = false;
+        deferredSaveDueTime = 0f;
+        if (!TryDeleteSaveFiles())
+            return;
+
+        CurrentSave = new SaveData();
+        HasSave = false;
+        pendingNewGameInitialization = false;
+        autoSaveTimer = 0f;
+        Debug.Log("Sauvegarde supprimée.");
     }
 
     public void SaveDollPosition(Vector3 position)
@@ -826,6 +856,11 @@ public class SaveManager : MonoBehaviour
     private void OnApplicationPause(bool paused)
     {
         if (paused && HasSave && !IsRestoringScene) SaveGame();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus && HasSave && !IsRestoringScene) SaveGame();
     }
 
     private void OnApplicationQuit()

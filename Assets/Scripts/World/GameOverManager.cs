@@ -100,11 +100,8 @@ public class GameOverManager : MonoBehaviour
     /// <summary>Button callback for the authored GameOver scene.</summary>
     public void RestartAsNewGame()
     {
-        if (SaveManager.Instance != null)
-        {
-            SaveManager.Instance.DeleteSave();
-            SaveManager.Instance.CreateNewGame();
-        }
+        if (SaveManager.Instance != null && !SaveManager.Instance.TryCreateNewGame())
+            return;
 
         ClearForNewGame();
         PauseManager.ResetPauseStateForNewGame();

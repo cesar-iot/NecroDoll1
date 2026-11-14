@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -265,6 +266,11 @@ namespace Project.DollCreatorStandalone
         [NonSerialized] internal InputField presetNameInput;
         [NonSerialized] internal Text presetsStatusText;
         [NonSerialized] private bool currentAppearanceHasPoolIdentity;
+        [SerializeField, Min(1f)] private float appearanceDraftAutoSaveIntervalSeconds = 10f;
+        private float appearanceDraftAutoSaveTimer;
+        private string lastAppearanceDraftFingerprint;
+        private DateTime activeAppearanceSavedUtc = DateTime.MinValue;
+        private bool suppressAppearanceDraftSave;
         public string LastSavedPath { get; private set; }
         public string SelectedItemId => selectedItem != null ? selectedItem.id : string.Empty;
         public bool IsEditingGlobalColor(string channelId)
@@ -330,11 +336,44 @@ namespace Project.DollCreatorStandalone
             }
             else if (dollRoot != null)
             {
+                // Start each new-game creator session from the confirmed look, then resume
+                // only a newer unconfirmed draft. World reset never touches these files.
+                LoadActiveAppearance();
                 EnsureStarterPoolPreset();
+                LoadAppearanceDraft();
                 DollCreatorEyesLibraryUI.EnsureCreated(this);
                 DollCreatorPresetLibraryUI.EnsureCreated(this);
                 UpdateCameraFocusForTab(activeTab);
+                lastAppearanceDraftFingerprint = BuildAppearanceDraftFingerprint();
             }
+        }
+
+        private void Update()
+        {
+            if (dollRoot == null || dollRoot == transform || suppressAppearanceDraftSave)
+                return;
+
+            appearanceDraftAutoSaveTimer += Time.unscaledDeltaTime;
+            if (appearanceDraftAutoSaveTimer < Mathf.Max(1f, appearanceDraftAutoSaveIntervalSeconds))
+                return;
+
+            appearanceDraftAutoSaveTimer = 0f;
+            SaveAppearanceDraftIfChanged();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveAppearanceDraftIfChanged();
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) SaveAppearanceDraftIfChanged();
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveAppearanceDraftIfChanged();
         }
 
         private void EnsureRuntimeMorphSlider(string templateName, string rowName, GameObject page,
@@ -742,6 +781,8 @@ namespace Project.DollCreatorStandalone
                 if (!Application.CanStreamedLevelBeLoaded(gameplaySceneName))
                     throw new InvalidOperationException("La scène '" + gameplaySceneName + "' n'est pas dans les Build Settings.");
 
+                suppressAppearanceDraftSave = true;
+                DeleteAppearanceDraftFiles();
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(gameplaySceneName);
             }
@@ -759,15 +800,185 @@ namespace Project.DollCreatorStandalone
                 return false;
 
             string path = GetActiveAppearancePath();
-            string temporaryPath = path + ".tmp";
             try
             {
-                string directory = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-                File.Copy(LastSavedPath, temporaryPath, true);
+                string json = File.ReadAllText(LastSavedPath);
+                WriteTextWithBackup(path, json);
+                DollCreatorAppearanceFile file = JsonUtility.FromJson<DollCreatorAppearanceFile>(json);
+                activeAppearanceSavedUtc = file != null ? ParseAppearanceSavedUtc(file.savedUtc) : DateTime.MinValue;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[Doll Creator] Impossible de sauvegarder l'apparence active : " + exception.Message, this);
+                return false;
+            }
+        }
 
+        /// <summary>Loads the active character snapshot on the gameplay DollPlayer.</summary>
+        public bool LoadActiveAppearance()
+        {
+            string path = GetActiveAppearancePath();
+            DollCreatorAppearanceFile file;
+            string loadedFrom;
+            if (!TryReadAppearanceFile(path, out file, out loadedFrom))
+                return false;
+            if (!string.Equals(loadedFrom, path, StringComparison.OrdinalIgnoreCase))
+                Debug.LogWarning("[Doll Creator] Apparence active récupérée depuis le fichier de secours.", this);
+
+            try
+            {
+                ApplyAppearanceFile(file);
+                LastSavedPath = path;
+                currentAppearanceHasPoolIdentity = false;
+                activeAppearanceSavedUtc = ParseAppearanceSavedUtc(file.savedUtc);
+                SetStatus("Apparence du joueur chargée.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[Doll Creator] Impossible de charger l'apparence active : " + exception.Message, this);
+                return false;
+            }
+        }
+
+        private bool LoadAppearanceDraft()
+        {
+            string path = GetAppearanceDraftPath();
+            DollCreatorAppearanceFile file;
+            string loadedFrom;
+            if (!TryReadAppearanceFile(path, out file, out loadedFrom))
+                return false;
+            if (!string.Equals(loadedFrom, path, StringComparison.OrdinalIgnoreCase))
+                Debug.LogWarning("[Doll Creator] Brouillon récupéré depuis le fichier de secours.", this);
+
+            DateTime draftSavedUtc = ParseAppearanceSavedUtc(file.savedUtc);
+            if (activeAppearanceSavedUtc != DateTime.MinValue &&
+                draftSavedUtc != DateTime.MinValue &&
+                draftSavedUtc <= activeAppearanceSavedUtc)
+                return false;
+
+            try
+            {
+                ApplyAppearanceFile(file);
+                characterId = Guid.NewGuid().ToString("N");
+                LastSavedPath = string.Empty;
+                currentAppearanceHasPoolIdentity = false;
+                SetStatus("Brouillon d'apparence récupéré.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Doll Creator] Brouillon d'apparence illisible : " + exception.Message, this);
+                return false;
+            }
+        }
+
+        private bool SaveAppearanceDraftIfChanged()
+        {
+            if (dollRoot == null || dollRoot == transform || suppressAppearanceDraftSave)
+                return false;
+
+            try
+            {
+                DollCreatorAppearanceFile file = BuildAppearanceFile();
+                file.savedUtc = string.Empty;
+                string fingerprint = JsonUtility.ToJson(file, false);
+                if (string.Equals(fingerprint, lastAppearanceDraftFingerprint, StringComparison.Ordinal))
+                    return true;
+
+                file.savedUtc = DateTime.UtcNow.ToString("o");
+                WriteTextWithBackup(GetAppearanceDraftPath(), JsonUtility.ToJson(file, true));
+                lastAppearanceDraftFingerprint = fingerprint;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Doll Creator] Autosauvegarde du brouillon impossible : " + exception.Message, this);
+                return false;
+            }
+        }
+
+        private string BuildAppearanceDraftFingerprint()
+        {
+            DollCreatorAppearanceFile file = BuildAppearanceFile();
+            file.savedUtc = string.Empty;
+            return JsonUtility.ToJson(file, false);
+        }
+
+        private void DeleteAppearanceDraftFiles()
+        {
+            string path = GetAppearanceDraftPath();
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+                if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
+                if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Doll Creator] Impossible de nettoyer le brouillon : " + exception.Message, this);
+            }
+        }
+
+        private string GetAppearanceDraftPath()
+        {
+            string safeFolder = SafeFilePart(saveFolderName);
+            return Path.Combine(Application.persistentDataPath, safeFolder, "appearance_draft.json");
+        }
+
+        private static bool TryReadAppearanceFile(string path, out DollCreatorAppearanceFile file, out string loadedFrom)
+        {
+            file = null;
+            loadedFrom = null;
+            string[] candidates = { path, path + ".bak" };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                string candidate = candidates[i];
+                if (!File.Exists(candidate)) continue;
+
+                try
+                {
+                    DollCreatorAppearanceFile parsed = JsonUtility.FromJson<DollCreatorAppearanceFile>(File.ReadAllText(candidate));
+                    if (parsed == null) throw new InvalidDataException("Le JSON ne contient pas d'apparence.");
+                    file = parsed;
+                    loadedFrom = candidate;
+                    if (!string.Equals(candidate, path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        try { File.Copy(candidate, path, true); }
+                        catch (Exception repairError) { Debug.LogWarning("[Doll Creator] Récupération du fichier de secours incomplète : " + repairError.Message); }
+                    }
+                    return true;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("[Doll Creator] Fichier d'apparence illisible (" + candidate + ") : " + exception.Message);
+                }
+            }
+            return false;
+        }
+
+        private static DateTime ParseAppearanceSavedUtc(string value)
+        {
+            DateTime parsed;
+            return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out parsed)
+                ? parsed
+                : DateTime.MinValue;
+        }
+
+        private static void WriteTextWithBackup(string path, string contents)
+        {
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            string temporaryPath = path + ".tmp";
+            string backupPath = path + ".bak";
+
+            try
+            {
+                File.WriteAllText(temporaryPath, contents);
                 if (File.Exists(path))
                 {
+                    File.Copy(path, backupPath, true);
                     try
                     {
                         File.Replace(temporaryPath, path, null);
@@ -787,38 +998,11 @@ namespace Project.DollCreatorStandalone
                 {
                     File.Move(temporaryPath, path);
                 }
-                return true;
             }
-            catch (Exception exception)
+            catch
             {
-                Debug.LogError("[Doll Creator] Impossible de sauvegarder l'apparence active : " + exception.Message, this);
                 try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
-                return false;
-            }
-        }
-
-        /// <summary>Loads the active character snapshot on the gameplay DollPlayer.</summary>
-        public bool LoadActiveAppearance()
-        {
-            string path = GetActiveAppearancePath();
-            if (!File.Exists(path))
-                return false;
-
-            try
-            {
-                DollCreatorAppearanceFile file = JsonUtility.FromJson<DollCreatorAppearanceFile>(File.ReadAllText(path));
-                if (file == null)
-                    throw new InvalidDataException("Le fichier d'apparence active est invalide.");
-
-                ApplyAppearanceFile(file);
-                LastSavedPath = path;
-                SetStatus("Apparence du joueur chargée.");
-                return true;
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError("[Doll Creator] Impossible de charger l'apparence active : " + exception.Message, this);
-                return false;
+                throw;
             }
         }
 
@@ -840,10 +1024,7 @@ namespace Project.DollCreatorStandalone
             file.characterId = safeId;
             string filename = SafeFilePart(characterName) + "_" + safeId + ".json";
             LastSavedPath = Path.Combine(directory, filename);
-            string temporaryPath = LastSavedPath + ".tmp";
-            File.WriteAllText(temporaryPath, JsonUtility.ToJson(file, true));
-            if (File.Exists(LastSavedPath)) File.Delete(LastSavedPath);
-            File.Move(temporaryPath, LastSavedPath);
+            WriteTextWithBackup(LastSavedPath, JsonUtility.ToJson(file, true));
             currentAppearanceHasPoolIdentity = true;
             return LastSavedPath;
         }
@@ -881,9 +1062,12 @@ namespace Project.DollCreatorStandalone
             }
             try
             {
-                string json = File.ReadAllText(sourcePath);
-                DollCreatorAppearanceFile file = JsonUtility.FromJson<DollCreatorAppearanceFile>(json);
-                if (file == null) throw new InvalidDataException("Le fichier JSON ne contient pas de personnage valide.");
+                DollCreatorAppearanceFile file;
+                string loadedFrom;
+                if (!TryReadAppearanceFile(sourcePath, out file, out loadedFrom))
+                    throw new InvalidDataException("Le fichier JSON ne contient pas de personnage valide.");
+                if (!string.Equals(loadedFrom, sourcePath, StringComparison.OrdinalIgnoreCase))
+                    Debug.LogWarning("[Doll Creator] Preset récupéré depuis son fichier de secours.", this);
                 ApplyAppearanceFile(file);
                 LastSavedPath = Path.GetFullPath(sourcePath);
                 currentAppearanceHasPoolIdentity = true;
@@ -959,7 +1143,7 @@ namespace Project.DollCreatorStandalone
                 string directory = Path.Combine(Application.persistentDataPath, SafeFilePart(saveFolderName), "Characters");
                 Directory.CreateDirectory(directory);
                 string path = Path.Combine(directory, "Default_Doll_" + id + ".json");
-                File.WriteAllText(path, JsonUtility.ToJson(file, true));
+                WriteTextWithBackup(path, JsonUtility.ToJson(file, true));
                 Debug.Log("[Doll Creator] Preset de départ ajouté au pool : " + path, this);
             }
             catch (Exception exception)
@@ -1303,6 +1487,7 @@ namespace Project.DollCreatorStandalone
 
         private void OnDestroy()
         {
+            if (!suppressAppearanceDraftSave) SaveAppearanceDraftIfChanged();
             if (boundPhysicsAdapters == null) return;
             List<GameObject> instances = new List<GameObject>(boundPhysicsAdapters.Keys);
             for (int i = 0; i < instances.Count; i++) UnbindPhysicsAdapters(instances[i]);

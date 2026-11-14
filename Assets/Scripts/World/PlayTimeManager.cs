@@ -1,4 +1,3 @@
-
 using System;
 using System.IO;
 using UnityEngine;
@@ -13,6 +12,8 @@ public class PlayTimeManager : MonoBehaviour
 
     private string SavePath =>
         Path.Combine(Application.persistentDataPath, "playtime.json");
+    private string BackupPath => SavePath + ".bak";
+    private string TempPath => SavePath + ".tmp";
 
     [Serializable]
     private class PlayTimeData
@@ -21,14 +22,14 @@ public class PlayTimeManager : MonoBehaviour
     }
 
     private double savedSeconds;
-    private double sessionStartRealtime;
+    private double sessionSeconds;
     private float saveTimer;
     private bool isTiming;
+    private bool applicationPaused;
+    private bool applicationFocused = true;
+    private bool skipNextDelta = true;
 
-    public double TotalSeconds =>
-        savedSeconds + (isTiming
-            ? Math.Max(0d, Time.realtimeSinceStartupAsDouble - sessionStartRealtime)
-            : 0d);
+    public double TotalSeconds => savedSeconds + sessionSeconds;
 
     private void Awake()
     {
@@ -42,6 +43,7 @@ public class PlayTimeManager : MonoBehaviour
         if (transform.parent != null) transform.SetParent(null, true);
         DontDestroyOnLoad(gameObject);
 
+        applicationFocused = Application.isFocused;
         LoadTime();
         SceneManager.sceneLoaded += OnSceneLoaded;
         UpdateTimingForScene(SceneManager.GetActiveScene().name);
@@ -49,12 +51,22 @@ public class PlayTimeManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isTiming)
+        if (!isTiming || applicationPaused || !applicationFocused || Time.timeScale <= 0f)
+        {
+            skipNextDelta = true;
             return;
+        }
 
-        saveTimer += Time.unscaledDeltaTime;
+        float delta = Time.unscaledDeltaTime;
+        if (delta <= 0f || skipNextDelta)
+        {
+            skipNextDelta = false;
+            return;
+        }
 
-        if (saveTimer >= saveInterval)
+        sessionSeconds += delta;
+        saveTimer += delta;
+        if (saveTimer >= Mathf.Max(1f, saveInterval))
         {
             SaveTime();
             saveTimer = 0f;
@@ -68,19 +80,57 @@ public class PlayTimeManager : MonoBehaviour
 
     private void UpdateTimingForScene(string sceneName)
     {
-        // Projects often call the title scene MainTitle rather than Title; never count menu time.
+        // Only playable scenes contribute. Character creation, title and GameOver do not.
         bool isTitleScene = sceneName == titleSceneName || sceneName == "Title" || sceneName == "MainTitle";
-        bool shouldTime = !isTitleScene;
+        bool isGameplayScene = sceneName == "Main" || sceneName == "Tutorial";
+        bool shouldTime = isGameplayScene && !isTitleScene && !applicationPaused && applicationFocused;
 
         if (shouldTime && !isTiming)
         {
-            sessionStartRealtime = Time.realtimeSinceStartupAsDouble;
+            sessionSeconds = 0d;
+            saveTimer = 0f;
+            skipNextDelta = true;
             isTiming = true;
         }
         else if (!shouldTime && isTiming)
         {
             SaveTime();
             isTiming = false;
+            sessionSeconds = 0d;
+            saveTimer = 0f;
+            skipNextDelta = true;
+        }
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        applicationPaused = paused;
+        if (paused && isTiming)
+        {
+            SaveTime();
+            isTiming = false;
+            sessionSeconds = 0d;
+            saveTimer = 0f;
+        }
+        else if (!paused)
+        {
+            UpdateTimingForScene(SceneManager.GetActiveScene().name);
+        }
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        applicationFocused = hasFocus;
+        if (!hasFocus && isTiming)
+        {
+            SaveTime();
+            isTiming = false;
+            sessionSeconds = 0d;
+            saveTimer = 0f;
+        }
+        else if (hasFocus)
+        {
+            UpdateTimingForScene(SceneManager.GetActiveScene().name);
         }
     }
 
@@ -98,54 +148,86 @@ public class PlayTimeManager : MonoBehaviour
     {
         if (isTiming)
         {
-            savedSeconds += Math.Max(
-                0d,
-                Time.realtimeSinceStartupAsDouble - sessionStartRealtime
-            );
-
-            sessionStartRealtime = Time.realtimeSinceStartupAsDouble;
+            savedSeconds += Math.Max(0d, sessionSeconds);
+            sessionSeconds = 0d;
         }
+
+        if (double.IsNaN(savedSeconds) || double.IsInfinity(savedSeconds) || savedSeconds < 0d)
+            savedSeconds = 0d;
 
         try
         {
-            var data = new PlayTimeData { totalSeconds = savedSeconds };
-            File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+            File.WriteAllText(TempPath, JsonUtility.ToJson(new PlayTimeData { totalSeconds = savedSeconds }, true));
+            if (File.Exists(SavePath))
+            {
+                File.Copy(SavePath, BackupPath, true);
+                try
+                {
+                    File.Replace(TempPath, SavePath, null);
+                }
+                catch (PlatformNotSupportedException)
+                {
+                    File.Copy(TempPath, SavePath, true);
+                    File.Delete(TempPath);
+                }
+                catch (IOException)
+                {
+                    File.Copy(TempPath, SavePath, true);
+                    File.Delete(TempPath);
+                }
+            }
+            else
+            {
+                File.Move(TempPath, SavePath);
+            }
         }
         catch (Exception e)
         {
             Debug.LogWarning($"Sauvegarde du temps impossible : {e.Message}");
+            try { if (File.Exists(TempPath)) File.Delete(TempPath); } catch { }
         }
     }
 
     private void LoadTime()
     {
+        double loadedSeconds;
+        if (TryReadTimeFile(SavePath, out loadedSeconds))
+        {
+            savedSeconds = loadedSeconds;
+            return;
+        }
+
+        if (File.Exists(BackupPath) && TryReadTimeFile(BackupPath, out loadedSeconds))
+        {
+            savedSeconds = loadedSeconds;
+            try { File.Copy(BackupPath, SavePath, true); }
+            catch (Exception e) { Debug.LogWarning($"Récupération du temps de jeu incomplète : {e.Message}"); }
+            return;
+        }
+
+        savedSeconds = 0d;
+    }
+
+    private bool TryReadTimeFile(string path, out double seconds)
+    {
+        seconds = 0d;
+        if (!File.Exists(path))
+            return false;
+
         try
         {
-            if (!File.Exists(SavePath))
-            {
-                savedSeconds = 0d;
-                return;
-            }
+            PlayTimeData data = JsonUtility.FromJson<PlayTimeData>(File.ReadAllText(path));
+            if (data == null || double.IsNaN(data.totalSeconds) || double.IsInfinity(data.totalSeconds))
+                return false;
 
-            var data = JsonUtility.FromJson<PlayTimeData>(
-                File.ReadAllText(SavePath)
-            );
-
-            savedSeconds = data != null
-                ? Math.Max(0d, data.totalSeconds)
-                : 0d;
+            seconds = Math.Max(0d, data.totalSeconds);
+            return true;
         }
         catch (Exception e)
         {
-            savedSeconds = 0d;
-            Debug.LogWarning($"Chargement du temps impossible : {e.Message}");
+            Debug.LogWarning($"Chargement du temps impossible ({Path.GetFileName(path)}) : {e.Message}");
+            return false;
         }
-    }
-
-    private void OnApplicationPause(bool paused)
-    {
-        if (paused)
-            SaveTime();
     }
 
     private void OnApplicationQuit()
@@ -160,6 +242,7 @@ public class PlayTimeManager : MonoBehaviour
 
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SaveTime();
+        isTiming = false;
         Instance = null;
     }
 }

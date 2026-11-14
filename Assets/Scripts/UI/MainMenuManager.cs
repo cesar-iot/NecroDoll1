@@ -95,9 +95,9 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
-        // CreateNewGame replaces the whole snapshot instead of capturing stale scene state.
-        SaveManager.Instance.DeleteSave();
-        SaveManager.Instance.CreateNewGame();
+        // CreateNewGame removes the old primary, backup and retry checkpoint as one reset.
+        if (!SaveManager.Instance.TryCreateNewGame())
+            return;
         GameOverManager.ClearForNewGame();
         PauseManager.ResetPauseStateForNewGame();
 
