@@ -4,7 +4,7 @@ using System;
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
     public int version = CurrentVersion;
 
     public bool hasDollPosition;
@@ -86,6 +86,8 @@ public class SaveData
 
     public bool hasWorldTime;
     public float worldTimeOfDay = 0.35f;
+    public bool hasWorldDayCount;
+    public int worldDayCount = 1;
     public bool hasDanger;
     public float danger;
 

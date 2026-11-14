@@ -169,6 +169,8 @@ public sealed class UIThemeRuntime : MonoBehaviour
         string objectName = text.gameObject.name.ToLowerInvariant();
         if (objectName.Contains("item icon") || objectName == "icon") return;
 
+        if (objectName.Contains("world clock phase")) return;
+
         Color color = TextPrimary;
         if (objectName.Contains("gameover"))
             color = AccentRose;

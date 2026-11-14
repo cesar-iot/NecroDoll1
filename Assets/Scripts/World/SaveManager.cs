@@ -554,11 +554,18 @@ public class SaveManager : MonoBehaviour
                 }
             }
         }
+        if (data.version < 12)
+        {
+            data.hasWorldDayCount = false;
+            data.worldDayCount = 1;
+        }
+
         data.version = SaveData.CurrentVersion;
     }
 
     private void NormalizeSave(SaveData data)
     {
+        if (data.hasWorldDayCount) data.worldDayCount = Mathf.Max(1, data.worldDayCount);
         data.playerLevel = Mathf.Max(1, data.playerLevel);
         data.playerExperience = Mathf.Max(0f, data.playerExperience);
         data.playerRequiredXP = Mathf.Max(1f, data.playerRequiredXP);

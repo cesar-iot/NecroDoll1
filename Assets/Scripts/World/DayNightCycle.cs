@@ -19,6 +19,9 @@ public class DayNightCycle : MonoBehaviour
     [SerializeField, Min(0.1f)] private float nighttimeEnemyCooldownMultiplier = 1.3f;
 
     private float timeOfDay;
+    private int currentDay = 1;
+
+    public int CurrentDay => currentDay;
 
     private void Start()
     {
@@ -26,6 +29,7 @@ public class DayNightCycle : MonoBehaviour
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave && SaveManager.Instance.CurrentSave != null)
             LoadFromSave(SaveManager.Instance.CurrentSave);
         UpdateSun();
+        WorldClockHUD.Attach(this);
     }
 
     private void Update()
@@ -34,7 +38,7 @@ public class DayNightCycle : MonoBehaviour
         bool wasNight = IsNight();
         timeOfDay = Mathf.Repeat(timeOfDay + Time.deltaTime / Mathf.Max(30f, dayLength), 1f);
         UpdateSun();
-        if (wasNight && IsDay()) DayStarted?.Invoke();
+        if (wasNight && IsDay()) BeginNewDay();
     }
 
     private void UpdateSun()
@@ -49,7 +53,9 @@ public class DayNightCycle : MonoBehaviour
 
     public void LoadFromSave(SaveData data)
     {
-        if (data != null && data.hasWorldTime) timeOfDay = Mathf.Repeat(data.worldTimeOfDay, 1f);
+        if (data == null) return;
+        if (data.hasWorldTime) timeOfDay = Mathf.Repeat(data.worldTimeOfDay, 1f);
+        currentDay = data.hasWorldDayCount ? Mathf.Max(1, data.worldDayCount) : 1;
     }
 
     public void WriteToSave(SaveData data)
@@ -57,6 +63,8 @@ public class DayNightCycle : MonoBehaviour
         if (data == null) return;
         data.hasWorldTime = true;
         data.worldTimeOfDay = Mathf.Repeat(timeOfDay, 1f);
+        data.hasWorldDayCount = true;
+        data.worldDayCount = Mathf.Max(1, currentDay);
     }
 
     /// <summary>Skips the remaining night and places the world at early daylight.</summary>
@@ -66,9 +74,17 @@ public class DayNightCycle : MonoBehaviour
         // 0.26 is just inside the day interval (0.25–0.75), near its start.
         timeOfDay = 0.26f;
         UpdateSun();
-        if (wasNight) DayStarted?.Invoke();
+        if (wasNight) BeginNewDay();
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
             SaveManager.Instance.SaveGame();
+    }
+
+    private void BeginNewDay()
+    {
+        if (currentDay < int.MaxValue) currentDay = Mathf.Max(1, currentDay + 1);
+        DayStarted?.Invoke();
+        if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
+            SaveManager.Instance.RequestSave();
     }
 
     public float GetTimeOfDay() => timeOfDay;
