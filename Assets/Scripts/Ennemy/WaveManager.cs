@@ -25,7 +25,7 @@ public class WaveManager : MonoBehaviour
 
     [Header("TIMING")]
     [SerializeField, Min(0f)] private float firstWaveDelay = 3f;
-    [SerializeField, Min(0f)] private float timeBetweenWaves = 24f;
+    [SerializeField, Min(0f)] private float timeBetweenWaves = 150f;
     [SerializeField, Min(0.01f)] private float spawnInterval = 1.5f;
     [SerializeField, Min(0.1f)] private float daytimeSpawnMultiplier = 0.75f;
     [SerializeField, Min(0.1f)] private float nighttimeSpawnMultiplier = 1.5f;
@@ -41,6 +41,8 @@ public class WaveManager : MonoBehaviour
     [Tooltip("Adds this many to the engagement group requirement for each subsequent wave.")]
     [SerializeField, Min(0)] private int additionalGroupSizePerWave = 1;
     [SerializeField, Min(2)] private int maximumGroupSizeToEngage = 12;
+    [Tooltip("Temps maximal pendant lequel les ennemis attendent leur groupe au point de spawn.")]
+    [SerializeField, Min(0f)] private float maximumGroupStagingTime = 6f;
     [Tooltip("Radius around the Core (or Doll if the Core is unavailable) used to compare local attackers against defenders.")]
     [SerializeField, Min(1f)] private float retreatPerimeterRadius = 22f;
     [SerializeField, Min(0.1f)] private float retreatEvaluationInterval = 0.75f;
@@ -54,6 +56,7 @@ public class WaveManager : MonoBehaviour
     private float nextWaveTimer;
     private float spawnTimer;
     private float retreatEvaluationTimer;
+    private float groupStagingDeadline;
     private int spawnedEnemiesThisWave;
     private readonly List<int> spawnQueue = new List<int>();
     private readonly List<EnemyHealth> restoredEnemies = new List<EnemyHealth>();
@@ -127,6 +130,8 @@ public class WaveManager : MonoBehaviour
         }
 
         spawnedEnemiesThisWave = CountLivingEnemies();
+        if (waveInProgress)
+            groupStagingDeadline = Time.time + Mathf.Max(0f, maximumGroupStagingTime);
         initialized = true;
         // Save only after all saveable managers have had time to restore their own entities.
         yield return new WaitForSecondsRealtime(0.8f);
@@ -367,6 +372,7 @@ public class WaveManager : MonoBehaviour
         }
         BuildSpawnQueue(count);
         waveInProgress = true;
+        groupStagingDeadline = Time.time + Mathf.Max(0f, maximumGroupStagingTime);
         spawnTimer = 0.1f;
         Debug.Log("Vague " + currentWave + " : " + count + " ennemis (mêlée, distance et soigneur).", this);
         SaveProgress();
@@ -443,7 +449,8 @@ public class WaveManager : MonoBehaviour
 
     public bool ShouldEnemyWaitForGroup(int enemyWaveNumber)
     {
-        if (!waveInProgress || enemyWaveNumber <= 0 || enemyWaveNumber != currentWave || spawnQueue.Count == 0)
+        if (!waveInProgress || enemyWaveNumber <= 0 || enemyWaveNumber != currentWave ||
+            spawnQueue.Count == 0 || Time.time >= groupStagingDeadline)
             return false;
 
         int requiredGroupSize = Mathf.Min(
@@ -590,6 +597,7 @@ public class WaveManager : MonoBehaviour
         if (!waveInProgress) return;
         waveInProgress = false;
         spawnQueue.Clear();
+        groupStagingDeadline = 0f;
         DayNightCycle cycle = FindAnyObjectByType<DayNightCycle>();
         nextWaveTimer = timeBetweenWaves * (cycle != null && cycle.IsNight() ? 1.5f : 0.85f);
         Debug.Log("Vague " + currentWave + " terminée. Prochaine vague dans " + Mathf.CeilToInt(nextWaveTimer) + " s.", this);

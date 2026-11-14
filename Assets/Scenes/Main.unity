@@ -1858,7 +1858,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
@@ -1869,7 +1869,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 593548025}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -6243,7 +6243,7 @@ MonoBehaviour:
   startingEnemies: 6
   additionalEnemiesPerWave: 2
   firstWaveDelay: 2
-  timeBetweenWaves: 24
+  timeBetweenWaves: 150
   spawnInterval: 1.5
   daytimeSpawnMultiplier: 0.75
   nighttimeSpawnMultiplier: 1.5
@@ -6253,6 +6253,7 @@ MonoBehaviour:
   baseGroupSizeToEngage: 3
   additionalGroupSizePerWave: 1
   maximumGroupSizeToEngage: 12
+  maximumGroupStagingTime: 6
   retreatPerimeterRadius: 22
   retreatEvaluationInterval: 0.75
 --- !u!1001 &2050918478
