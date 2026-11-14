@@ -129,3 +129,18 @@ Le JSON référence les assets par leur ID : il ne contient pas les meshes, pref
 - Les cibles peau et iris sont résolues automatiquement au démarrage : `Doll` / matériau 0 pour `skin`, `Doll.001` / matériau 2 pour `eyes`, propriété `_BaseColor`. La résolution exige un seul `SkinnedMeshRenderer` portant exactement le nom attendu et vérifie l'index matériau ainsi que la propriété shader ; les anomalies sont signalées dans la Console. Les références de sous-objets ne sont pas sérialisées dans la scène.
 - Le rig facial `DEF_*` doit être réalisé et pondéré dans Blender.
 - Le ZIP source ne contient pas `ProjectSettings` ni `Packages/manifest.json`. La compilation Unity/URP et les tests Play Mode finaux doivent donc être vérifiés dans le projet Unity d'origine. Les scripts, la scène et les shaders ont fait l'objet de contrôles statiques, mais pas d'une compilation par Unity dans cet environnement.
+
+
+## Générateur de Dolls ragdoll dans le Creator
+
+Pour créer des Dolls physiques dispersées au pied des murs :
+
+1. Dans la hiérarchie, choisir **GameObject > Doll Creator > Create Ragdoll Generator Empty**.
+2. Placer l'Empty au centre de la zone à scanner. Le cercle rouge visible en Scene View représente son rayon de détection.
+3. Le composant utilise automatiquement le Doll courant du `DollCreatorManager` (apparence, morphologie et équipements visibles au moment du lancement). Tu peux remplacer cette source dans `Doll Source`, ou renseigner un prefab dans `Doll Prefab`.
+4. Vérifier que le sol et les murs possèdent des **Colliders** actifs. Les objets de décor ne sont ni déplacés ni modifiés par le générateur.
+5. Lancer la scène : le générateur échantillonne le disque autour de l'Empty, repère les surfaces de sol et les surfaces murales, estime la longueur totale des jonctions et calcule le nombre de Dolls avec `Dolls Per Meter`.
+
+Chaque lancement utilise une seed aléatoire (visible dans `Last Used Seed`). Les clones reçoivent des Rigidbody, des Capsule/Sphere Colliders et des Configurable Joints sur les bones du rig Doll ; les scripts d'animation/contrôle des copies sont désactivés. Les corps restent des objets physiques dynamiques. Le conteneur `Generated Doll Ragdolls (Runtime)` ne contient que les clones créés par ce générateur : `Clear Generated Dolls` et une nouvelle génération n'affectent pas le sol, les murs ni les autres objets de la scène.
+
+Réglages principaux : `Scan Radius`, `Sample Spacing`, `Wall Probe Distance`, `Dolls Per Meter`, `Maximum Dolls`, `Wall Gap`, `Drop Height` et `Random Yaw Degrees`. Si aucune jonction n'est détectée, vérifier les Colliders et les Layer Masks. La position finale assise/affaissée dépend de la simulation physique et des collisions de la scène ; les paramètres de chute et les limites de joints pourront être affinés après le premier test Play Mode.
