@@ -1,66 +1,103 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Simple top-down minimap overlay. All visual elements come from UI prefabs authored by the user:
-/// mapPanel, mapArea and three Image marker prefabs. No Canvas or graphic is generated at runtime.
+/// Keeps the authored map visible as a compact top-right minimap and expands it into the
+/// existing full-screen layout when the player opens the map. Markers keep using the authored
+/// Image prefabs; the small expanded-map legend is built from those same icons.
 /// </summary>
 [DefaultExecutionOrder(-9000)]
 public class WorldMapOverlay : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
-    [Header("UI QUE TU AS CRÉÉE")]
+
+    [Header("UI de la carte")]
     [SerializeField] private GameObject mapPanel;
     [SerializeField] private RectTransform mapArea;
     [FormerlySerializedAs("princessMarkerPrefab")]
     [SerializeField] private Image dollMarkerPrefab;
     [SerializeField] private Image enemyMarkerPrefab;
     [SerializeField] private Image servantMarkerPrefab;
-    [Tooltip("Facultatif. Si vide, le marqueur du serviteur est réutilisé avec une teinte orange pour représenter le Core.")]
+    [Tooltip("Facultatif. Si vide, l'icône de serviteur teintée en orange représente le Core.")]
     [SerializeField] private Image coreMarkerPrefab;
 
-    [Header("REPÈRE DU MONDE")]
+    [Header("Repère du monde")]
     [SerializeField] private Transform worldCenterTransform;
     [SerializeField] private Vector3 worldCenter = Vector3.zero;
     [SerializeField, Min(1f)] private float worldWidth = 100f;
     [SerializeField, Min(1f)] private float worldDepth = 100f;
     [SerializeField] private Vector2 markerSize = new Vector2(18f, 18f);
 
-    [Header("TOUCHE")]
+    [Header("Minimap")]
+    [SerializeField] private Vector2 minimapSize = new Vector2(220f, 140f);
+    [SerializeField] private Vector2 minimapPadding = new Vector2(24f, 24f);
+    [SerializeField] private Vector2 minimapMarkerSize = new Vector2(10f, 10f);
+    [SerializeField, Min(0.05f)] private float layoutTransitionDuration = 0.18f;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.2f;
+
+    [SerializeField] private CanvasGroup mapPanelCanvasGroup;
 
     private Image dollMarker;
     private Image coreMarker;
+    private Image fullMapBackdrop;
+    private Color fullMapBackdropColor;
+    private CanvasGroup legendCanvasGroup;
+    private GameObject legendRoot;
     private bool usingFallbackCoreMarker;
+    private bool hasLoggedSetupError;
+    private float refreshTimer;
+    private float layoutProgress;
+    private float layoutBlend;
+
+    private Vector2 fullMapAnchorMin;
+    private Vector2 fullMapAnchorMax;
+    private Vector2 fullMapPivot;
+    private Vector2 fullMapPosition;
+    private Vector2 fullMapSize;
     private readonly Dictionary<EntityId, Image> enemyMarkers = new Dictionary<EntityId, Image>();
     private readonly Dictionary<EntityId, Image> servantMarkers = new Dictionary<EntityId, Image>();
-    private float refreshTimer;
-    private bool hasLoggedSetupError;
-    [SerializeField] private CanvasGroup mapPanelCanvasGroup;
+
+    private static readonly Vector2 MinimapAnchor = Vector2.one;
+    private static readonly Vector2 MinimapPivot = Vector2.one;
 
     private void Start()
     {
-        if (mapPanel != null) UIPanelVisibility.Prepare(mapPanel, ref mapPanelCanvasGroup, false);
         IsOpen = false;
         MenuInputController.EnsureExistsForMenus();
+
+        if (mapPanel != null)
+        {
+            UIPanelVisibility.Prepare(mapPanel, ref mapPanelCanvasGroup, true);
+            mapPanelCanvasGroup.alpha = 1f;
+            mapPanelCanvasGroup.interactable = false;
+            mapPanelCanvasGroup.blocksRaycasts = false;
+        }
+
         if (mapArea == null || mapPanel == null)
-            LogSetupError("MapPanel ou MapArea n'est pas assigné. Crée-les dans ton Canvas et relie-les dans l'Inspector.");
-        else if (dollMarkerPrefab == null || enemyMarkerPrefab == null || servantMarkerPrefab == null)
-            LogSetupError("Assigne les 3 prefabs Image (dolle, ennemi, servant) pour afficher les marqueurs sur la carte.");
+            LogSetupError("MapPanel ou MapArea n'est pas assigné. La minimap ne peut pas s'afficher.");
+        else
+        {
+            CacheFullMapLayout();
+            FindFullMapBackdrop();
+            CreateLegend();
+            ApplyMapLayout(0f);
+        }
+
+        if (dollMarkerPrefab == null || enemyMarkerPrefab == null || servantMarkerPrefab == null)
+            LogSetupError("Assigne les prefabs Image de la princesse, des ennemis et des serviteurs.");
     }
 
     private void Update()
     {
-        // Escape closes the topmost map overlay first and is consumed before PauseManager.Update.
+        // Escape ferme d'abord la carte avant que le gestionnaire de pause ne traite la touche.
         if (IsOpen && GameInputBindings.WasPausePressedThisFrame() && !MenuInputController.WasEscapeConsumedThisFrame)
         {
-            IsOpen = false;
-            if (mapPanel != null) UIPanelVisibility.SetVisible(mapPanel, ref mapPanelCanvasGroup, false);
+            SetMapOpen(false);
             MenuInputController.MarkEscapeConsumedThisFrame();
-            MenuInputController.RefreshCursorPolicy();
             return;
         }
 
@@ -72,15 +109,12 @@ public class WorldMapOverlay : MonoBehaviour
             if (mapPanel == null)
                 LogSetupError("Impossible d'ouvrir la carte : MapPanel n'est pas assigné.");
             else
-            {
-                bool open = !IsOpen;
-                IsOpen = open;
-                UIPanelVisibility.SetVisible(mapPanel, ref mapPanelCanvasGroup, open);
-                MenuInputController.RefreshCursorPolicy();
-            }
+                SetMapOpen(!IsOpen);
         }
 
-        if (mapPanel == null || !IsOpen || mapArea == null) return;
+        if (mapPanel == null || mapArea == null) return;
+
+        ApplyMapLayout(Time.unscaledDeltaTime);
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer <= 0f)
         {
@@ -101,6 +135,188 @@ public class WorldMapOverlay : MonoBehaviour
         if (Application.isPlaying) MenuInputController.RefreshCursorPolicy();
     }
 
+    private void SetMapOpen(bool open)
+    {
+        IsOpen = open;
+        if (mapPanelCanvasGroup != null)
+        {
+            mapPanelCanvasGroup.alpha = 1f;
+            mapPanelCanvasGroup.interactable = open;
+            mapPanelCanvasGroup.blocksRaycasts = open;
+        }
+
+        if (open) refreshTimer = 0f;
+        MenuInputController.RefreshCursorPolicy();
+    }
+
+    private void CacheFullMapLayout()
+    {
+        fullMapAnchorMin = mapArea.anchorMin;
+        fullMapAnchorMax = mapArea.anchorMax;
+        fullMapPivot = mapArea.pivot;
+        fullMapPosition = mapArea.anchoredPosition;
+        fullMapSize = mapArea.sizeDelta;
+    }
+
+    private void FindFullMapBackdrop()
+    {
+        Transform backdropTransform = mapPanel.transform.Find("BackGroundMap (1)");
+        if (backdropTransform == null) return;
+
+        fullMapBackdrop = backdropTransform.GetComponent<Image>();
+        if (fullMapBackdrop != null)
+        {
+            fullMapBackdropColor = fullMapBackdrop.color;
+            fullMapBackdrop.raycastTarget = false;
+            fullMapBackdrop.gameObject.SetActive(false);
+        }
+    }
+
+    private void ApplyMapLayout(float deltaTime)
+    {
+        float duration = Mathf.Max(0.05f, layoutTransitionDuration);
+        float target = IsOpen ? 1f : 0f;
+        layoutProgress = Mathf.MoveTowards(layoutProgress, target, deltaTime / duration);
+        layoutBlend = Mathf.SmoothStep(0f, 1f, layoutProgress);
+
+        mapArea.anchorMin = Vector2.Lerp(MinimapAnchor, fullMapAnchorMin, layoutBlend);
+        mapArea.anchorMax = Vector2.Lerp(MinimapAnchor, fullMapAnchorMax, layoutBlend);
+        mapArea.pivot = Vector2.Lerp(MinimapPivot, fullMapPivot, layoutBlend);
+        mapArea.anchoredPosition = Vector2.Lerp(
+            new Vector2(-minimapPadding.x, -minimapPadding.y),
+            fullMapPosition,
+            layoutBlend);
+        mapArea.sizeDelta = Vector2.Lerp(minimapSize, fullMapSize, layoutBlend);
+
+        bool expanded = IsOpen || layoutProgress > 0.001f;
+        if (fullMapBackdrop != null)
+        {
+            if (fullMapBackdrop.gameObject.activeSelf != expanded)
+                fullMapBackdrop.gameObject.SetActive(expanded);
+            Color color = fullMapBackdropColor;
+            color.a *= layoutBlend;
+            fullMapBackdrop.color = color;
+        }
+
+        if (legendRoot != null && legendCanvasGroup != null)
+        {
+            if (legendRoot.activeSelf != expanded)
+                legendRoot.SetActive(expanded);
+            legendCanvasGroup.alpha = layoutBlend;
+            legendCanvasGroup.interactable = IsOpen;
+            legendCanvasGroup.blocksRaycasts = IsOpen;
+        }
+    }
+
+    private void CreateLegend()
+    {
+        if (mapPanel == null || legendRoot != null) return;
+
+        legendRoot = new GameObject("Expanded Map Legend", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+        RectTransform panel = legendRoot.GetComponent<RectTransform>();
+        panel.SetParent(mapPanel.transform, false);
+        panel.anchorMin = Vector2.zero;
+        panel.anchorMax = Vector2.zero;
+        panel.pivot = Vector2.zero;
+        panel.anchoredPosition = new Vector2(24f, 24f);
+        panel.sizeDelta = new Vector2(248f, 178f);
+
+        Image background = legendRoot.GetComponent<Image>();
+        background.color = new Color(0.035f, 0.04f, 0.055f, 0.93f);
+        background.raycastTarget = false;
+
+        legendCanvasGroup = legendRoot.GetComponent<CanvasGroup>();
+        legendCanvasGroup.alpha = 0f;
+        legendCanvasGroup.interactable = false;
+        legendCanvasGroup.blocksRaycasts = false;
+
+        TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        CreateLegendText(panel, "Legend Title", "LÉGENDE", font, 18f, FontStyles.Bold,
+            new Vector2(14f, -12f), new Vector2(220f, 28f));
+
+        Image divider = CreateLegendImage(panel, "Legend Divider");
+        RectTransform dividerRect = divider.rectTransform;
+        SetTopLeftRect(dividerRect, new Vector2(14f, -40f), new Vector2(220f, 1f));
+        divider.color = new Color(1f, 1f, 1f, 0.2f);
+
+        CreateLegendEntry(panel, "Princesse", dollMarkerPrefab, Color.white, font, 0);
+        CreateLegendEntry(panel, "Ennemis", enemyMarkerPrefab, Color.white, font, 1);
+        CreateLegendEntry(panel, "Serviteurs", servantMarkerPrefab, Color.white, font, 2);
+        Image coreIcon = coreMarkerPrefab != null ? coreMarkerPrefab : servantMarkerPrefab;
+        Color coreTint = coreMarkerPrefab != null ? Color.white : new Color(1f, 0.55f, 0.12f, 1f);
+        CreateLegendEntry(panel, "Cœur", coreIcon, coreTint, font, 3);
+
+        legendRoot.SetActive(false);
+    }
+
+    private void CreateLegendEntry(
+        RectTransform parent,
+        string label,
+        Image iconPrefab,
+        Color iconTint,
+        TMP_FontAsset font,
+        int row)
+    {
+        float y = -53f - row * 28f;
+        if (iconPrefab != null)
+        {
+            Image icon = Instantiate(iconPrefab, parent, false);
+            icon.gameObject.name = "Legend Icon - " + label;
+            RectTransform iconRect = icon.rectTransform;
+            SetTopLeftRect(iconRect, new Vector2(27f, y), new Vector2(20f, 20f));
+            icon.color = iconTint == Color.white ? icon.color : iconTint;
+            icon.raycastTarget = false;
+        }
+
+        TextMeshProUGUI text = CreateLegendText(parent, "Legend Label - " + label, label, font,
+            15f, FontStyles.Normal, new Vector2(48f, y - 1f), new Vector2(180f, 22f));
+        text.alignment = TextAlignmentOptions.MidlineLeft;
+    }
+
+    private static TextMeshProUGUI CreateLegendText(
+        RectTransform parent,
+        string objectName,
+        string value,
+        TMP_FontAsset font,
+        float fontSize,
+        FontStyles style,
+        Vector2 topLeftPosition,
+        Vector2 size)
+    {
+        GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(TextMeshProUGUI));
+        RectTransform rect = textObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        SetTopLeftRect(rect, topLeftPosition, size);
+
+        TextMeshProUGUI text = textObject.GetComponent<TextMeshProUGUI>();
+        if (font != null) text.font = font;
+        text.text = value;
+        text.fontSize = fontSize;
+        text.fontStyle = style;
+        text.color = new Color(0.94f, 0.93f, 0.9f, 1f);
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static Image CreateLegendImage(RectTransform parent, string objectName)
+    {
+        GameObject imageObject = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+        RectTransform rect = imageObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        Image image = imageObject.GetComponent<Image>();
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static void SetTopLeftRect(RectTransform rect, Vector2 position, Vector2 size)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+    }
+
     private void RefreshMarkers()
     {
         CathedralCore core = FindAnyObjectByType<CathedralCore>();
@@ -117,7 +333,7 @@ public class WorldMapOverlay : MonoBehaviour
             coreMarker.gameObject.SetActive(true);
             RectTransform coreRect = coreMarker.rectTransform;
             PlaceMarker(coreMarker, core.transform.position);
-            coreRect.sizeDelta = markerSize * 1.25f;
+            coreRect.sizeDelta = Vector2.Lerp(minimapMarkerSize, markerSize, layoutBlend) * 1.25f;
         }
         else if (coreMarker != null)
             coreMarker.gameObject.SetActive(false);
@@ -170,6 +386,7 @@ public class WorldMapOverlay : MonoBehaviour
     private void PlaceMarker(Image marker, Vector3 worldPosition)
     {
         if (marker == null || mapArea == null) return;
+
         Vector3 center = worldCenterTransform != null ? worldCenterTransform.position : worldCenter;
         float nx = Mathf.Clamp01((worldPosition.x - (center.x - worldWidth * 0.5f)) / worldWidth);
         float ny = Mathf.Clamp01((worldPosition.z - (center.z - worldDepth * 0.5f)) / worldDepth);
@@ -178,7 +395,8 @@ public class WorldMapOverlay : MonoBehaviour
         rect.anchorMin = new Vector2(nx, ny);
         rect.anchorMax = new Vector2(nx, ny);
         rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = markerSize;
+        rect.sizeDelta = Vector2.Lerp(minimapMarkerSize, markerSize, layoutBlend);
+        marker.raycastTarget = false;
         marker.gameObject.SetActive(true);
     }
 
