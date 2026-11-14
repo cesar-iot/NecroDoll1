@@ -111,6 +111,11 @@ public class MenuInputController : MonoBehaviour
                 inputModule.enabled = true;
             }
 
+            // A scene can contain a serialized module whose action asset was deleted or renamed.
+            // Restore Unity's standard pointer, click, submit and cancel actions in that case.
+            if (inputModule.actionsAsset == null)
+                inputModule.AssignDefaultActions();
+
             // Use one input module only. Other modules remain attached but disabled.
             foreach (BaseInputModule module in eventSystem.GetComponents<BaseInputModule>())
                 if (module != null && module != inputModule) module.enabled = false;
@@ -200,7 +205,11 @@ public class MenuInputController : MonoBehaviour
     private void Update()
     {
         if (cachedDoll == null || !cachedDoll.isActiveAndEnabled) RefreshPlayerCache();
-        if (EventSystem.current == null || EventSystem.current.GetComponent<InputSystemUIInputModule>() == null)
+        EventSystem currentEventSystem = EventSystem.current;
+        InputSystemUIInputModule currentInputModule = currentEventSystem != null
+            ? currentEventSystem.GetComponent<InputSystemUIInputModule>() : null;
+        if (currentEventSystem == null || currentInputModule == null ||
+            !currentInputModule.enabled || currentInputModule.actionsAsset == null)
             EnsureEventSystem();
         RefreshTimeScalePolicy();
         ApplyCursorPolicy(false);

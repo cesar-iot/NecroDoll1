@@ -409,13 +409,27 @@ public class InventoryUI : MonoBehaviour
             }
         }
 
-        Keyboard keyboard=Keyboard.current;
-        bool close=GameInputBindings.WasPausePressedThisFrame()||(keyboard!=null&&keyboard.iKey.wasPressedThisFrame);
-        if(IsOpen&&close){CloseInventory();if(keyboard!=null&&keyboard.escapeKey.wasPressedThisFrame)MenuInputController.MarkEscapeConsumedThisFrame();return;}
-        bool pressed=GameInputBindings.WasPressedThisFrame(GameplayAction.Inventory)||(keyboard!=null&&keyboard.bKey.wasPressedThisFrame);
-        if(!pressed)return;
-        if(PauseManager.IsPaused||CathedralMenuUI.IsOpen||BedSleepInteraction.IsMenuOpen||CoffinResourceInvestment.IsMenuOpen||ServantSystem.IsCommandMode||WorldMapOverlay.IsOpen||GameOverManager.IsGameOver)return;
-        SetInventoryVisible(!IsOpen);
+        Keyboard keyboard = Keyboard.current;
+        bool togglePressed = GameInputBindings.WasPressedThisFrame(GameplayAction.Inventory) ||
+            (keyboard != null && (keyboard.bKey.wasPressedThisFrame || keyboard.iKey.wasPressedThisFrame));
+        bool backPressed = GameInputBindings.WasPausePressedThisFrame();
+
+        if (IsOpen && (togglePressed || backPressed))
+        {
+            CloseInventory();
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                MenuInputController.MarkEscapeConsumedThisFrame();
+            return;
+        }
+
+        if (!togglePressed || backPressed)
+            return;
+        if (PauseManager.IsPaused || CathedralMenuUI.IsOpen || BedSleepInteraction.IsMenuOpen ||
+            CoffinResourceInvestment.IsMenuOpen || ServantSystem.IsCommandMode ||
+            WorldMapOverlay.IsOpen || GameOverManager.IsGameOver)
+            return;
+
+        SetInventoryVisible(true);
     }
 
     private void RefreshInventory()
