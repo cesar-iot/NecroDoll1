@@ -4,6 +4,9 @@ using UnityEngine;
 /// <summary>Day lasts in the middle half of the cycle; night is deliberately quieter.</summary>
 public class DayNightCycle : MonoBehaviour
 {
+    private const float SunriseTimeOfDay = 0.25f;
+    private const float SunsetTimeOfDay = 0.75f;
+
     /// <summary>Raised once whenever night ends, including a bed-driven skip to daytime.</summary>
     public static event Action DayStarted;
 
@@ -47,7 +50,7 @@ public class DayNightCycle : MonoBehaviour
         float angle = timeOfDay * 360f - 90f;
         sun.transform.rotation = Quaternion.Euler(angle, 170f, 0f);
         // Peaks at noon (0.5), reaches 0 at sunrise (0.25) and sunset (0.75), matching the sun angle.
-        float daylight = Mathf.Clamp01(Mathf.Sin((timeOfDay - 0.25f) * Mathf.PI * 2f));
+        float daylight = Mathf.Clamp01(Mathf.Sin((timeOfDay - SunriseTimeOfDay) * Mathf.PI * 2f));
         sun.intensity = Mathf.Lerp(0.08f, 1f, daylight);
     }
 
@@ -71,8 +74,8 @@ public class DayNightCycle : MonoBehaviour
     public void SkipNightAndStartDay()
     {
         bool wasNight = IsNight();
-        // 0.26 is just inside the day interval (0.25–0.75), near its start.
-        timeOfDay = 0.26f;
+        // Start just inside daytime, immediately after sunrise.
+        timeOfDay = SunriseTimeOfDay + 0.01f;
         UpdateSun();
         if (wasNight) BeginNewDay();
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
@@ -88,7 +91,8 @@ public class DayNightCycle : MonoBehaviour
     }
 
     public float GetTimeOfDay() => timeOfDay;
-    public bool IsNight() => timeOfDay >= 0.75f || timeOfDay < 0.25f;
+    public float GetNightDurationFraction() => Mathf.Repeat(SunriseTimeOfDay - SunsetTimeOfDay, 1f);
+    public bool IsNight() => timeOfDay >= SunsetTimeOfDay || timeOfDay < SunriseTimeOfDay;
     public bool IsDay() => !IsNight();
     public float GetEnemyDamageMultiplier() => IsNight() ? nighttimeEnemyDamageMultiplier : daytimeEnemyDamageMultiplier;
     public float GetEnemyCooldownMultiplier() => IsNight() ? nighttimeEnemyCooldownMultiplier : daytimeEnemyCooldownMultiplier;

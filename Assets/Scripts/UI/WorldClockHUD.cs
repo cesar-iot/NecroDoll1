@@ -16,6 +16,8 @@ public sealed class WorldClockHUD : MonoBehaviour
     private TMP_Text timeText;
     private TMP_Text phaseText;
     private Image accentLine;
+    private Image nightSector;
+    private RectTransform currentTimeMarkerRect;
     private int displayedMinute = -1;
     private int displayedDay = -1;
     private bool displayedNight;
@@ -71,18 +73,51 @@ public sealed class WorldClockHUD : MonoBehaviour
             Vector2.zero, UIThemeRuntime.AccentRose).GetComponent<Image>();
         accentLine.raycastTarget = false;
 
+        RectTransform dial = CreateImage("World Clock Dial", panel,
+            new Vector2(68f, 68f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f),
+            new Vector2(44f, -41f), UIThemeRuntime.AccentRose);
+        Image dialImage = dial.GetComponent<Image>();
+        dialImage.sprite = GetClockCircleSprite();
+        dialImage.raycastTarget = false;
+        Outline dialOutline = dial.gameObject.AddComponent<Outline>();
+        dialOutline.effectColor = UIThemeRuntime.Border;
+        dialOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        dialOutline.useGraphicAlpha = true;
+
+        nightSector = CreateImage("World Clock Night Sector", dial,
+            new Vector2(68f, 68f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Color(0.008f, 0.008f, 0.015f, 1f)).GetComponent<Image>();
+        nightSector.sprite = GetClockCircleSprite();
+        nightSector.type = Image.Type.Filled;
+        nightSector.fillMethod = Image.FillMethod.Radial360;
+        nightSector.fillOrigin = (int)Image.Origin360.Left;
+        nightSector.fillClockwise = true;
+        nightSector.fillAmount = cycle.GetNightDurationFraction();
+        nightSector.raycastTarget = false;
+
+        currentTimeMarkerRect = CreateImage("World Clock Current Time", dial,
+            new Vector2(9f, 9f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, UIThemeRuntime.TextPrimary);
+        Image timeMarker = currentTimeMarkerRect.GetComponent<Image>();
+        timeMarker.sprite = GetClockCircleSprite();
+        timeMarker.raycastTarget = false;
+        Outline markerOutline = currentTimeMarkerRect.gameObject.AddComponent<Outline>();
+        markerOutline.effectColor = UIThemeRuntime.InkBackdrop;
+        markerOutline.effectDistance = new Vector2(1f, -1f);
+        markerOutline.useGraphicAlpha = true;
+
         TMP_FontAsset font = TMP_Settings.defaultFontAsset;
         if (font == null) font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
 
         dayText = CreateText("World Clock Title", panel, "JOUR 01", font,
             14f, FontStyles.Bold, TextAlignmentOptions.MidlineLeft,
-            new Vector2(14f, -8f), new Vector2(142f, 22f));
+            new Vector2(88f, -8f), new Vector2(76f, 22f));
         timeText = CreateText("World Clock Time", panel, "08:24", font,
             30f, FontStyles.Bold, TextAlignmentOptions.MidlineLeft,
-            new Vector2(14f, -31f), new Vector2(150f, 42f));
+            new Vector2(88f, -31f), new Vector2(145f, 42f));
         phaseText = CreateText("World Clock Phase", panel, "JOUR", font,
             13f, FontStyles.Bold, TextAlignmentOptions.MidlineRight,
-            new Vector2(-14f, -10f), new Vector2(82f, 22f),
+            new Vector2(-12f, -9f), new Vector2(82f, 22f),
             new Vector2(1f, 1f), new Vector2(1f, 1f));
 
         RefreshReadout();
@@ -124,6 +159,11 @@ public sealed class WorldClockHUD : MonoBehaviour
             dayText.text = $"JOUR {day:00}";
         }
 
+        nightSector.fillAmount = cycle.GetNightDurationFraction();
+        float angle = Mathf.PI * 0.5f - cycle.GetTimeOfDay() * Mathf.PI * 2f;
+        currentTimeMarkerRect.anchoredPosition =
+            new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 26f;
+
         if (!hasDisplayedPhase || displayedNight != night)
         {
             phaseText.text = night ? "NUIT" : "JOUR";
@@ -133,6 +173,45 @@ public sealed class WorldClockHUD : MonoBehaviour
             displayedNight = night;
             hasDisplayedPhase = true;
         }
+    }
+
+    private static Sprite clockCircleSprite;
+
+    private static Sprite GetClockCircleSprite()
+    {
+        if (clockCircleSprite != null)
+            return clockCircleSprite;
+
+        const int size = 64;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "World Clock Circle Texture",
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        Color[] pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float nx = ((x + 0.5f) / size) * 2f - 1f;
+                float ny = ((y + 0.5f) / size) * 2f - 1f;
+                float radius = Mathf.Sqrt(nx * nx + ny * ny);
+                float alpha = Mathf.Clamp01((1f - radius) * size * 0.5f + 0.5f);
+                pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+            }
+        }
+
+        texture.SetPixels(pixels);
+        texture.Apply(false, true);
+        clockCircleSprite = Sprite.Create(
+            texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+            100f, 0, SpriteMeshType.FullRect);
+        clockCircleSprite.name = "World Clock Circle Sprite";
+        clockCircleSprite.hideFlags = HideFlags.HideAndDontSave;
+        return clockCircleSprite;
     }
 
     private static RectTransform CreateImage(
