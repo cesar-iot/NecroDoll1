@@ -237,8 +237,8 @@ namespace Project.DollCreatorStandalone
                         int normalZ = Mathf.RoundToInt(normal.z * 4f);
                         int along = Mathf.RoundToInt(Vector3.Dot(wallPointAtFloor, tangent) / sampleSpacing);
                         int across = Mathf.RoundToInt(Vector3.Dot(wallPointAtFloor, normal) / 0.5f);
-                        int colliderId = wallHit.collider != null ? wallHit.collider.GetInstanceID() : 0;
-                        string key = colliderId + ":" + normalX + ":" + normalZ + ":" + across + ":" + along;
+                        EntityId colliderId = wallHit.collider != null ? wallHit.collider.GetEntityId() : EntityId.None;
+                        string key = colliderId.ToString() + ":" + normalX + ":" + normalZ + ":" + across + ":" + along;
 
                         float distance = Vector3.Distance(floorHit.point, wallPointAtFloor);
                         WallSample candidate = new WallSample
