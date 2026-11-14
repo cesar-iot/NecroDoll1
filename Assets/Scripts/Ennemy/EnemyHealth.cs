@@ -13,6 +13,13 @@ public class EnemyHealth : MonoBehaviour
     public enum EnemyType { Melee, Ranged, Healer }
     public enum TargetType { Core, Doll, Servant }
 
+    private const float MovementProgressCheckInterval = 0.5f;
+    private const float MovementStuckTimeout = 1.5f;
+    private const float MinimumMovementProgress = 0.04f;
+    private const float FallbackDetourDuration = 0.75f;
+    private const int NavMeshRecoveryAttemptsBeforeFallback = 2;
+    private static readonly float[] FallbackDetourAngles = { 60f, -60f, 120f, -120f, 180f };
+
     [Header("FLESH CORPSE MATERIAL — SHARED BY ALL ENEMY TYPES")]
     [Tooltip("Assign M_FleshGore_Pickup here. This material is applied to the enemy model when it dies and becomes a flesh pickup corpse.")]
     [InspectorName("Flesh Corpse Material")] public Material fleshCorpseMaterial;
@@ -122,6 +129,14 @@ public class EnemyHealth : MonoBehaviour
     private float healCooldownTimer;
     private float destinationRefreshTimer;
     private Vector3 desiredMoveDirection;
+    private Vector3 movementIntentDirection;
+    private Vector3 movementProgressPosition;
+    private float movementProgressCheckTimer;
+    private float movementStuckTimer;
+    private float fallbackDetourTimer;
+    private float fallbackDetourAngle;
+    private int fallbackDetourIndex;
+    private int navMeshRecoveryAttempts;
     private NavMeshAgent agent;
     private Rigidbody body;
     private LootPickup lootPickup;
@@ -282,14 +297,27 @@ public class EnemyHealth : MonoBehaviour
             }
         }
 
+        movementProgressPosition = transform.position;
+        movementProgressCheckTimer = MovementProgressCheckInterval;
         if (!isDead) ChooseTarget(true);
     }
 
     private void Update()
     {
-        if (isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver ||
-            CombatFeedbackManager.IsActorInHitStop(transform)) return;
-        if (isKnockedUp) return;
+        if (isDead) return;
+        if (Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            CombatFeedbackManager.IsActorInHitStop(transform))
+        {
+            ResetMovementProgressTracking();
+            return;
+        }
+        if (isKnockedUp)
+        {
+            ResetMovementProgressTracking();
+            return;
+        }
+
+        UpdateMovementRecovery();
         UpdateFootstepAudio();
 
         FindTargets();
@@ -601,7 +629,11 @@ public class EnemyHealth : MonoBehaviour
             MoveTowards(currentTarget.position);
             return;
         }
-        if (distance <= attackRange + 0.12f) TryMeleeAttack(attackRange);
+        if (distance <= attackRange + 0.12f)
+        {
+            StopMoving();
+            TryMeleeAttack(attackRange);
+        }
         else MoveTowards(currentTarget.position);
     }
 
@@ -908,10 +940,21 @@ public class EnemyHealth : MonoBehaviour
     private void MoveTowards(Vector3 targetPosition)
     {
         if (isDead || isAttacking) return;
-        desiredMoveDirection = targetPosition - transform.position;
-        desiredMoveDirection.y = 0f;
-        if (desiredMoveDirection.sqrMagnitude < 0.0004f) { StopMoving(); return; }
-        desiredMoveDirection.Normalize();
+        movementIntentDirection = targetPosition - transform.position;
+        movementIntentDirection.y = 0f;
+        if (movementIntentDirection.sqrMagnitude < 0.0004f) { StopMoving(); return; }
+        movementIntentDirection.Normalize();
+        desiredMoveDirection = movementIntentDirection;
+
+        bool canUseNavMesh = agent != null && agent.enabled && agent.isOnNavMesh;
+        if (!canUseNavMesh && fallbackDetourTimer > 0f)
+        {
+            fallbackDetourTimer -= Time.deltaTime;
+            if (fallbackDetourTimer > 0f)
+                desiredMoveDirection = Quaternion.Euler(0f, fallbackDetourAngle, 0f) * movementIntentDirection;
+            else
+                fallbackDetourTimer = 0f;
+        }
 
         if (agent != null && agent.enabled && agent.isOnNavMesh)
         {
@@ -940,9 +983,100 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
+    private void UpdateMovementRecovery()
+    {
+        if (movementIntentDirection.sqrMagnitude < 0.01f || isAttacking || isKnockedUp)
+        {
+            ResetMovementProgressTracking();
+            return;
+        }
+
+        float speedMultiplier = CombatStatusController.GetMovementSpeedMultiplier(transform);
+        if (speedMultiplier <= 0.05f)
+        {
+            ResetMovementProgressTracking();
+            return;
+        }
+
+        movementProgressCheckTimer -= Time.deltaTime;
+        if (movementProgressCheckTimer > 0f)
+            return;
+
+        Vector3 currentPosition = transform.position;
+        Vector3 progress = currentPosition - movementProgressPosition;
+        progress.y = 0f;
+        movementProgressPosition = currentPosition;
+        movementProgressCheckTimer = MovementProgressCheckInterval;
+
+        float minimumProgress = Mathf.Max(
+            MinimumMovementProgress,
+            moveSpeed * speedMultiplier * MovementProgressCheckInterval * 0.15f
+        );
+        if (progress.magnitude >= minimumProgress)
+        {
+            movementStuckTimer = 0f;
+            navMeshRecoveryAttempts = 0;
+            fallbackDetourIndex = 0;
+            fallbackDetourTimer = 0f;
+            return;
+        }
+
+        movementStuckTimer += MovementProgressCheckInterval;
+        if (movementStuckTimer < MovementStuckTimeout)
+            return;
+
+        movementStuckTimer = 0f;
+        if (agent != null && agent.enabled && agent.isOnNavMesh &&
+            navMeshRecoveryAttempts < NavMeshRecoveryAttemptsBeforeFallback)
+        {
+            navMeshRecoveryAttempts++;
+            agent.isStopped = false;
+            agent.ResetPath();
+            destinationRefreshTimer = 0f;
+            return;
+        }
+
+        SwitchToFallbackMovement();
+        fallbackDetourAngle = FallbackDetourAngles[fallbackDetourIndex];
+        fallbackDetourIndex = (fallbackDetourIndex + 1) % FallbackDetourAngles.Length;
+        fallbackDetourTimer = FallbackDetourDuration;
+    }
+
+    private void ResetMovementProgressTracking()
+    {
+        movementProgressPosition = transform.position;
+        movementProgressCheckTimer = MovementProgressCheckInterval;
+        movementStuckTimer = 0f;
+        navMeshRecoveryAttempts = 0;
+        fallbackDetourIndex = 0;
+        fallbackDetourTimer = 0f;
+    }
+
+    private void SwitchToFallbackMovement()
+    {
+        if (agent != null && agent.enabled)
+        {
+            if (agent.isOnNavMesh)
+                agent.ResetPath();
+            agent.enabled = false;
+        }
+
+        if (body != null)
+        {
+            body.isKinematic = false;
+            body.useGravity = true;
+            body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
+        destinationRefreshTimer = 0f;
+    }
+
     private void StopMoving()
     {
         desiredMoveDirection = Vector3.zero;
+        movementIntentDirection = Vector3.zero;
+        ResetMovementProgressTracking();
         if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
         if (body != null && !body.isKinematic)
         {
