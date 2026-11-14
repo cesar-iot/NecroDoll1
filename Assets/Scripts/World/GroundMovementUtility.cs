@@ -7,35 +7,79 @@ using UnityEngine;
 /// </summary>
 public static class GroundMovementUtility
 {
+    private static readonly float[] ObstacleDetourAngles = { 45f, -45f, 90f, -90f, 135f, -135f };
+
     public static Vector3 SteerAroundObstacles(Transform actor, Vector3 desiredDirection, float probeDistance = 1.1f)
     {
+        if (actor == null) return Vector3.zero;
+
         desiredDirection.y = 0f;
         if (desiredDirection.sqrMagnitude < 0.0001f) return Vector3.zero;
         desiredDirection.Normalize();
+        float safeProbeDistance = Mathf.Max(0.1f, probeDistance);
 
         Vector3 origin = actor.position + Vector3.up * 1.1f + desiredDirection * 0.45f;
-        if (!TryFindObstacle(actor, origin, desiredDirection, probeDistance, out _))
+        if (!TryFindObstacle(actor, origin, desiredDirection, safeProbeDistance, out RaycastHit blockingHit))
             return desiredDirection;
 
-        Vector3[] alternatives =
-        {
-            Quaternion.Euler(0f, 45f, 0f) * desiredDirection,
-            Quaternion.Euler(0f, -45f, 0f) * desiredDirection,
-            Quaternion.Euler(0f, 90f, 0f) * desiredDirection,
-            Quaternion.Euler(0f, -90f, 0f) * desiredDirection,
-            Quaternion.Euler(0f, 135f, 0f) * desiredDirection,
-            Quaternion.Euler(0f, -135f, 0f) * desiredDirection
-        };
+        // Follow the blocking surface when the direct route and diagonal detours are closed.
+        Vector3 tangent = Vector3.Cross(Vector3.up, blockingHit.normal);
+        tangent.y = 0f;
+        if (tangent.sqrMagnitude < 0.0001f)
+            tangent = Vector3.Cross(Vector3.up, desiredDirection);
+        tangent.Normalize();
 
-        for (int i = 0; i < alternatives.Length; i++)
+        Vector3 oppositeTangent = -tangent;
+        if (Vector3.Dot(oppositeTangent, desiredDirection) > Vector3.Dot(tangent, desiredDirection))
         {
-            Vector3 candidate = alternatives[i].normalized;
-            Vector3 candidateOrigin = actor.position + Vector3.up * 1.1f + candidate * 0.45f;
-            if (!TryFindObstacle(actor, candidateOrigin, candidate, probeDistance, out _))
-                return candidate;
+            Vector3 swap = tangent;
+            tangent = oppositeTangent;
+            oppositeTangent = swap;
         }
 
-        return Vector3.zero;
+        Vector3 bestClearDirection = Vector3.zero;
+        float bestClearAlignment = float.NegativeInfinity;
+        Vector3 bestPartialDirection = Vector3.zero;
+        float bestPartialScore = float.NegativeInfinity;
+
+        for (int i = 0; i < 2 + ObstacleDetourAngles.Length; i++)
+        {
+            Vector3 candidate = i == 0
+                ? tangent
+                : i == 1
+                    ? oppositeTangent
+                    : Quaternion.Euler(0f, ObstacleDetourAngles[i - 2], 0f) * desiredDirection;
+
+            candidate.y = 0f;
+            if (candidate.sqrMagnitude < 0.0001f) continue;
+            candidate.Normalize();
+
+            Vector3 candidateOrigin = actor.position + Vector3.up * 1.1f + candidate * 0.45f;
+            float alignment = Vector3.Dot(candidate, desiredDirection);
+            if (!TryFindObstacle(actor, candidateOrigin, candidate, safeProbeDistance, out RaycastHit candidateHit))
+            {
+                if (alignment > bestClearAlignment)
+                {
+                    bestClearAlignment = alignment;
+                    bestClearDirection = candidate;
+                }
+            }
+            else
+            {
+                // When every route is partially blocked, keep edging toward the direction with
+                // the most clearance instead of returning zero and freezing the actor in place.
+                float partialScore = candidateHit.distance + alignment * 0.15f;
+                if (partialScore > bestPartialScore)
+                {
+                    bestPartialScore = partialScore;
+                    bestPartialDirection = candidate;
+                }
+            }
+        }
+
+        if (bestClearDirection.sqrMagnitude > 0.0001f)
+            return bestClearDirection;
+        return bestPartialScore > 0.1f ? bestPartialDirection : Vector3.zero;
     }
 
     /// <summary>
