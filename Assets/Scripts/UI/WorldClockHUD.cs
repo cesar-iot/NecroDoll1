@@ -18,6 +18,12 @@ public sealed class WorldClockHUD : MonoBehaviour
     private Image accentLine;
     private Image nightSector;
     private RectTransform currentTimeMarkerRect;
+    private Canvas clockCanvas;
+    private RectTransform panelRect;
+    private WorldMapOverlay mapOverlay;
+    private readonly Vector3[] minimapCorners = new Vector3[4];
+    private bool searchedForMapOverlay;
+    private const float MinimapClockGap = 12f;
     private int displayedMinute = -1;
     private int displayedDay = -1;
     private bool displayedNight;
@@ -44,6 +50,7 @@ public sealed class WorldClockHUD : MonoBehaviour
 
         gameObject.layer = 5;
         Canvas canvas = gameObject.AddComponent<Canvas>();
+        clockCanvas = canvas;
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 20;
 
@@ -57,9 +64,10 @@ public sealed class WorldClockHUD : MonoBehaviour
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
 
-        RectTransform panel = CreateImage("World Clock Panel", transform,
-            new Vector2(260f, 82f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(24f, -24f), UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.96f));
+        panelRect = CreateImage("World Clock Panel", transform,
+            new Vector2(260f, 82f), Vector2.one, Vector2.one,
+            new Vector2(-24f, -24f), UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.96f));
+        RectTransform panel = panelRect;
         Image panelImage = panel.GetComponent<Image>();
         panelImage.raycastTarget = false;
 
@@ -121,12 +129,14 @@ public sealed class WorldClockHUD : MonoBehaviour
             new Vector2(1f, 1f), new Vector2(1f, 1f));
 
         RefreshReadout();
+        AlignBelowMinimap();
     }
 
     private void Update()
     {
         if (cycle == null) return;
 
+        AlignBelowMinimap();
         bool shouldShow = !PauseManager.IsPaused && !GameOverManager.IsGameOver &&
                           !WorldMapOverlay.IsOpen && !InventoryUI.IsOpen &&
                           !CathedralMenuUI.IsOpen && !BedSleepInteraction.IsMenuOpen &&
@@ -135,6 +145,31 @@ public sealed class WorldClockHUD : MonoBehaviour
         canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, targetAlpha, Time.unscaledDeltaTime * 8f);
 
         RefreshReadout();
+    }
+
+    private void AlignBelowMinimap()
+    {
+        if (panelRect == null || clockCanvas == null) return;
+
+        if (!searchedForMapOverlay)
+        {
+            mapOverlay = FindAnyObjectByType<WorldMapOverlay>();
+            searchedForMapOverlay = true;
+        }
+
+        RectTransform mapArea = mapOverlay != null ? mapOverlay.MapAreaRect : null;
+        RectTransform canvasRect = clockCanvas.transform as RectTransform;
+        if (mapArea == null || canvasRect == null) return;
+
+        mapArea.GetWorldCorners(minimapCorners);
+        Vector2 screenBottomRight = RectTransformUtility.WorldToScreenPoint(null, minimapCorners[3]);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                canvasRect, screenBottomRight, null, out Vector2 localBottomRight))
+            return;
+
+        Vector2 topRightAnchor = new Vector2(canvasRect.rect.xMax, canvasRect.rect.yMax);
+        panelRect.anchoredPosition =
+            localBottomRight - topRightAnchor + Vector2.down * MinimapClockGap;
     }
 
     private void RefreshReadout()

@@ -110,12 +110,12 @@ public class InventoryUI : MonoBehaviour
 
         Image backdrop = inventoryPanel.GetComponent<Image>();
         if (backdrop == null) backdrop = inventoryPanel.AddComponent<Image>();
-        backdrop.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, 0.82f);
+        backdrop.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, 0.42f);
         backdrop.raycastTarget = true;
 
-        windowRect=CreateImage("Inventory Window",inventoryPanel.transform,new Vector2(930f,650f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.985f));
+        windowRect=CreateImage("Inventory Window",inventoryPanel.transform,new Vector2(930f,650f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.68f));
         AddOutline(windowRect.gameObject,UIThemeRuntime.WithAlpha(UIThemeRuntime.Border, 0.95f),2f);
-        headerRect=CreateImage("Inventory Header",windowRect,new Vector2(930f,94f),new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,UIThemeRuntime.SurfaceRaised);
+        headerRect=CreateImage("Inventory Header",windowRect,new Vector2(930f,94f),new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceRaised, 0.84f));
         inventoryTitleText=CreateText("Inventory Title",headerRect,"INVENTAIRE",new Vector2(0f,0.5f),new Vector2(0f,0.5f),new Vector2(28f,7f),new Vector2(440f,48f),34f,UIThemeRuntime.AccentLavender,TextAlignmentOptions.MidlineLeft,FontStyles.Bold);
 
         CreateText("Inventory Subtitle", headerRect, "SACOCHE DE LA POUPÉE",
@@ -133,7 +133,7 @@ public class InventoryUI : MonoBehaviour
             new Vector2(48f, 48f), UIThemeRuntime.ButtonClose, 28f);
         closeButton.onClick.AddListener(CloseInventory);
 
-        gridFrameRect=CreateImage("Inventory Grid Frame",windowRect,new Vector2(620f,440f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,-18f),UIThemeRuntime.SurfaceInset);
+        gridFrameRect=CreateImage("Inventory Grid Frame",windowRect,new Vector2(620f,440f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,-18f),UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceInset, 0.78f));
         AddOutline(gridFrameRect.gameObject,UIThemeRuntime.Border,1.5f);
         gridRect=CreateRect("Inventory Grid",gridFrameRect,new Vector2(580f,390f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero);
         gridLayout=gridRect.gameObject.AddComponent<GridLayoutGroup>();
@@ -151,7 +151,7 @@ public class InventoryUI : MonoBehaviour
             CreateSlot(i);
 
         CreateText("Inventory Drag Hint",windowRect,"GLISSE UN OBJET POUR LE DÉPLACER  •  B / I OU ÉCHAP POUR FERMER",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,22f),new Vector2(840f,28f),14f,UIThemeRuntime.TextMuted,TextAlignmentOptions.Center,FontStyles.Normal);
-        coffinPanelRect=CreateImage("Coffin Offering Panel",windowRect,new Vector2(480f,470f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(300f,-18f),UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.98f));
+        coffinPanelRect=CreateImage("Coffin Offering Panel",windowRect,new Vector2(480f,470f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(300f,-18f),UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.76f));
         AddOutline(coffinPanelRect.gameObject,UIThemeRuntime.WithAlpha(UIThemeRuntime.Border, 0.95f),1.5f);
         CreateText("Coffin Offering Title",coffinPanelRect,"EMPLACEMENT DE PRODUCTION",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-34f),new Vector2(440f,40f),19f,UIThemeRuntime.AccentRose,TextAlignmentOptions.Center,FontStyles.Bold);
         CreateText("Coffin Offering Subtitle",coffinPanelRect,"Un seul objet peut être confié à ce cercueil à la fois.",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-72f),new Vector2(430f,36f),14f,UIThemeRuntime.TextMuted,TextAlignmentOptions.Center,FontStyles.Normal);
@@ -270,7 +270,7 @@ public class InventoryUI : MonoBehaviour
     {
         tooltipRect = CreateImage("Item Tooltip", inventoryPanel.transform,
             new Vector2(270f, 132f), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f),
-            Vector2.zero, UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.99f));
+            Vector2.zero, UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.82f));
         tooltipImage = tooltipRect.GetComponent<Image>();
         tooltipImage.raycastTarget = false;
         AddOutline(tooltipRect.gameObject, UIThemeRuntime.Gold, 1.5f);

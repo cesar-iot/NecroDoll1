@@ -12,10 +12,10 @@ using UnityEngine.UI;
 [AddComponentMenu("")]
 public sealed class UIThemeRuntime : MonoBehaviour
 {
-    public static readonly Color InkBackdrop = new Color(0.055f, 0.039f, 0.075f, 1f);
-    public static readonly Color Panel = new Color(0.145f, 0.105f, 0.165f, 1f);
-    public static readonly Color SurfaceRaised = new Color(0.225f, 0.155f, 0.255f, 1f);
-    public static readonly Color SurfaceInset = new Color(0.085f, 0.063f, 0.115f, 1f);
+    public static readonly Color InkBackdrop = new Color(0.012f, 0.011f, 0.016f, 1f);
+    public static readonly Color Panel = new Color(0.018f, 0.016f, 0.02f, 1f);
+    public static readonly Color SurfaceRaised = new Color(0.038f, 0.034f, 0.041f, 1f);
+    public static readonly Color SurfaceInset = new Color(0.006f, 0.006f, 0.009f, 1f);
     public static readonly Color Border = new Color(0.48f, 0.33f, 0.49f, 1f);
     public static readonly Color AccentRose = new Color(0.91f, 0.57f, 0.71f, 1f);
     public static readonly Color AccentLavender = new Color(0.78f, 0.71f, 0.94f, 1f);
@@ -29,8 +29,8 @@ public sealed class UIThemeRuntime : MonoBehaviour
     public static readonly Color EnemyMarker = new Color(0.86f, 0.34f, 0.48f, 1f);
     public static readonly Color ServantMarker = new Color(0.95f, 0.61f, 0.78f, 1f);
     public static readonly Color CoreMarker = new Color(0.91f, 0.72f, 0.43f, 1f);
-    public static readonly Color ButtonNormal = new Color(0.25f, 0.17f, 0.29f, 1f);
-    public static readonly Color ButtonHover = new Color(0.49f, 0.29f, 0.46f, 1f);
+    public static readonly Color ButtonNormal = new Color(0.025f, 0.022f, 0.03f, 0.94f);
+    public static readonly Color ButtonHover = new Color(0.43f, 0.24f, 0.36f, 0.98f);
     public static readonly Color ButtonPressed = new Color(0.70f, 0.42f, 0.59f, 1f);
     public static readonly Color ButtonClose = new Color(0.46f, 0.22f, 0.37f, 1f);
     public static readonly Color ButtonDisabled = new Color(0.22f, 0.19f, 0.26f, 0.75f);
@@ -126,25 +126,31 @@ public sealed class UIThemeRuntime : MonoBehaviour
 
         if (objectName.Contains("backgroundmap"))
         {
-            TintPreservingAlpha(image, objectName.Contains("(1)") ? InkBackdrop : ArtTint);
+            if (objectName.Contains("(1)"))
+                TintSurface(image, InkBackdrop, 0.48f);
+            else
+                TintPreservingAlpha(image, ArtTint);
             return;
         }
 
         if (objectName.Contains("blackbg") || objectName.Contains("backdrop"))
         {
-            TintPreservingAlpha(image, InkBackdrop);
+            TintSurface(image, InkBackdrop, 0.5f);
             return;
         }
 
         if (objectName.Contains("background") || objectName == "background")
         {
-            TintPreservingAlpha(image, IsPlainUiSprite(image.sprite) ? InkBackdrop : ArtTint);
+            if (IsPlainUiSprite(image.sprite))
+                TintSurface(image, InkBackdrop, 0.5f);
+            else
+                TintPreservingAlpha(image, ArtTint);
             return;
         }
 
         if (objectName.Contains("header"))
         {
-            TintPreservingAlpha(image, SurfaceRaised);
+            TintSurface(image, SurfaceRaised, 0.82f);
             EnsureOutline(image);
             return;
         }
@@ -152,14 +158,14 @@ public sealed class UIThemeRuntime : MonoBehaviour
         if (objectName.Contains("slot") || objectName.Contains("grid") ||
             objectName.Contains("tooltip") || objectName.Contains("viewport"))
         {
-            TintPreservingAlpha(image, SurfaceInset);
+            TintSurface(image, SurfaceInset, 0.7f);
             EnsureOutline(image);
             return;
         }
 
         if (objectName.Contains("panel") || objectName.Contains("window") || objectName.Contains("frame"))
         {
-            TintPreservingAlpha(image, Panel);
+            TintSurface(image, Panel, 0.78f);
             EnsureOutline(image);
         }
     }
@@ -255,6 +261,12 @@ public sealed class UIThemeRuntime : MonoBehaviour
     private static void TintPreservingAlpha(Graphic graphic, Color color)
     {
         color.a = graphic.color.a;
+        graphic.color = color;
+    }
+
+    private static void TintSurface(Graphic graphic, Color color, float opacity)
+    {
+        color.a = graphic.color.a * Mathf.Clamp01(opacity);
         graphic.color = color;
     }
 

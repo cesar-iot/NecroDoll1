@@ -14,6 +14,7 @@ using UnityEngine.UI;
 public class WorldMapOverlay : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
+    public RectTransform MapAreaRect => mapArea;
 
     [Header("UI de la carte")]
     [SerializeField] private GameObject mapPanel;
@@ -33,9 +34,9 @@ public class WorldMapOverlay : MonoBehaviour
     [SerializeField] private Vector2 markerSize = new Vector2(18f, 18f);
 
     [Header("Minimap")]
-    [SerializeField] private Vector2 minimapSize = new Vector2(280f, 180f);
+    [SerializeField] private Vector2 minimapSize = new Vector2(320f, 205f);
     [SerializeField] private Vector2 minimapPadding = new Vector2(24f, 24f);
-    [SerializeField] private Vector2 minimapMarkerSize = new Vector2(12f, 12f);
+    [SerializeField] private Vector2 minimapMarkerSize = new Vector2(13f, 13f);
     [SerializeField, Min(0.05f)] private float layoutTransitionDuration = 0.18f;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.2f;
 
@@ -232,7 +233,7 @@ public class WorldMapOverlay : MonoBehaviour
         panel.sizeDelta = new Vector2(248f, 178f);
 
         Image background = legendRoot.GetComponent<Image>();
-        background.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.96f);
+        background.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.82f);
         background.raycastTarget = false;
         Outline legendOutline = legendRoot.GetComponent<Outline>();
         if (legendOutline == null) legendOutline = legendRoot.AddComponent<Outline>();
