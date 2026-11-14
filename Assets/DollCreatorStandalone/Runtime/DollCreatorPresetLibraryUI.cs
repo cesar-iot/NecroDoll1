@@ -379,7 +379,7 @@ namespace Project.DollCreatorStandalone
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             button.onClick.AddListener(() =>
             {
-                bool loaded = manager.LoadPresetAsNewCharacter(row.path);
+                bool loaded = manager.LoadCharacter(row.path);
                 if (loaded && manager.presetNameInput != null)
                     manager.presetNameInput.text = row.name;
                 Refresh(manager);

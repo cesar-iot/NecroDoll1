@@ -17,7 +17,8 @@ namespace Project.DollCreatorStandalone.Editor
             "Hauts",
             "Chaussures",
             "Coiffures (onglet Coiffure)",
-            "Accessoires (onglet Vêtements + accessoires)"
+            "Accessoires (onglet Vêtements + accessoires)",
+            "Cils (onglet Yeux)"
         };
 
         private static readonly string[] RigBindingModeNames =
@@ -35,10 +36,11 @@ namespace Project.DollCreatorStandalone.Editor
             DollCreatorInventoryCategory.Top,
             DollCreatorInventoryCategory.Shoes,
             DollCreatorInventoryCategory.Hair,
-            DollCreatorInventoryCategory.Accessory
+            DollCreatorInventoryCategory.Accessory,
+            DollCreatorInventoryCategory.Eyelashes
         };
 
-        private readonly bool[] expanded = { true, false, false, false, true, false };
+        private readonly bool[] expanded = { true, false, false, false, true, false, false };
         private static readonly Dictionary<string, GUIContent> FriendlyLabels = new Dictionary<string, GUIContent>
         {
             { "dollRoot", new GUIContent("Doll Root", "Racine du personnage à personnaliser.") },
@@ -337,7 +339,10 @@ namespace Project.DollCreatorStandalone.Editor
             EditorGUILayout.HelpBox("Vêtement standard : exporte le mesh avec l'armature Doll, mêmes noms et même pose de repos, puis choisis Remap To Doll Rig. Vêtement/accessoire avec bones secondaires : exporte la copie de l'armature Doll et les bones secondaires ensemble, puis choisis Follow Doll + Secondary Bones. Les scripts de physique pourront être connectés plus tard via IDollCreatorPhysicsAdapter ; aucun package n'est imposé.", MessageType.Info);
             DrawRelative(item, "equipSlotId", "Slot d'équipement (optionnel)");
             DrawRelative(item, "attachBoneName", "Bone d'attache (vide = root.x)");
-            DrawRelative(item, "colorChannelId", "Canal couleur override (clothing / accessories / hair)");
+            DrawRelative(item, "colorChannelId", "Canal couleur override (clothing / accessories / hair / accessories pour les cils)");
+            SerializedProperty itemCategory = item.FindPropertyRelative("category");
+            if (itemCategory != null && itemCategory.enumValueIndex == (int)DollCreatorInventoryCategory.Eyelashes)
+                EditorGUILayout.HelpBox("Cils : ajoute un prefab complet (ou une paire) dans cette catégorie. Pour un mesh statique, indique un bone d'attache comme head.x ou eyelid_top.l. Un slot unique 'Eyelashes' garantit qu'un seul style est équipé à la fois.", MessageType.Info);
             SerializedProperty physicsProfile = item.FindPropertyRelative("physicsProfile");
             if (physicsProfile != null)
             {

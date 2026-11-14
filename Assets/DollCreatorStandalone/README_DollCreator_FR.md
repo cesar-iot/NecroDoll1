@@ -35,11 +35,18 @@ Dans `DollCreatorManager > Bibliothèque d'assets`, créer une entrée par asset
 - prefab ;
 - catégorie et slot d'équipement ;
 - bone d'attache pour les assets statiques ;
+- cils : catégorie dédiée **Cils (onglet Yeux)** ; un seul style est équipé à la fois et l'asset est inclus dans les sauvegardes/presets.
 - profil matériau et textures.
 
 Les vêtements, hauts, bas et chaussures doivent utiliser un `SkinnedMeshRenderer` compatible avec les os du rig Doll. Les noms de bones du prefab doivent correspondre sans ambiguïté aux noms du squelette Doll. Le contrôle de configuration signale les bones absents ou ambigus.
 
 Les meshes statiques restent adaptés aux accessoires qui s'attachent à un bone précis. L'ancienne `Robe1.prefab` est statique : elle ne suivra pas les morphologies tant qu'un prefab skinné compatible ne l'aura pas remplacée dans la bibliothèque.
+
+## Sous-catégorie Cils dans l’onglet Yeux
+
+Un sous-onglet **CILS** est créé automatiquement à côté de **RÉGLAGES** dans l’onglet Yeux. Il affiche la catégorie **Cils** de la bibliothèque d'assets ; les réglages de paupières existants restent disponibles dans l'autre sous-onglet.
+
+Ajoute les prefabs de cils dans **DollCreatorManager > Bibliothèque d’assets > Cils**, avec un ID stable, une miniature et un prefab. Pour un asset statique, règle son bone d'attache sur un os du visage adapté (head.x ou eyelid_top.l). Le slot Eyelashes est unique : équiper un nouveau modèle remplace le précédent. Le choix est enregistré dans les sauvegardes et les presets, et donc transmis aux Dolls ragdoll générées.
 
 ## Matériaux et textures
 
@@ -152,8 +159,8 @@ Un onglet **PRESETS** est ajouté automatiquement à la rangée d'onglets du Cre
 
 - Le pool démarre avec un preset `Default Doll` si aucun personnage n'a encore été sauvegardé.
 - Le bouton **AJOUTER AU POOL** enregistre une nouvelle fiche à partir de la Doll actuellement affichée. Le champ de nom au-dessus permet de nommer le preset.
-- **Confirmer et sauvegarder** / **Confirmer et commencer** ajoutent la Doll terminée au pool si elle n'y est pas encore. Si un preset existant est chargé puis modifié, la sauvegarde met à jour cette fiche au lieu de créer un doublon.
-- Cliquer sur une fiche du pool recharge son apparence complète dans le Creator.
+- **Confirmer et sauvegarder** / **Confirmer et commencer** enregistrent la Doll terminée comme nouvelle fiche. Charger un preset ne modifie jamais la fiche source : les changements produisent une entrée distincte.
+- Cliquer sur une fiche du pool la charge comme modèle : la validation crée une nouvelle fiche et ne remplace jamais le preset d'origine.
 - Les fiches restent au format JSON existant et sont stockées dans `Application.persistentDataPath/DollCreatorStandalone/Characters`. Ce sont des références d'IDs d'assets, des valeurs morphologiques et des couleurs ; le projet qui recharge le JSON doit toujours posséder les prefabs référencés dans sa bibliothèque.
 - Le générateur ragdoll choisit un preset aléatoire pour chaque clone et applique ses morphs, couleurs et équipements avant de construire le ragdoll. Les clones générés ne sont jamais ajoutés au pool.
 

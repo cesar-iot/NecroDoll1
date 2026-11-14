@@ -29,6 +29,14 @@ namespace Project.DollCreatorStandalone
         [Range(0f, 1f)] public float pointerZoomInfluence = 1f;
         [Range(-89f, 89f)] public float minPitch = -10f;
         [Range(-89f, 89f)] public float maxPitch = 45f;
+        [Min(0.1f)] public float focusTransitionSpeed = 7f;
+
+        private Transform focusFollowTarget;
+        private Vector3 focusLocalOffset;
+        private Vector3 focusPanOffset;
+        private float focusDesiredDistance;
+        private float focusDesiredPitch;
+        private bool focusRequested;
 
         private float initialDistance;
         private float initialYaw;
@@ -55,6 +63,7 @@ namespace Project.DollCreatorStandalone
             minPitch = IsFinite(minPitch) ? Mathf.Clamp(minPitch, -89f, 89f) : -10f;
             maxPitch = IsFinite(maxPitch) ? Mathf.Clamp(maxPitch, minPitch + 1f, 89f) : 45f;
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+            focusTransitionSpeed = IsFinite(focusTransitionSpeed) ? Mathf.Clamp(focusTransitionSpeed, 0.1f, 30f) : 7f;
         }
 
         private void Awake()
@@ -65,7 +74,42 @@ namespace Project.DollCreatorStandalone
             initialDistance = distance;
             initialYaw = yaw;
             initialPitch = pitch;
+            focusDesiredDistance = distance;
+            focusDesiredPitch = pitch;
             if (!preserveScenePoseOnPlay) ApplyPose();
+        }
+
+        private void LateUpdate()
+        {
+            if (!focusRequested || focusFollowTarget == null || targetCamera == null || target == null) return;
+            if (!IsSafeTransformChain(focusFollowTarget) || !IsSafeTransformChain(target)) return;
+
+            float blend = 1f - Mathf.Exp(-focusTransitionSpeed * Time.deltaTime);
+            Vector3 desiredTargetPosition = focusFollowTarget.TransformPoint(focusLocalOffset) + focusPanOffset;
+            if (!IsFinite(desiredTargetPosition) || MaxAbsComponent(desiredTargetPosition) > 10000f) return;
+
+            target.position = Vector3.Lerp(target.position, desiredTargetPosition, blend);
+            distance = Mathf.Lerp(distance, focusDesiredDistance, blend);
+            pitch = Mathf.Lerp(pitch, focusDesiredPitch, blend);
+            ApplyPose();
+        }
+
+        /// <summary>
+        /// Smoothly reframes the preview around a rig transform. Offset is local to the
+        /// selected bone/root; orbit rotation and pointer zoom remain user-controlled.
+        /// </summary>
+        public void FocusOn(Transform followTarget, Vector3 localOffset, float targetDistance, float targetPitch)
+        {
+            if (followTarget == null || target == null || targetCamera == null) return;
+            if (!IsSafeTransformChain(followTarget) || !IsSafeTransformChain(target)) return;
+            if (!IsFinite(localOffset) || !IsFinite(targetDistance) || !IsFinite(targetPitch)) return;
+
+            focusFollowTarget = followTarget;
+            focusLocalOffset = localOffset;
+            focusPanOffset = Vector3.zero;
+            focusDesiredDistance = Mathf.Clamp(targetDistance, minDistance, maxDistance);
+            focusDesiredPitch = Mathf.Clamp(targetPitch, minPitch, maxPitch);
+            focusRequested = true;
         }
 
         private bool CaptureScenePose()
@@ -109,6 +153,7 @@ namespace Project.DollCreatorStandalone
             if (Mathf.Abs(pointerDelta.x) > 10000f || Mathf.Abs(pointerDelta.y) > 10000f) return;
             yaw = Mathf.Repeat(yaw + pointerDelta.x * rotationSensitivity, 360f);
             pitch = Mathf.Clamp(pitch - pointerDelta.y * rotationSensitivity, minPitch, maxPitch);
+            if (focusRequested) focusDesiredPitch = pitch;
             ApplyPose();
         }
 
@@ -165,6 +210,7 @@ namespace Project.DollCreatorStandalone
                 Vector3 nextCameraPosition = targetCamera.transform.position + pivotShift;
                 if (!IsFinite(nextTargetPosition) || !IsFinite(nextCameraPosition)) return;
                 target.position = nextTargetPosition;
+                if (focusRequested) focusPanOffset += pivotShift;
                 targetCamera.transform.position = nextCameraPosition;
                 targetCamera.orthographicSize = nextSize;
                 return;
@@ -193,6 +239,11 @@ namespace Project.DollCreatorStandalone
 
             // The pivot is allowed to move locally relative to DollRoot. DollRoot itself is untouched.
             target.position = newTargetPosition;
+            if (focusRequested)
+            {
+                focusPanOffset += perspectivePivotShift;
+                focusDesiredDistance = nextDistance;
+            }
             targetCamera.transform.position = newCameraPosition;
 
             Vector3 direction = (newCameraPosition - newTargetPosition) / nextDistance;
@@ -203,6 +254,9 @@ namespace Project.DollCreatorStandalone
 
         public void ResetView()
         {
+            focusRequested = false;
+            focusFollowTarget = null;
+            focusPanOffset = Vector3.zero;
             distance = initialDistance;
             yaw = initialYaw;
             pitch = initialPitch;

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace Project.DollCreatorStandalone
 {
     public enum DollCreatorMainTab { Face = 0, Eyes = 1, Body = 2, Hairstyle = 3, ClothingAccessories = 4, Presets = 5 }
-    public enum DollCreatorInventoryCategory { Outfit, Bottom, Top, Shoes, Hair, Accessory }
+    public enum DollCreatorInventoryCategory { Outfit, Bottom, Top, Shoes, Hair, Accessory, Eyelashes }
     public enum DollCreatorRigBindingMode
     {
         Automatic = 0,
@@ -212,6 +212,12 @@ namespace Project.DollCreatorStandalone
         public RectTransform accessoriesInventoryGrid;
         public Text accessoriesEmptyState;
 
+        // Runtime UI references for the Eyes > Eyelashes subcategory.
+        [NonSerialized] internal GameObject eyesSettingsPanel;
+        [NonSerialized] internal GameObject eyelashesInventoryPanel;
+        [NonSerialized] internal RectTransform eyelashesInventoryGrid;
+        [NonSerialized] internal Text eyelashesEmptyState;
+
         [Header("BIBLIOTHÈQUE D’ASSETS — assignation manuelle")]
         public List<DollCreatorInventoryItem> inventoryItems = new List<DollCreatorInventoryItem>();
         [Min(60f)] public float inventoryCardWidth = 112f;
@@ -252,6 +258,8 @@ namespace Project.DollCreatorStandalone
         private DollCreatorMainTab activeTab = DollCreatorMainTab.Body;
         private DollCreatorInventoryCategory activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
         private DollCreatorInventoryItem selectedItem;
+        private bool eyelashesSubTabActive;
+        internal bool IsEyelashesSubTabActive => eyelashesSubTabActive;
         [NonSerialized] internal GameObject presetsPage;
         [NonSerialized] internal RectTransform presetsListRoot;
         [NonSerialized] internal InputField presetNameInput;
@@ -323,7 +331,9 @@ namespace Project.DollCreatorStandalone
             else if (dollRoot != null)
             {
                 EnsureStarterPoolPreset();
+                DollCreatorEyesLibraryUI.EnsureCreated(this);
                 DollCreatorPresetLibraryUI.EnsureCreated(this);
+                UpdateCameraFocusForTab(activeTab);
             }
         }
 
@@ -442,6 +452,8 @@ namespace Project.DollCreatorStandalone
             else if (tab == DollCreatorMainTab.Eyes)
             {
                 if (eyesColorWheel != null) eyesColorWheel.SetChannel("eyes");
+                DollCreatorEyesLibraryUI.ApplyVisibility(this);
+                if (eyelashesSubTabActive) RebuildInventoryGrid();
             }
             else if (tab == DollCreatorMainTab.Hairstyle)
             {
@@ -459,7 +471,69 @@ namespace Project.DollCreatorStandalone
             {
                 DollCreatorPresetLibraryUI.Refresh(this);
             }
+            UpdateCameraFocusForTab(tab);
             if (statusText != null) statusText.text = GetTabStatus(tab);
+        }
+
+        /// <summary>Switches between the existing eye controls and the eyelash asset library.</summary>
+        public void ShowEyesSubTab(bool showEyelashes)
+        {
+            eyelashesSubTabActive = showEyelashes;
+            selectedItem = null;
+            if (showEyelashes) activeInventoryCategory = DollCreatorInventoryCategory.Eyelashes;
+            DollCreatorEyesLibraryUI.ApplyVisibility(this);
+            if (activeTab == DollCreatorMainTab.Eyes)
+            {
+                if (showEyelashes) RebuildInventoryGrid();
+                UpdateCameraFocusForTab(DollCreatorMainTab.Eyes);
+            }
+            if (statusText != null)
+                statusText.text = showEyelashes
+                    ? "Yeux — bibliothèque de cils."
+                    : GetTabStatus(DollCreatorMainTab.Eyes);
+        }
+
+        private void UpdateCameraFocusForTab(DollCreatorMainTab tab)
+        {
+            if (previewCamera == null || dollRoot == null) return;
+
+            Transform head = FindUniqueBone("head.x");
+            Transform focus = dollRoot;
+            Vector3 localOffset = new Vector3(0f, 0.88f, 0f);
+            float targetDistance = 2.8f;
+            float targetPitch = 5f;
+
+            switch (tab)
+            {
+                case DollCreatorMainTab.Eyes:
+                    focus = head != null ? head : dollRoot;
+                    localOffset = head != null ? new Vector3(0f, 0.025f, 0f) : new Vector3(0f, 1.45f, 0f);
+                    targetDistance = 0.86f;
+                    targetPitch = 5f;
+                    break;
+                case DollCreatorMainTab.Face:
+                    focus = head != null ? head : dollRoot;
+                    localOffset = head != null ? new Vector3(0f, 0.02f, 0f) : new Vector3(0f, 1.45f, 0f);
+                    targetDistance = 1.12f;
+                    targetPitch = 5f;
+                    break;
+                case DollCreatorMainTab.Hairstyle:
+                    focus = head != null ? head : dollRoot;
+                    localOffset = head != null ? new Vector3(0f, 0.12f, 0f) : new Vector3(0f, 1.55f, 0f);
+                    targetDistance = 1.75f;
+                    targetPitch = 7f;
+                    break;
+                case DollCreatorMainTab.Body:
+                case DollCreatorMainTab.ClothingAccessories:
+                case DollCreatorMainTab.Presets:
+                    focus = dollRoot;
+                    localOffset = new Vector3(0f, 0.88f, 0f);
+                    targetDistance = tab == DollCreatorMainTab.Body ? 2.85f : 2.7f;
+                    targetPitch = 5f;
+                    break;
+            }
+
+            previewCamera.FocusOn(focus, localOffset, targetDistance, targetPitch);
         }
 
         public void ShowClothingCategory(DollCreatorInventoryCategory category)
@@ -626,7 +700,11 @@ namespace Project.DollCreatorStandalone
                 if (item != null) ApplyItemAppearance(item);
             }
             RefreshColorWheels();
-            if (previewCamera != null) previewCamera.ResetView();
+            if (previewCamera != null)
+            {
+                previewCamera.ResetView();
+                UpdateCameraFocusForTab(activeTab);
+            }
             RefreshAllSliderWidgets();
             SetStatus("Morphologie et couleurs réinitialisées. Les vêtements équipés sont conservés.");
         }
@@ -1595,8 +1673,11 @@ namespace Project.DollCreatorStandalone
         private void RebuildInventoryGrid()
         {
             bool hairPage = activeTab == DollCreatorMainTab.Hairstyle;
-            RectTransform grid = hairPage ? accessoriesInventoryGrid : clothingInventoryGrid;
-            Text empty = hairPage ? accessoriesEmptyState : clothingEmptyState;
+            bool eyelashesPage = activeTab == DollCreatorMainTab.Eyes && eyelashesSubTabActive;
+            if (activeTab == DollCreatorMainTab.Eyes && !eyelashesPage) return;
+
+            RectTransform grid = eyelashesPage ? eyelashesInventoryGrid : (hairPage ? accessoriesInventoryGrid : clothingInventoryGrid);
+            Text empty = eyelashesPage ? eyelashesEmptyState : (hairPage ? accessoriesEmptyState : clothingEmptyState);
             if (grid == null) return;
             for (int i = grid.childCount - 1; i >= 0; i--) Destroy(grid.GetChild(i).gameObject);
 
@@ -1614,10 +1695,17 @@ namespace Project.DollCreatorStandalone
             if (empty != null)
             {
                 empty.gameObject.SetActive(count == 0);
-                empty.text = count == 0 ? "Aucun élément dans cette catégorie.\nAjoute les prefabs et miniatures dans DollCreatorManager > Asset Library." : string.Empty;
+                empty.text = count == 0
+                    ? (eyelashesPage
+                        ? "Aucun cil dans la bibliothèque.\nAjoute les prefabs et miniatures dans DollCreatorManager > Bibliothèque d’assets > Cils."
+                        : "Aucun élément dans cette catégorie.\nAjoute les prefabs et miniatures dans DollCreatorManager > Bibliothèque d’assets.")
+                    : string.Empty;
             }
-            // Inventory cards are generated at runtime; reapply the shared theme so
-            // their buttons and labels match the same central UI settings object.
+            if (eyelashesPage)
+            {
+                GridLayoutGroup layout = grid.GetComponent<GridLayoutGroup>();
+                if (layout != null) layout.cellSize = new Vector2(inventoryCardWidth, inventoryCardHeight);
+            }
             if (uiTheme != null) uiTheme.ApplyThemeNow();
         }
 
@@ -2169,7 +2257,8 @@ namespace Project.DollCreatorStandalone
             switch (item.category)
             {
                 case DollCreatorInventoryCategory.Hair: return "hair";
-                case DollCreatorInventoryCategory.Accessory: return "accessories";
+                case DollCreatorInventoryCategory.Accessory:
+                case DollCreatorInventoryCategory.Eyelashes: return "accessories";
                 default: return "clothing";
             }
         }
@@ -2184,6 +2273,7 @@ namespace Project.DollCreatorStandalone
                 case DollCreatorInventoryCategory.Top: return "Top";
                 case DollCreatorInventoryCategory.Shoes: return "Shoes";
                 case DollCreatorInventoryCategory.Hair: return "Hair";
+                case DollCreatorInventoryCategory.Eyelashes: return "Eyelashes";
                 default: return "Accessory_" + item.id;
             }
         }
@@ -2246,7 +2336,7 @@ namespace Project.DollCreatorStandalone
             switch (tab)
             {
                 case DollCreatorMainTab.Face: return "Visage — personnalisation par bones Auto-Rig Pro du rig Doll.";
-                case DollCreatorMainTab.Eyes: return "Yeux — position, paupières et couleur des iris.";
+                case DollCreatorMainTab.Eyes: return "Yeux — réglages des paupières, couleur des iris et bibliothèque de cils.";
                 case DollCreatorMainTab.Body: return "Corps — proportions du rig et couleur de peau.";
                 case DollCreatorMainTab.Hairstyle: return "Coiffure — inventaire et couleur dédiée des cheveux.";
                 case DollCreatorMainTab.ClothingAccessories: return "Vêtements & accessoires — ensembles, bas, hauts, chaussures et accessoires.";
