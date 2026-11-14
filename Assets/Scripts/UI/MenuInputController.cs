@@ -32,8 +32,7 @@ public class MenuInputController : MonoBehaviour
     public static bool IsSimulationPaused =>
         CathedralMenuUI.IsOpen || InventoryUI.ShouldPauseSimulation || PauseManager.IsPaused ||
         BedSleepInteraction.ShouldPauseSimulation || CoffinResourceInvestment.ShouldPauseSimulation ||
-        (GameOverManager.IsGameOver && instance != null && instance.cachedDoll != null && instance.cachedDoll.isActiveAndEnabled) ||
-        CombatFeedbackManager.IsHitStopActive;
+        (GameOverManager.IsGameOver && instance != null && instance.cachedDoll != null && instance.cachedDoll.isActiveAndEnabled);
 
     public static bool ShouldBlockPlayerControls => IsGameplayOverlayOpen;
     public static bool CanUseWorldInteractions => !ShouldBlockPlayerControls && !IsSimulationPaused && Time.timeScale > 0f && !SettingsControlsUI.IsWaitingForRebind;

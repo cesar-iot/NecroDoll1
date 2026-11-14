@@ -357,7 +357,8 @@ public class ServantController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!umbrellaFloatReady || isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver)
+        if (!umbrellaFloatReady || isDead || Time.timeScale <= 0f || PauseManager.IsPaused ||
+            GameOverManager.IsGameOver || CombatFeedbackManager.IsActorInHitStop(transform))
             return;
 
         float cycle = Mathf.Max(0.25f, umbrellaFloatCycleDuration);
@@ -590,7 +591,8 @@ public class ServantController : MonoBehaviour
     private void Update()
     {
         UpdateSelectionVisualGrounding();
-        if (Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver)
+        if (Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            CombatFeedbackManager.IsActorInHitStop(transform))
             return;
 
         if (isDead)
@@ -1056,6 +1058,8 @@ public class ServantController : MonoBehaviour
         AttackHitboxVisualizer.ShowServantHitbox(attackCenter, radius, attackDuration);
 
         yield return new WaitForSeconds(Mathf.Max(0.01f, attackDuration));
+        while (CombatFeedbackManager.IsActorInHitStop(transform))
+            yield return null;
 
         if (!isDead && hitStunTimer <= 0f && Time.timeScale > 0f &&
             !PauseManager.IsPaused && !GameOverManager.IsGameOver)

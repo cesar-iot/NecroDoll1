@@ -3733,7 +3733,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df747981f0c0453d972c0d18d2007d81, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatFeedbackManager
-  defaultAttackProfile: {fileID: 0}
+  defaultAttackProfile: {fileID: 11400000, guid: d9b7f9bcd45e05543a4cc9f66c233242, type: 2}
   combatStateGracePeriod: 6
   hitStopEnabled: 1
   defaultHitStopDuration: 0.055

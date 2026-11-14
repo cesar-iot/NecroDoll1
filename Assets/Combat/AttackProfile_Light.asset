@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatAttackProfile
   attackClass: {fileID: 11400000, guid: 55da7ead77691cc409ce164454867a67, type: 2}
   damageCategory: {fileID: 11400000, guid: b385ef6ef88aeb94789a10dea0a463cf, type: 2}
-  overrideHitStopDuration: 0
-  hitStopDuration: 0.06
+  overrideHitStopDuration: 1
+  hitStopDuration: 0.05
   overrideHitStunDuration: 0
   hitStunDuration: 0.3

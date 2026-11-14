@@ -287,7 +287,8 @@ public class EnemyHealth : MonoBehaviour
 
     private void Update()
     {
-        if (isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver) return;
+        if (isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            CombatFeedbackManager.IsActorInHitStop(transform)) return;
         if (isKnockedUp) return;
         UpdateFootstepAudio();
 
@@ -633,6 +634,8 @@ public class EnemyHealth : MonoBehaviour
         yield return ShowAttackTelegraph(targetAtStart, meleeTelegraphLeadTime);
         AttackHitboxVisualizer.ShowEnemyHitbox(center, radius, meleeAttackDuration);
         yield return new WaitForSeconds(meleeAttackDuration);
+        while (CombatFeedbackManager.IsActorInHitStop(transform))
+            yield return null;
 
         if (!isDead && targetAtStart != null && IsTargetStillValid(targetAtStart, targetTypeAtStart) &&
             PlanarDistance(transform.position, targetAtStart.position) <= range + 0.4f &&
@@ -708,6 +711,8 @@ public class EnemyHealth : MonoBehaviour
         yield return ShowAttackTelegraph(targetAtStart, rangedTelegraphLeadTime);
         AttackHitboxVisualizer.ShowEnemyHitbox(center, 0.45f, rangedAttackDuration);
         yield return new WaitForSeconds(rangedAttackDuration);
+        while (CombatFeedbackManager.IsActorInHitStop(transform))
+            yield return null;
 
         if (!isDead && targetAtStart != null && IsTargetStillValid(targetAtStart, targetTypeAtStart) &&
             (targetTypeAtStart == TargetType.Core ||
@@ -1204,6 +1209,8 @@ public class EnemyHealth : MonoBehaviour
         while (elapsed < maximumWait)
         {
             yield return new WaitForFixedUpdate();
+            if (CombatFeedbackManager.IsActorInHitStop(transform))
+                continue;
             elapsed += Time.fixedDeltaTime;
 
             if (elapsed >= minimumStunDuration && IsGroundedAfterKnockback())
@@ -1224,6 +1231,8 @@ public class EnemyHealth : MonoBehaviour
             while (landingElapsed < postLandingStunDuration)
             {
                 yield return new WaitForFixedUpdate();
+                if (CombatFeedbackManager.IsActorInHitStop(transform))
+                    continue;
                 landingElapsed += Time.fixedDeltaTime;
                 if (body != null)
                 {

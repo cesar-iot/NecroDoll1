@@ -94,6 +94,15 @@ public class DollController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float cameraCollisionRadius = 0.18f;
     [SerializeField, Min(0f)] private float cameraCollisionPadding = 0.12f;
     [SerializeField, Min(0f)] private float cameraCollisionReturnSpeed = 12f;
+    [Header("CAMERA — COMBAT HIT IMPULSE")]
+    [SerializeField, Min(0.01f)] private float combatCameraShakeDuration = 0.12f;
+    [SerializeField, Min(0f)] private float lightHitCameraShake = 0.04f;
+    [SerializeField, Min(0f)] private float heavyHitCameraShake = 0.085f;
+    [SerializeField, Min(0f)] private float criticalHitCameraShakeBonus = 0.035f;
+    private float combatCameraShakeStrength;
+    private float combatCameraShakeStartRealtime;
+    private float combatCameraShakeEndRealtime;
+    private Vector2 combatCameraShakeSeed;
 
     [Header("DASH")]
     [SerializeField] private float dashDistance = 5f;
@@ -589,6 +598,11 @@ public class DollController : MonoBehaviour
         }
 
         HandleCamera();
+        if (CombatFeedbackManager.IsActorInHitStop(transform))
+        {
+            desiredMoveVelocity = Vector3.zero;
+            return;
+        }
         HandleTargetLockInput();
         UpdateLockedTargetFacing();
 
@@ -1055,8 +1069,38 @@ public class DollController : MonoBehaviour
         }
 
         Vector3 finalOffset = rotation * new Vector3(0f, 0f, -resolvedDistance);
-        cameraTransform.position = target + finalOffset;
+        cameraTransform.position = target + finalOffset + rotation * GetCombatCameraShakeOffset();
         cameraTransform.LookAt(target);
+    }
+
+    public void ApplyCombatCameraShake(bool heavyHit, bool critical)
+    {
+        if (cameraTransform == null) return;
+        float now = Time.realtimeSinceStartup;
+        float strength = heavyHit ? heavyHitCameraShake : lightHitCameraShake;
+        if (critical) strength += criticalHitCameraShakeBonus;
+        combatCameraShakeStrength = Mathf.Max(combatCameraShakeStrength, strength);
+        combatCameraShakeStartRealtime = now;
+        combatCameraShakeEndRealtime = now + Mathf.Max(0.01f, combatCameraShakeDuration);
+        combatCameraShakeSeed = new Vector2(Random.value * 100f, Random.value * 100f);
+    }
+
+    private Vector3 GetCombatCameraShakeOffset()
+    {
+        float now = Time.realtimeSinceStartup;
+        if (combatCameraShakeStrength <= 0f || now >= combatCameraShakeEndRealtime)
+        {
+            combatCameraShakeStrength = 0f;
+            return Vector3.zero;
+        }
+
+        float duration = Mathf.Max(0.01f, combatCameraShakeEndRealtime - combatCameraShakeStartRealtime);
+        float normalized = Mathf.Clamp01((now - combatCameraShakeStartRealtime) / duration);
+        float envelope = Mathf.Sin(normalized * Mathf.PI);
+        float sample = now * 32f;
+        float x = (Mathf.PerlinNoise(combatCameraShakeSeed.x, sample) - 0.5f) * 2f;
+        float y = (Mathf.PerlinNoise(combatCameraShakeSeed.y, sample) - 0.5f) * 2f;
+        return new Vector3(x, y, 0f) * combatCameraShakeStrength * envelope;
     }
 
     private bool IsCameraSelfCollider(Collider candidate)

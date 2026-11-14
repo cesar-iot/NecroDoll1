@@ -68,7 +68,8 @@ public class CrowController : MonoBehaviour
     private void Update()
     {
         // Hit-stop freezes gameplay logic while UI/Input remain live through the shared pause policy.
-        if (isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver)
+        if (isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver ||
+            CombatFeedbackManager.IsActorInHitStop(transform))
             return;
 
         if (doll == null)
@@ -223,6 +224,8 @@ public class CrowController : MonoBehaviour
         }
 
         yield return new WaitForSeconds(0.25f);
+        while (CombatFeedbackManager.IsActorInHitStop(transform))
+            yield return null;
 
         if (currentEnemy != null &&
             !currentEnemy.IsDead())

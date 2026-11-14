@@ -2,18 +2,19 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.AI;
 using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
 /// One scene-level combat coordinator. It tracks combat-state timeouts, applies profile/category
-/// feedback after real damage, refreshes statuses (no stacking), and coordinates global hit-stop
-/// through MenuInputController's existing simulation-pause policy. It never creates itself.
+/// feedback after real damage, refreshes statuses (no stacking), and locally freezes only the
+/// attacker and victim for a brief hit-stop. It never pauses the whole simulation.
 /// </summary>
 public sealed class CombatFeedbackManager : MonoBehaviour
 {
     public static CombatFeedbackManager Instance { get; private set; }
-    public static bool IsHitStopActive => Instance != null && Instance.hitStopActive;
+    public static bool IsHitStopActive => Instance != null && Instance.localHitStopActors.Count > 0;
 
     [Header("DEFAULT PROFILE")]
     [Tooltip("Fallback used by attacks whose per-move profile is left empty. Leaving this empty preserves legacy combat feedback/interruption behavior.")]
@@ -76,10 +77,26 @@ public sealed class CombatFeedbackManager : MonoBehaviour
         public float lastActivityTime;
     }
 
+    private sealed class LocalHitStopState
+    {
+        public Transform actor;
+        public float endRealtime;
+        public bool captured;
+        public bool refreshRequested;
+        public Animator[] animators;
+        public float[] animatorSpeeds;
+        public NavMeshAgent[] navAgents;
+        public bool[] navAgentWasEnabled;
+        public bool[] navAgentWasStopped;
+        public Rigidbody[] bodies;
+        public bool[] bodyWasKinematic;
+        public Vector3[] bodyLinearVelocities;
+        public Vector3[] bodyAngularVelocities;
+    }
+
     private readonly Dictionary<EntityId, CombatActivity> combatActors = new Dictionary<EntityId, CombatActivity>();
-    private bool hitStopActive;
-    private float hitStopEndRealtime;
-    private Coroutine hitStopRoutine;
+    private readonly Dictionary<EntityId, LocalHitStopState> localHitStopActors =
+        new Dictionary<EntityId, LocalHitStopState>();
 
     public CombatAttackProfile DefaultAttackProfile => defaultAttackProfile;
 
@@ -221,7 +238,7 @@ public sealed class CombatFeedbackManager : MonoBehaviour
         }
 
         if (allowHitStop && actualDamage >= Instance.minimumDamageForHitStop)
-            Instance.RequestHitStop(profile);
+            Instance.RequestHitStop(profile, attackerRoot, victimRoot, wasCritical);
 
         if (Instance.logCombatEvents)
             Debug.Log($"Combat hit: {(attackerRoot != null ? attackerRoot.name : "Unknown")} -> {(victimRoot != null ? victimRoot.name : "Unknown")}, damage={actualDamage:0.##}, profile={(profile != null ? profile.name : "Legacy")}", Instance);
@@ -384,7 +401,11 @@ public sealed class CombatFeedbackManager : MonoBehaviour
         GUILayout.EndArea();
     }
 
-    private void RequestHitStop(CombatAttackProfile profile)
+    private void RequestHitStop(
+        CombatAttackProfile profile,
+        Transform attacker,
+        Transform victim,
+        bool wasCritical)
     {
         if (!hitStopEnabled || PauseManager.IsPaused || GameOverManager.IsGameOver ||
             CathedralMenuUI.IsOpen || InventoryUI.IsOpen || BedSleepInteraction.ShouldPauseSimulation ||
@@ -396,23 +417,185 @@ public sealed class CombatFeedbackManager : MonoBehaviour
             : defaultHitStopDuration;
         if (duration <= 0f) return;
 
-        hitStopEndRealtime = Mathf.Max(hitStopEndRealtime, Time.realtimeSinceStartup + duration);
-        if (!hitStopActive)
+        bool heavyHit = duration >= 0.075f;
+        if (wasCritical)
+            duration = Mathf.Min(0.14f, duration + 0.025f);
+
+        FreezeCombatActor(attacker, duration);
+        FreezeCombatActor(victim, duration);
+
+        DollController cameraOwner = attacker != null ? attacker.GetComponent<DollController>() : null;
+        if (cameraOwner == null && victim != null)
+            cameraOwner = victim.GetComponent<DollController>();
+        if (cameraOwner != null)
+            cameraOwner.ApplyCombatCameraShake(heavyHit, wasCritical);
+    }
+
+    private void FreezeCombatActor(Transform actor, float duration)
+    {
+        Transform root = ResolveActorRoot(actor);
+        if (root == null || !IsCombatCharacter(root)) return;
+
+        EntityId id = root.GetEntityId();
+        if (!localHitStopActors.TryGetValue(id, out LocalHitStopState state))
         {
-            hitStopActive = true;
-            MenuInputController.RefreshTimeScalePolicy();
-            hitStopRoutine = StartCoroutine(HitStopRoutine());
+            state = new LocalHitStopState { actor = root };
+            localHitStopActors.Add(id, state);
+        }
+
+        state.endRealtime = Mathf.Max(state.endRealtime, Time.realtimeSinceStartup + duration);
+        if (state.captured)
+            state.refreshRequested = true;
+    }
+
+    public static bool IsActorInHitStop(Transform actor)
+    {
+        if (Instance == null || actor == null) return false;
+        Transform root = ResolveActorRoot(actor);
+        return root != null && Instance.localHitStopActors.ContainsKey(root.GetEntityId());
+    }
+
+    private void LateUpdate()
+    {
+        UpdateLocalHitStops();
+    }
+
+    private void UpdateLocalHitStops()
+    {
+        if (localHitStopActors.Count == 0) return;
+
+        List<EntityId> expired = null;
+        float now = Time.realtimeSinceStartup;
+        foreach (KeyValuePair<EntityId, LocalHitStopState> pair in localHitStopActors)
+        {
+            LocalHitStopState state = pair.Value;
+            if (state.actor == null)
+            {
+                if (expired == null) expired = new List<EntityId>();
+                expired.Add(pair.Key);
+                continue;
+            }
+
+            if (!state.captured)
+                CaptureAndFreezeActor(state, true);
+            else if (state.refreshRequested)
+            {
+                CaptureAndFreezeActor(state, false);
+                state.refreshRequested = false;
+            }
+
+            if (now >= state.endRealtime)
+            {
+                RestoreFrozenActor(state);
+                if (expired == null) expired = new List<EntityId>();
+                expired.Add(pair.Key);
+            }
+        }
+
+        if (expired != null)
+            for (int i = 0; i < expired.Count; i++)
+                localHitStopActors.Remove(expired[i]);
+    }
+
+    private static void CaptureAndFreezeActor(LocalHitStopState state, bool initialCapture)
+    {
+        Transform actor = state.actor;
+        if (actor == null) return;
+
+        if (initialCapture)
+        {
+            state.animators = actor.GetComponentsInChildren<Animator>(true);
+            state.animatorSpeeds = new float[state.animators.Length];
+            for (int i = 0; i < state.animators.Length; i++)
+            {
+                Animator animator = state.animators[i];
+                if (animator != null) state.animatorSpeeds[i] = animator.speed;
+            }
+
+            state.navAgents = actor.GetComponentsInChildren<NavMeshAgent>(true);
+            state.navAgentWasEnabled = new bool[state.navAgents.Length];
+            state.navAgentWasStopped = new bool[state.navAgents.Length];
+            for (int i = 0; i < state.navAgents.Length; i++)
+            {
+                NavMeshAgent agent = state.navAgents[i];
+                if (agent == null) continue;
+                state.navAgentWasEnabled[i] = agent.enabled;
+                state.navAgentWasStopped[i] = agent.enabled && agent.isOnNavMesh && agent.isStopped;
+            }
+
+            state.bodies = actor.GetComponentsInChildren<Rigidbody>(true);
+            state.bodyWasKinematic = new bool[state.bodies.Length];
+            state.bodyLinearVelocities = new Vector3[state.bodies.Length];
+            state.bodyAngularVelocities = new Vector3[state.bodies.Length];
+            for (int i = 0; i < state.bodies.Length; i++)
+            {
+                Rigidbody body = state.bodies[i];
+                if (body == null) continue;
+                state.bodyWasKinematic[i] = body.isKinematic;
+                if (body.isKinematic) continue;
+                state.bodyLinearVelocities[i] = body.linearVelocity;
+                state.bodyAngularVelocities[i] = body.angularVelocity;
+            }
+            state.captured = true;
+        }
+
+        for (int i = 0; i < state.animators.Length; i++)
+            if (state.animators[i] != null) state.animators[i].speed = 0f;
+
+        for (int i = 0; i < state.navAgents.Length; i++)
+        {
+            NavMeshAgent agent = state.navAgents[i];
+            if (agent != null && agent.enabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+        }
+
+        for (int i = 0; i < state.bodies.Length; i++)
+        {
+            Rigidbody body = state.bodies[i];
+            if (body == null) continue;
+            if (!body.isKinematic)
+            {
+                state.bodyWasKinematic[i] = false;
+                state.bodyLinearVelocities[i] = body.linearVelocity;
+                state.bodyAngularVelocities[i] = body.angularVelocity;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+            }
         }
     }
 
-    private IEnumerator HitStopRoutine()
+    private static void RestoreFrozenActor(LocalHitStopState state)
     {
-        while (Time.realtimeSinceStartup < hitStopEndRealtime)
-            yield return null;
+        if (state == null || state.actor == null) return;
+        for (int i = 0; state.animators != null && i < state.animators.Length; i++)
+            if (state.animators[i] != null) state.animators[i].speed = state.animatorSpeeds[i];
 
-        hitStopActive = false;
-        hitStopRoutine = null;
-        MenuInputController.RefreshTimeScalePolicy();
+        for (int i = 0; state.navAgents != null && i < state.navAgents.Length; i++)
+        {
+            NavMeshAgent agent = state.navAgents[i];
+            if (agent != null && state.navAgentWasEnabled[i] && agent.enabled && agent.isOnNavMesh)
+                agent.isStopped = state.navAgentWasStopped[i];
+        }
+
+        for (int i = 0; state.bodies != null && i < state.bodies.Length; i++)
+        {
+            Rigidbody body = state.bodies[i];
+            if (body == null || state.bodyWasKinematic[i]) continue;
+            if (body.isKinematic) body.isKinematic = false;
+            body.linearVelocity = state.bodyLinearVelocities[i];
+            body.angularVelocity = state.bodyAngularVelocities[i];
+            body.WakeUp();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance != this) return;
+        foreach (LocalHitStopState state in localHitStopActors.Values)
+            RestoreFrozenActor(state);
+        localHitStopActors.Clear();
+        Instance = null;
     }
 
     private static Vector3 GetFeedbackPosition(Transform target)
