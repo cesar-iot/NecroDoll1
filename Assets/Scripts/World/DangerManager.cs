@@ -11,6 +11,7 @@ public class DangerManager : MonoBehaviour
     [SerializeField, Min(0f)] private float nighttimeDangerMultiplier = 0.35f;
 
     private float danger;
+    private DayNightCycle dayNightCycle;
     private bool loaded;
 
     private void Awake()
@@ -24,14 +25,16 @@ public class DangerManager : MonoBehaviour
     {
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave && SaveManager.Instance.CurrentSave != null)
             LoadFromSave(SaveManager.Instance.CurrentSave);
+        dayNightCycle = FindAnyObjectByType<DayNightCycle>();
         loaded = true;
     }
 
     private void Update()
     {
         if (!loaded || Time.timeScale <= 0f || GameOverManager.IsGameOver) return;
-        DayNightCycle cycle = FindAnyObjectByType<DayNightCycle>();
-        float multiplier = cycle != null && cycle.IsNight() ? nighttimeDangerMultiplier : daytimeDangerMultiplier;
+        float multiplier = dayNightCycle != null && dayNightCycle.IsNight()
+            ? nighttimeDangerMultiplier
+            : daytimeDangerMultiplier;
         danger = Mathf.Clamp(danger + dangerIncreasePerMinute / 60f * multiplier * Time.deltaTime, 0f, maxDanger);
     }
 

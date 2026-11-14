@@ -49,6 +49,9 @@ public class ServantController : MonoBehaviour
     [SerializeField] private float aggroRange = 7f;
     [SerializeField] private float loseAggroRange = 14f;
     [SerializeField] private float returnDistance = 10f;
+    [Tooltip("Intervalle minimal entre deux recherches globales de cible quand aucun ennemi n'est engagé.")]
+    [SerializeField, Min(0.05f)] private float enemySearchInterval = 0.2f;
+    private float enemySearchTimer;
 
     [Header("MELEE COMBAT")]
     [SerializeField] private float attackRange = 1.8f;
@@ -884,6 +887,10 @@ public class ServantController : MonoBehaviour
 
     private void SearchForEnemy()
     {
+        enemySearchTimer -= Time.deltaTime;
+        if (enemySearchTimer > 0f) return;
+        enemySearchTimer = Mathf.Max(0.05f, enemySearchInterval);
+
         EnemyHealth[] enemies =
             FindObjectsByType<EnemyHealth>(
                 FindObjectsSortMode.None

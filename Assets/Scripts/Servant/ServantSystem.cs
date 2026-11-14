@@ -76,6 +76,7 @@ public class ServantSystem : MonoBehaviour
         RegisterServantPrefab(ServantController.ServantType.Axe, teddyServantPrefab);
         RegisterServantPrefab(ServantController.ServantType.Umbrella, umbrellaServantPrefab);
         RegisterServantPrefab(ServantController.ServantType.Shovel, shovelServantPrefab);
+        // Reconcile once after scene initialization; runtime spawns register themselves.
         RefreshServants();
         StartCoroutine(RestoreServantsAfterInitialization());
     }
@@ -178,8 +179,6 @@ public class ServantSystem : MonoBehaviour
 
     private void Update()
     {
-        RefreshServants();
-
         if (CathedralMenuUI.IsOpen || InventoryUI.IsOpen || BedSleepInteraction.IsMenuOpen || CoffinResourceInvestment.IsMenuOpen || WorldMapOverlay.IsOpen || PauseManager.IsPaused || GameOverManager.IsGameOver)
         {
             bool wasInCommandMode = isCommandMode;

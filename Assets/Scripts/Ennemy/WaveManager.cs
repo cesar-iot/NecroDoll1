@@ -184,8 +184,8 @@ public class WaveManager : MonoBehaviour
         }
 
         EvaluateRetreatOrders();
-        int livingEnemies = CountLivingEnemies();
-        if (livingEnemies == 0 || AreAllLivingEnemiesRetreating())
+        bool allLivingEnemiesRetreating = AreAllLivingEnemiesRetreating(out int livingEnemies);
+        if (livingEnemies == 0 || allLivingEnemiesRetreating)
             CompleteWave();
     }
 
@@ -511,17 +511,21 @@ public class WaveManager : MonoBehaviour
         }
     }
 
-    private bool AreAllLivingEnemiesRetreating()
+    private bool AreAllLivingEnemiesRetreating(out int livingEnemyCount)
     {
         EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
-        bool foundLivingEnemy = false;
+        livingEnemyCount = 0;
+        bool allRetreating = true;
+
         foreach (EnemyHealth enemy in enemies)
         {
             if (enemy == null || enemy.IsDead()) continue;
-            foundLivingEnemy = true;
-            if (!enemy.IsRetreatingToSpawn()) return false;
+            livingEnemyCount++;
+            if (!enemy.IsRetreatingToSpawn())
+                allRetreating = false;
         }
-        return foundLivingEnemy;
+
+        return livingEnemyCount > 0 && allRetreating;
     }
 
     private static float PlanarDistanceSquared(Vector3 a, Vector3 b)
