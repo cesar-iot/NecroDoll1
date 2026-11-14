@@ -41,7 +41,7 @@ public class PickupPrompt : MonoBehaviour
     [SerializeField] private Material fontMaterialPreset;
     [SerializeField, Min(1f)] private float fontSize = 28f;
     [SerializeField] private FontStyles fontStyle = FontStyles.Bold;
-    [SerializeField] private Color textColor = Color.white;
+    [SerializeField] private Color textColor = UIThemeRuntime.TextPrimary;
     [SerializeField] private TextAlignmentOptions textAlignment = TextAlignmentOptions.Center;
     [SerializeField] private TextWrappingModes textWrapping = TextWrappingModes.Normal;
 
@@ -49,7 +49,7 @@ public class PickupPrompt : MonoBehaviour
     [SerializeField] private bool applyBackgroundStyle = true;
     [Tooltip("Disable this to show text without a background, for all interactions.")]
     [SerializeField] private bool showBackground = true;
-    [SerializeField] private Color backgroundColor = new Color(0.025f, 0.015f, 0.025f, 0.78f);
+    [SerializeField] private Color backgroundColor = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, 0.88f);
     [Tooltip("Enable to replace the background sprite. Leave disabled to keep the sprite already assigned to the Image.")]
     [SerializeField] private bool overrideBackgroundSprite;
     [SerializeField] private Sprite backgroundSprite;
@@ -112,6 +112,8 @@ public class PickupPrompt : MonoBehaviour
         }
 
         Instance = this;
+        textColor = UIThemeRuntime.TextPrimary;
+        backgroundColor = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, 0.88f);
 
         if (promptObject != null)
         {
@@ -257,7 +259,7 @@ public class PickupPrompt : MonoBehaviour
         panelRect.pivot = new Vector2(0.5f, 0.5f);
         panelRect.sizeDelta = new Vector2(1100f, 100f);
         panelRect.anchoredPosition = Vector2.zero;
-        background.color = new Color(0.025f, 0.015f, 0.025f, 0.78f);
+        background.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, 0.88f);
         background.raycastTarget = false;
 
         GameObject textObject = new GameObject("Prompt Text", typeof(RectTransform));
@@ -272,7 +274,7 @@ public class PickupPrompt : MonoBehaviour
         text.fontSize = 28f;
         text.fontStyle = FontStyles.Bold;
         text.alignment = TextAlignmentOptions.Center;
-        text.color = Color.white;
+        text.color = UIThemeRuntime.TextPrimary;
         text.textWrappingMode = TextWrappingModes.Normal;
         if (TMP_Settings.defaultFontAsset != null)
             text.font = TMP_Settings.defaultFontAsset;

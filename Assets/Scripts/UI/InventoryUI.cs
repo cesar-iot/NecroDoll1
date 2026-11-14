@@ -110,37 +110,37 @@ public class InventoryUI : MonoBehaviour
 
         Image backdrop = inventoryPanel.GetComponent<Image>();
         if (backdrop == null) backdrop = inventoryPanel.AddComponent<Image>();
-        backdrop.color = new Color(0.015f, 0.018f, 0.028f, 0.68f);
+        backdrop.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, 0.82f);
         backdrop.raycastTarget = true;
 
-        windowRect=CreateImage("Inventory Window",inventoryPanel.transform,new Vector2(930f,650f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,new Color(0.075f,0.065f,0.085f,0.985f));
-        AddOutline(windowRect.gameObject,new Color(0.56f,0.40f,0.24f,0.95f),2f);
-        headerRect=CreateImage("Inventory Header",windowRect,new Vector2(930f,94f),new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,new Color(0.15f,0.105f,0.09f,1f));
-        inventoryTitleText=CreateText("Inventory Title",headerRect,"INVENTAIRE",new Vector2(0f,0.5f),new Vector2(0f,0.5f),new Vector2(28f,7f),new Vector2(440f,48f),34f,new Color(0.94f,0.83f,0.67f,1f),TextAlignmentOptions.MidlineLeft,FontStyles.Bold);
+        windowRect=CreateImage("Inventory Window",inventoryPanel.transform,new Vector2(930f,650f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero,UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.985f));
+        AddOutline(windowRect.gameObject,UIThemeRuntime.WithAlpha(UIThemeRuntime.Border, 0.95f),2f);
+        headerRect=CreateImage("Inventory Header",windowRect,new Vector2(930f,94f),new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,UIThemeRuntime.SurfaceRaised);
+        inventoryTitleText=CreateText("Inventory Title",headerRect,"INVENTAIRE",new Vector2(0f,0.5f),new Vector2(0f,0.5f),new Vector2(28f,7f),new Vector2(440f,48f),34f,UIThemeRuntime.AccentLavender,TextAlignmentOptions.MidlineLeft,FontStyles.Bold);
 
         CreateText("Inventory Subtitle", headerRect, "SACOCHE DE LA POUPÉE",
             new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, -27f),
-            new Vector2(440f, 24f), 14f, new Color(0.72f, 0.65f, 0.59f, 1f),
+            new Vector2(440f, 24f), 14f, UIThemeRuntime.TextMuted,
             TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
 
         fleshBalanceText = CreateText("Flesh Balance", headerRect, "CHAIR : 0",
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-104f, 0f),
-            new Vector2(220f, 44f), 20f, new Color(0.82f, 0.70f, 0.68f, 1f),
+            new Vector2(220f, 44f), 20f, UIThemeRuntime.AccentRose,
             TextAlignmentOptions.MidlineRight, FontStyles.Bold);
 
         closeButton = CreateButton("Close Inventory", headerRect, "×",
             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-38f, 0f),
-            new Vector2(48f, 48f), new Color(0.33f, 0.17f, 0.16f, 1f), 28f);
+            new Vector2(48f, 48f), UIThemeRuntime.ButtonClose, 28f);
         closeButton.onClick.AddListener(CloseInventory);
 
-        gridFrameRect=CreateImage("Inventory Grid Frame",windowRect,new Vector2(620f,440f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,-18f),new Color(0.035f,0.037f,0.05f,1f));
-        AddOutline(gridFrameRect.gameObject,new Color(0.28f,0.24f,0.22f,1f),1.5f);
+        gridFrameRect=CreateImage("Inventory Grid Frame",windowRect,new Vector2(620f,440f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,-18f),UIThemeRuntime.SurfaceInset);
+        AddOutline(gridFrameRect.gameObject,UIThemeRuntime.Border,1.5f);
         gridRect=CreateRect("Inventory Grid",gridFrameRect,new Vector2(580f,390f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),Vector2.zero);
         gridLayout=gridRect.gameObject.AddComponent<GridLayoutGroup>();
         gridLayout.cellSize=new Vector2(82f,82f);gridLayout.spacing=new Vector2(9f,9f);gridLayout.padding=new RectOffset(8,8,8,8);
         gridLayout.constraint=GridLayoutGroup.Constraint.FixedColumnCount;gridLayout.constraintCount=Columns;
         gridLayout.startCorner=GridLayoutGroup.Corner.UpperLeft;gridLayout.startAxis=GridLayoutGroup.Axis.Horizontal;gridLayout.childAlignment=TextAnchor.MiddleCenter;
-        offerFleshButton=CreateButton("Offer Flesh",gridFrameRect,"CHAIR — OFFRIR",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-26f),new Vector2(490f,38f),new Color(0.34f,0.17f,0.17f,1f),15f);
+        offerFleshButton=CreateButton("Offer Flesh",gridFrameRect,"CHAIR — OFFRIR",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-26f),new Vector2(490f,38f),UIThemeRuntime.DangerSurface,15f);
         offerFleshButton.onClick.AddListener(TryDepositFlesh);
         offerFleshButtonCanvasGroup = offerFleshButton.GetComponent<CanvasGroup>();
         if (offerFleshButtonCanvasGroup == null)
@@ -150,15 +150,15 @@ public class InventoryUI : MonoBehaviour
         for (int i = 0; i < SlotCount; i++)
             CreateSlot(i);
 
-        CreateText("Inventory Drag Hint",windowRect,"GLISSE UN OBJET POUR LE DÉPLACER  •  B / I OU ÉCHAP POUR FERMER",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,22f),new Vector2(840f,28f),14f,new Color(0.68f,0.62f,0.59f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
-        coffinPanelRect=CreateImage("Coffin Offering Panel",windowRect,new Vector2(480f,470f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(300f,-18f),new Color(0.045f,0.042f,0.055f,0.98f));
-        AddOutline(coffinPanelRect.gameObject,new Color(0.56f,0.40f,0.24f,0.95f),1.5f);
-        CreateText("Coffin Offering Title",coffinPanelRect,"EMPLACEMENT DE PRODUCTION",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-34f),new Vector2(440f,40f),19f,new Color(0.94f,0.82f,0.64f,1f),TextAlignmentOptions.Center,FontStyles.Bold);
-        CreateText("Coffin Offering Subtitle",coffinPanelRect,"Un seul objet peut être confié à ce cercueil à la fois.",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-72f),new Vector2(430f,36f),14f,new Color(0.76f,0.69f,0.64f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
-        coffinDropSlotRect=CreateImage("Coffin Deposit Slot",coffinPanelRect,new Vector2(190f,190f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,28f),new Color(0.10f,0.085f,0.105f,1f));
-        AddOutline(coffinDropSlotRect.gameObject,new Color(0.80f,0.58f,0.31f,1f),3f);
-        coffinSlotText=CreateText("Coffin Deposit Slot Label",coffinDropSlotRect,"DÉPOSE UNE RESSOURCE",Vector2.zero,new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(166f,166f),16f,new Color(0.86f,0.77f,0.65f,1f),TextAlignmentOptions.Center,FontStyles.Bold);
-        coffinStatusText=CreateText("Coffin Deposit Status",coffinPanelRect,"Clique une ressource ou glisse-la dans le carré.",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,34f),new Vector2(430f,76f),15f,new Color(0.88f,0.78f,0.67f,1f),TextAlignmentOptions.Center,FontStyles.Normal);
+        CreateText("Inventory Drag Hint",windowRect,"GLISSE UN OBJET POUR LE DÉPLACER  •  B / I OU ÉCHAP POUR FERMER",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,22f),new Vector2(840f,28f),14f,UIThemeRuntime.TextMuted,TextAlignmentOptions.Center,FontStyles.Normal);
+        coffinPanelRect=CreateImage("Coffin Offering Panel",windowRect,new Vector2(480f,470f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(300f,-18f),UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.98f));
+        AddOutline(coffinPanelRect.gameObject,UIThemeRuntime.WithAlpha(UIThemeRuntime.Border, 0.95f),1.5f);
+        CreateText("Coffin Offering Title",coffinPanelRect,"EMPLACEMENT DE PRODUCTION",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-34f),new Vector2(440f,40f),19f,UIThemeRuntime.AccentRose,TextAlignmentOptions.Center,FontStyles.Bold);
+        CreateText("Coffin Offering Subtitle",coffinPanelRect,"Un seul objet peut être confié à ce cercueil à la fois.",new Vector2(0.5f,1f),new Vector2(0.5f,1f),new Vector2(0f,-72f),new Vector2(430f,36f),14f,UIThemeRuntime.TextMuted,TextAlignmentOptions.Center,FontStyles.Normal);
+        coffinDropSlotRect=CreateImage("Coffin Deposit Slot",coffinPanelRect,new Vector2(190f,190f),new Vector2(0.5f,0.5f),new Vector2(0.5f,0.5f),new Vector2(0f,28f),UIThemeRuntime.SurfaceInset);
+        AddOutline(coffinDropSlotRect.gameObject,UIThemeRuntime.Gold,3f);
+        coffinSlotText=CreateText("Coffin Deposit Slot Label",coffinDropSlotRect,"DÉPOSE UNE RESSOURCE",Vector2.zero,new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(166f,166f),16f,UIThemeRuntime.AccentLavender,TextAlignmentOptions.Center,FontStyles.Bold);
+        coffinStatusText=CreateText("Coffin Deposit Status",coffinPanelRect,"Clique une ressource ou glisse-la dans le carré.",new Vector2(0.5f,0f),new Vector2(0.5f,0f),new Vector2(0f,34f),new Vector2(430f,76f),15f,UIThemeRuntime.TextPrimary,TextAlignmentOptions.Center,FontStyles.Normal);
         coffinPanelRect.gameObject.SetActive(false);CreateTooltip();
     }
 
@@ -247,7 +247,7 @@ public class InventoryUI : MonoBehaviour
         Image image = slotObject.GetComponent<Image>();
         image.sprite = BuiltInUiSprite();
         image.type = Image.Type.Sliced;
-        image.color = new Color(0.075f, 0.075f, 0.095f, 0.92f);
+        image.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceInset, 0.92f);
         image.raycastTarget = true;
 
         TMP_Text icon = CreateText("Item Icon", rect, string.Empty,
@@ -257,10 +257,10 @@ public class InventoryUI : MonoBehaviour
 
         TMP_Text count = CreateText("Item Count", rect, string.Empty,
             new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-5f, 3f),
-            new Vector2(70f, 23f), 15f, new Color(0.96f, 0.91f, 0.82f, 1f),
+            new Vector2(70f, 23f), 15f, UIThemeRuntime.TextPrimary,
             TextAlignmentOptions.BottomRight, FontStyles.Bold);
 
-        AddOutline(slotObject, new Color(0.31f, 0.27f, 0.24f, 1f), 1f);
+        AddOutline(slotObject, UIThemeRuntime.Border, 1f);
         InventorySlotView view = slotObject.AddComponent<InventorySlotView>();
         view.Initialize(this, index, image, icon, count);
         slots.Add(view);
@@ -270,19 +270,19 @@ public class InventoryUI : MonoBehaviour
     {
         tooltipRect = CreateImage("Item Tooltip", inventoryPanel.transform,
             new Vector2(270f, 132f), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f),
-            Vector2.zero, new Color(0.055f, 0.047f, 0.065f, 0.99f));
+            Vector2.zero, UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.99f));
         tooltipImage = tooltipRect.GetComponent<Image>();
         tooltipImage.raycastTarget = false;
-        AddOutline(tooltipRect.gameObject, new Color(0.72f, 0.52f, 0.30f, 1f), 1.5f);
+        AddOutline(tooltipRect.gameObject, UIThemeRuntime.Gold, 1.5f);
 
         tooltipTitle = CreateText("Tooltip Title", tooltipRect, string.Empty,
             new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -18f),
-            new Vector2(240f, 32f), 19f, new Color(0.95f, 0.82f, 0.63f, 1f),
+            new Vector2(240f, 32f), 19f, UIThemeRuntime.AccentRose,
             TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
 
         tooltipDescription = CreateText("Tooltip Description", tooltipRect, string.Empty,
             new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -57f),
-            new Vector2(240f, 62f), 14f, new Color(0.82f, 0.81f, 0.79f, 1f),
+            new Vector2(240f, 62f), 14f, UIThemeRuntime.TextMuted,
             TextAlignmentOptions.TopLeft, FontStyles.Normal);
 
         tooltipRect.gameObject.SetActive(false);
@@ -358,13 +358,17 @@ public class InventoryUI : MonoBehaviour
         button.transition = Selectable.Transition.ColorTint;
         ColorBlock colors = button.colors;
         colors.normalColor = color;
-        colors.highlightedColor = new Color(Mathf.Min(1f, color.r + 0.13f), Mathf.Min(1f, color.g + 0.13f), Mathf.Min(1f, color.b + 0.13f), color.a);
-        colors.pressedColor = new Color(color.r * 0.75f, color.g * 0.75f, color.b * 0.75f, color.a);
+        colors.highlightedColor = UIThemeRuntime.ButtonHover;
+        colors.pressedColor = UIThemeRuntime.ButtonPressed;
+        colors.selectedColor = UIThemeRuntime.ButtonHover;
+        colors.disabledColor = UIThemeRuntime.ButtonDisabled;
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.12f;
         button.colors = colors;
 
         CreateText(objectName + " Label", rect, caption,
             Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero,
-            size - new Vector2(8f, 8f), fontSize, new Color(0.96f, 0.91f, 0.84f, 1f),
+            size - new Vector2(8f, 8f), fontSize, UIThemeRuntime.TextPrimary,
             TextAlignmentOptions.Center, FontStyles.Bold);
         return button;
     }
@@ -518,12 +522,12 @@ public class InventoryUI : MonoBehaviour
         {
             dragGhostRect = CreateImage("Dragged Inventory Item", inventoryPanel.transform,
                 new Vector2(82f, 82f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Color(0.34f, 0.26f, 0.20f, 0.94f));
+                Vector2.zero, UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceRaised, 0.94f));
             dragGhostImage = dragGhostRect.GetComponent<Image>();
             dragGhostImage.raycastTarget = false;
             TMP_Text ghostLabel = CreateText("Dragged Item Label", dragGhostRect, string.Empty,
                 Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero,
-                new Vector2(76f, 76f), 20f, new Color(1f, 0.9f, 0.75f, 1f),
+                new Vector2(76f, 76f), 20f, UIThemeRuntime.TextPrimary,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             ghostLabel.raycastTarget = false;
             dragGhostRect.gameObject.SetActive(false);

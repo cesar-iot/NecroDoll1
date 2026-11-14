@@ -33,9 +33,9 @@ public class WorldMapOverlay : MonoBehaviour
     [SerializeField] private Vector2 markerSize = new Vector2(18f, 18f);
 
     [Header("Minimap")]
-    [SerializeField] private Vector2 minimapSize = new Vector2(220f, 140f);
+    [SerializeField] private Vector2 minimapSize = new Vector2(280f, 180f);
     [SerializeField] private Vector2 minimapPadding = new Vector2(24f, 24f);
-    [SerializeField] private Vector2 minimapMarkerSize = new Vector2(10f, 10f);
+    [SerializeField] private Vector2 minimapMarkerSize = new Vector2(12f, 12f);
     [SerializeField, Min(0.05f)] private float layoutTransitionDuration = 0.18f;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.2f;
 
@@ -82,6 +82,7 @@ public class WorldMapOverlay : MonoBehaviour
         else
         {
             CacheFullMapLayout();
+            AddMapFrameOutline();
             FindFullMapBackdrop();
             CreateLegend();
             ApplyMapLayout(0f);
@@ -158,6 +159,15 @@ public class WorldMapOverlay : MonoBehaviour
         fullMapSize = mapArea.sizeDelta;
     }
 
+    private void AddMapFrameOutline()
+    {
+        Outline outline = mapArea.GetComponent<Outline>();
+        if (outline == null) outline = mapArea.gameObject.AddComponent<Outline>();
+        outline.effectColor = UIThemeRuntime.Border;
+        outline.effectDistance = new Vector2(2f, -2f);
+        outline.useGraphicAlpha = true;
+    }
+
     private void FindFullMapBackdrop()
     {
         Transform backdropTransform = mapPanel.transform.Find("BackGroundMap (1)");
@@ -166,7 +176,7 @@ public class WorldMapOverlay : MonoBehaviour
         fullMapBackdrop = backdropTransform.GetComponent<Image>();
         if (fullMapBackdrop != null)
         {
-            fullMapBackdropColor = fullMapBackdrop.color;
+            fullMapBackdropColor = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, fullMapBackdrop.color.a);
             fullMapBackdrop.raycastTarget = false;
             fullMapBackdrop.gameObject.SetActive(false);
         }
@@ -214,16 +224,21 @@ public class WorldMapOverlay : MonoBehaviour
 
         legendRoot = new GameObject("Expanded Map Legend", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
         RectTransform panel = legendRoot.GetComponent<RectTransform>();
-        panel.SetParent(mapPanel.transform, false);
-        panel.anchorMin = Vector2.zero;
-        panel.anchorMax = Vector2.zero;
-        panel.pivot = Vector2.zero;
-        panel.anchoredPosition = new Vector2(24f, 24f);
+        panel.SetParent(mapArea, false);
+        panel.anchorMin = new Vector2(1f, 0f);
+        panel.anchorMax = new Vector2(1f, 0f);
+        panel.pivot = new Vector2(1f, 0f);
+        panel.anchoredPosition = new Vector2(-16f, 16f);
         panel.sizeDelta = new Vector2(248f, 178f);
 
         Image background = legendRoot.GetComponent<Image>();
-        background.color = new Color(0.035f, 0.04f, 0.055f, 0.93f);
+        background.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.96f);
         background.raycastTarget = false;
+        Outline legendOutline = legendRoot.GetComponent<Outline>();
+        if (legendOutline == null) legendOutline = legendRoot.AddComponent<Outline>();
+        legendOutline.effectColor = UIThemeRuntime.Border;
+        legendOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        legendOutline.useGraphicAlpha = true;
 
         legendCanvasGroup = legendRoot.GetComponent<CanvasGroup>();
         legendCanvasGroup.alpha = 0f;
@@ -231,19 +246,19 @@ public class WorldMapOverlay : MonoBehaviour
         legendCanvasGroup.blocksRaycasts = false;
 
         TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-        CreateLegendText(panel, "Legend Title", "LÉGENDE", font, 18f, FontStyles.Bold,
+        CreateLegendText(panel, "Legend Title", "♡ LÉGENDE ♡", font, 18f, FontStyles.Bold,
             new Vector2(14f, -12f), new Vector2(220f, 28f));
 
         Image divider = CreateLegendImage(panel, "Legend Divider");
         RectTransform dividerRect = divider.rectTransform;
         SetTopLeftRect(dividerRect, new Vector2(14f, -40f), new Vector2(220f, 1f));
-        divider.color = new Color(1f, 1f, 1f, 0.2f);
+        divider.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.Border, 0.65f);
 
-        CreateLegendEntry(panel, "Princesse", dollMarkerPrefab, Color.white, font, 0);
-        CreateLegendEntry(panel, "Ennemis", enemyMarkerPrefab, Color.white, font, 1);
-        CreateLegendEntry(panel, "Serviteurs", servantMarkerPrefab, Color.white, font, 2);
+        CreateLegendEntry(panel, "Princesse", dollMarkerPrefab, UIThemeRuntime.PrincessMarker, font, 0);
+        CreateLegendEntry(panel, "Ennemis", enemyMarkerPrefab, UIThemeRuntime.EnemyMarker, font, 1);
+        CreateLegendEntry(panel, "Serviteurs", servantMarkerPrefab, UIThemeRuntime.ServantMarker, font, 2);
         Image coreIcon = coreMarkerPrefab != null ? coreMarkerPrefab : servantMarkerPrefab;
-        Color coreTint = coreMarkerPrefab != null ? Color.white : new Color(1f, 0.55f, 0.12f, 1f);
+        Color coreTint = UIThemeRuntime.CoreMarker;
         CreateLegendEntry(panel, "Cœur", coreIcon, coreTint, font, 3);
 
         legendRoot.SetActive(false);
@@ -264,7 +279,7 @@ public class WorldMapOverlay : MonoBehaviour
             icon.gameObject.name = "Legend Icon - " + label;
             RectTransform iconRect = icon.rectTransform;
             SetTopLeftRect(iconRect, new Vector2(27f, y), new Vector2(20f, 20f));
-            icon.color = iconTint == Color.white ? icon.color : iconTint;
+            icon.color = iconTint;
             icon.raycastTarget = false;
         }
 
@@ -293,7 +308,7 @@ public class WorldMapOverlay : MonoBehaviour
         text.text = value;
         text.fontSize = fontSize;
         text.fontStyle = style;
-        text.color = new Color(0.94f, 0.93f, 0.9f, 1f);
+        text.color = UIThemeRuntime.TextPrimary;
         text.raycastTarget = false;
         return text;
     }
@@ -328,7 +343,7 @@ public class WorldMapOverlay : MonoBehaviour
             {
                 coreMarker = Instantiate(chosenCorePrefab, mapArea, false);
                 coreMarker.gameObject.name = "Map Core Marker";
-                if (usingFallbackCoreMarker) coreMarker.color = new Color(1f, 0.55f, 0.12f, 1f);
+                coreMarker.color = UIThemeRuntime.CoreMarker;
             }
             coreMarker.gameObject.SetActive(true);
             RectTransform coreRect = coreMarker.rectTransform;
@@ -341,7 +356,12 @@ public class WorldMapOverlay : MonoBehaviour
         DollController doll = FindAnyObjectByType<DollController>();
         if (doll != null && dollMarkerPrefab != null)
         {
-            if (dollMarker == null) dollMarker = Instantiate(dollMarkerPrefab, mapArea, false);
+            if (dollMarker == null)
+            {
+                dollMarker = Instantiate(dollMarkerPrefab, mapArea, false);
+                dollMarker.gameObject.name = "Map Princess Marker";
+            }
+            dollMarker.color = UIThemeRuntime.PrincessMarker;
             PlaceMarker(dollMarker, doll.transform.position);
         }
         else if (dollMarker != null) dollMarker.gameObject.SetActive(false);
@@ -357,6 +377,7 @@ public class WorldMapOverlay : MonoBehaviour
             {
                 marker = Instantiate(enemyMarkerPrefab, mapArea, false);
                 marker.gameObject.name = "Map Enemy Marker";
+                marker.color = UIThemeRuntime.EnemyMarker;
                 enemyMarkers[id] = marker;
             }
             marker.gameObject.SetActive(true);
@@ -375,6 +396,7 @@ public class WorldMapOverlay : MonoBehaviour
             {
                 marker = Instantiate(servantMarkerPrefab, mapArea, false);
                 marker.gameObject.name = "Map Servant Marker";
+                marker.color = UIThemeRuntime.ServantMarker;
                 servantMarkers[id] = marker;
             }
             marker.gameObject.SetActive(true);

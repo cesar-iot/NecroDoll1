@@ -95,20 +95,20 @@ public class InventorySlotView : MonoBehaviour, IPointerEnterHandler, IPointerEx
     {
         if (background == null) return;
         if (!HasItem)
-            background.color = new Color(0.075f, 0.075f, 0.095f, 0.92f);
+            background.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceInset, 0.92f);
         else if (dragging)
-            background.color = new Color(0.22f, 0.18f, 0.24f, 0.45f);
+            background.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceRaised, 0.45f);
         else
-            background.color = new Color(0.17f, 0.15f, 0.20f, 1f);
+            background.color = UIThemeRuntime.SurfaceRaised;
     }
 
     private static Color GetKindColor(int kind)
     {
         switch (kind)
         {
-            case 0: return new Color(0.98f, 0.76f, 0.48f, 1f);
-            case 1: return new Color(0.66f, 0.82f, 0.95f, 1f);
-            case 2: return new Color(0.79f, 0.72f, 0.94f, 1f);
+            case 0: return UIThemeRuntime.Gold;
+            case 1: return UIThemeRuntime.AccentLavender;
+            case 2: return UIThemeRuntime.AccentRose;
             default: return Color.clear;
         }
     }

@@ -205,7 +205,7 @@ public class SettingsControlsUI : MonoBehaviour
         panelRect.offsetMin = Vector2.zero;
         panelRect.offsetMax = Vector2.zero;
         Image panelBackground = generatedControlsPanel.GetComponent<Image>();
-        panelBackground.color = new Color(0.055f, 0.025f, 0.045f, 0.98f);
+        panelBackground.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.Panel, 0.98f);
         panelBackground.raycastTarget = true;
 
         TMP_Text title = CreateText(generatedControlsPanel.transform, "Keyboard Controls Title", "COMMANDES CLAVIER", 24, TextAlignmentOptions.MidlineLeft);
@@ -234,7 +234,7 @@ public class SettingsControlsUI : MonoBehaviour
         scrollRect.offsetMin = Vector2.zero;
         scrollRect.offsetMax = Vector2.zero;
         Image scrollBackground = scrollObject.GetComponent<Image>();
-        scrollBackground.color = new Color(0.10f, 0.045f, 0.075f, 0.55f);
+        scrollBackground.color = UIThemeRuntime.WithAlpha(UIThemeRuntime.SurfaceInset, 0.72f);
 
         GameObject viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
         viewportObject.transform.SetParent(scrollObject.transform, false);
@@ -325,7 +325,7 @@ public class SettingsControlsUI : MonoBehaviour
             keyLabel = labelObject.GetComponent<TMP_Text>();
             keyLabel.alignment = TextAlignmentOptions.Center;
             keyLabel.fontSize = 17f;
-            keyLabel.color = Color.white;
+            keyLabel.color = UIThemeRuntime.TextPrimary;
         }
         keyLabel.text = GameInputBindings.GetKeyDisplayName(GameInputBindings.GetKey(action));
         button.onClick.RemoveAllListeners();
@@ -398,7 +398,7 @@ public class SettingsControlsUI : MonoBehaviour
         text.text = value;
         text.fontSize = fontSize;
         text.alignment = alignment;
-        text.color = new Color(1f, 0.90f, 0.95f, 1f);
+        text.color = UIThemeRuntime.TextPrimary;
         if (TMP_Settings.defaultFontAsset != null) text.font = TMP_Settings.defaultFontAsset;
         return text;
     }
@@ -408,14 +408,17 @@ public class SettingsControlsUI : MonoBehaviour
         GameObject obj = new GameObject(objectName, typeof(RectTransform), typeof(Image), typeof(Button));
         obj.transform.SetParent(parent, false);
         Image image = obj.GetComponent<Image>();
-        image.color = new Color(0.63f, 0.20f, 0.38f, 0.98f);
+        image.color = UIThemeRuntime.ButtonNormal;
         Button button = obj.GetComponent<Button>();
         button.targetGraphic = image;
         ColorBlock colors = button.colors;
-        colors.normalColor = new Color(0.74f, 0.27f, 0.45f, 1f);
-        colors.highlightedColor = new Color(0.95f, 0.48f, 0.65f, 1f);
-        colors.pressedColor = new Color(0.50f, 0.12f, 0.28f, 1f);
-        colors.selectedColor = colors.highlightedColor;
+        colors.normalColor = UIThemeRuntime.ButtonNormal;
+        colors.highlightedColor = UIThemeRuntime.ButtonHover;
+        colors.pressedColor = UIThemeRuntime.ButtonPressed;
+        colors.selectedColor = UIThemeRuntime.ButtonHover;
+        colors.disabledColor = UIThemeRuntime.ButtonDisabled;
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.12f;
         button.colors = colors;
         TMP_Text label = CreateText(obj.transform, "Label", "Rebind", 16, TextAlignmentOptions.Center);
         RectTransform labelRect = label.GetComponent<RectTransform>();
