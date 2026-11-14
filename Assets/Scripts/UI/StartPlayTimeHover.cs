@@ -40,7 +40,15 @@ public class StartPlayTimeHover : MonoBehaviour,
             return;
         }
 
-        tooltipText.text = PlayTimeManager.Instance.GetFormattedPlayTime();
+        int day = 1;
+        if (SaveManager.Instance != null && SaveManager.Instance.CurrentSave != null)
+        {
+            SaveData save = SaveManager.Instance.CurrentSave;
+            if (save.hasWorldDayCount)
+                day = Mathf.Max(1, save.worldDayCount);
+        }
+
+        tooltipText.text = $"Day {day:00} - {PlayTimeManager.Instance.GetFormattedPlayTime()}";
         tooltipObject.SetActive(true);
     }
 
