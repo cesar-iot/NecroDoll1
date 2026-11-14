@@ -820,6 +820,20 @@ namespace Project.DollCreatorStandalone
             }
         }
 
+        /// <summary>
+        /// Loads a pool preset as a starting point for a new character.
+        /// The source entry keeps its original ID and is never overwritten by this draft.
+        /// </summary>
+        public bool LoadPresetAsNewCharacter(string sourcePath)
+        {
+            if (!LoadCharacter(sourcePath)) return false;
+
+            characterId = Guid.NewGuid().ToString("N");
+            LastSavedPath = string.Empty;
+            currentAppearanceHasPoolIdentity = false;
+            return true;
+        }
+
         public bool ImportCharacter(string sourcePath)
         {
             if (!LoadCharacter(sourcePath)) return false;
