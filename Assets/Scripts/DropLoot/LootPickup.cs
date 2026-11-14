@@ -22,7 +22,7 @@ public class LootPickup : MonoBehaviour
     [Header("INTERACTION")]
     [Tooltip("Portée horizontale mesurée depuis le collider le plus proche, comme les interactions du lit, du cercueil et du Core.")]
     [SerializeField, Min(0f)] private float pickupRange = 3f;
-    [Tooltip("Écart vertical maximal entre les pieds de Princess et le pivot du pickup.")]
+    [Tooltip("Écart vertical maximal entre les pieds de Doll et le pivot du pickup.")]
     [SerializeField, Min(0f)] private float verticalPickupRange = 1.25f;
     [SerializeField] private bool availableAtStart = true;
 
@@ -119,11 +119,11 @@ public class LootPickup : MonoBehaviour
         if (player != null)
             return;
 
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
+        DollController doll = FindAnyObjectByType<DollController>();
 
-        if (princess != null)
+        if (doll != null)
         {
-            player = princess.transform;
+            player = doll.transform;
             return;
         }
 

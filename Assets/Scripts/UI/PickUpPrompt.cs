@@ -337,10 +337,10 @@ public class PickupPrompt : MonoBehaviour
             return playerTransform;
 
         playerTransform = null;
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess != null)
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll != null)
         {
-            playerTransform = princess.transform;
+            playerTransform = doll.transform;
             return playerTransform;
         }
 

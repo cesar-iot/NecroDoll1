@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class PrincessExperience : MonoBehaviour
+public class DollExperience : MonoBehaviour
 {
     [Header("LEVEL")]
     [SerializeField, Min(1)] private int startingLevel = 1;
@@ -11,7 +11,7 @@ public class PrincessExperience : MonoBehaviour
     private float currentXP;
     private float requiredXP;
 
-    private PrincessHealth princessHealth;
+    private DollHealth dollHealth;
     private bool loadedFromSave;
 
     private void Awake()
@@ -19,7 +19,7 @@ public class PrincessExperience : MonoBehaviour
         currentLevel = Mathf.Max(1, startingLevel);
         currentXP = 0f;
         requiredXP = Mathf.Max(1f, startingRequiredXP);
-        princessHealth = GetComponent<PrincessHealth>();
+        dollHealth = GetComponent<DollHealth>();
     }
 
     private void Start()
@@ -57,10 +57,10 @@ public class PrincessExperience : MonoBehaviour
     {
         currentLevel++;
         requiredXP *= Mathf.Max(1.01f, xpGrowth);
-        Debug.Log("LEVEL UP! Princess is now level " + currentLevel);
+        Debug.Log("LEVEL UP! Doll is now level " + currentLevel);
 
-        if (princessHealth != null)
-            princessHealth.RefreshUpgrades();
+        if (dollHealth != null)
+            dollHealth.RefreshUpgrades();
     }
 
     public void LoadFromSave(SaveData data)
@@ -68,7 +68,7 @@ public class PrincessExperience : MonoBehaviour
         if (data == null || loadedFromSave)
             return;
 
-        if (data.hasPrincessExperience)
+        if (data.hasDollExperience)
         {
             currentLevel = Mathf.Max(Mathf.Max(1, startingLevel), data.playerLevel);
             currentXP = Mathf.Max(0f, data.playerExperience);
@@ -108,7 +108,7 @@ public class PrincessExperience : MonoBehaviour
         if (data == null || !loadedFromSave)
             return;
 
-        data.hasPrincessExperience = true;
+        data.hasDollExperience = true;
         data.playerLevel = currentLevel;
         data.playerExperience = currentXP;
         data.playerRequiredXP = requiredXP;

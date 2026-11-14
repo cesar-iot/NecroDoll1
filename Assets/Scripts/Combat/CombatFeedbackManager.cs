@@ -306,10 +306,10 @@ public sealed class CombatFeedbackManager : MonoBehaviour
     public static Transform ResolveActorRoot(Transform candidate)
     {
         if (candidate == null) return null;
-        PrincessController princess = candidate.GetComponentInParent<PrincessController>();
-        if (princess != null) return princess.transform;
-        PrincessHealth princessHealth = candidate.GetComponentInParent<PrincessHealth>();
-        if (princessHealth != null) return princessHealth.transform;
+        DollController doll = candidate.GetComponentInParent<DollController>();
+        if (doll != null) return doll.transform;
+        DollHealth dollHealth = candidate.GetComponentInParent<DollHealth>();
+        if (dollHealth != null) return dollHealth.transform;
         EnemyHealth enemy = candidate.GetComponentInParent<EnemyHealth>();
         if (enemy != null) return enemy.transform;
         ServantController servant = candidate.GetComponentInParent<ServantController>();
@@ -322,7 +322,7 @@ public sealed class CombatFeedbackManager : MonoBehaviour
     private static bool IsCombatCharacter(Transform actor)
     {
         if (actor == null) return false;
-        return actor.GetComponent<PrincessController>() != null || actor.GetComponent<PrincessHealth>() != null ||
+        return actor.GetComponent<DollController>() != null || actor.GetComponent<DollHealth>() != null ||
                actor.GetComponent<EnemyHealth>() != null || actor.GetComponent<ServantController>() != null ||
                actor.GetComponent<CrowController>() != null;
     }
@@ -366,11 +366,11 @@ public sealed class CombatFeedbackManager : MonoBehaviour
         GUILayout.Label("COMBAT DIAGNOSTICS  [F3]  — acteurs actifs : " + combatActors.Count);
         GUILayout.Label("Dernier impact : " + lastCombatEvent);
         GUILayout.Label("Dernier profil : " + lastCombatProfileName);
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess != null)
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll != null)
         {
-            string lockInfo = princess.LockedTarget != null ? princess.LockedTarget.name : "aucune";
-            GUILayout.Label("Princess : combat=" + CombatFeedbackManager.IsActorInCombat(princess.transform) +
+            string lockInfo = doll.LockedTarget != null ? doll.LockedTarget.name : "aucune";
+            GUILayout.Label("Doll : combat=" + CombatFeedbackManager.IsActorInCombat(doll.transform) +
                 ", cible verrouillée=" + lockInfo + ", TAB=" + ServantSystem.IsCommandMode);
         }
         CathedralMenuUI coreUI = FindAnyObjectByType<CathedralMenuUI>();

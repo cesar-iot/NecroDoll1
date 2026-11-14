@@ -15,7 +15,7 @@ public class MaterialLootPickup : MonoBehaviour
     [Header("INTERACTION")]
     [Tooltip("Portée horizontale mesurée depuis le collider le plus proche, comme les autres interactions.")]
     [SerializeField, Min(0f)] private float pickupRange = 3f;
-    [Tooltip("Écart vertical maximal entre les pieds de Princess et le pivot du pickup.")]
+    [Tooltip("Écart vertical maximal entre les pieds de Doll et le pivot du pickup.")]
     [SerializeField, Min(0f)] private float verticalPickupRange = 1.25f;
     [SerializeField] private Transform player;
 
@@ -103,10 +103,10 @@ public class MaterialLootPickup : MonoBehaviour
 
     private void FindPlayer()
     {
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess != null)
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll != null)
         {
-            player = princess.transform;
+            player = doll.transform;
             return;
         }
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");

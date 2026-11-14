@@ -994,7 +994,7 @@ MonoBehaviour:
   retryButton: {fileID: 328593710}
   quitButton: {fileID: 1463824944}
   coreDiedText: Core died
-  princessDiedText: Princess died
+  dollDiedText: Doll died
   unknownCauseText: Game Over
   mainMenuSceneName: MainTitle
   gameplaySceneName: Main

@@ -1,12 +1,12 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Updates the scene-authored Princess health Image fill and/or Slider; creates no HUD.</summary>
-public class PrincessHealthBar : MonoBehaviour
+/// <summary>Updates the scene-authored Doll health Image fill and/or Slider; creates no HUD.</summary>
+public class DollHealthBar : MonoBehaviour
 {
     [SerializeField] private Image fill;
     [SerializeField] private Slider slider;
-    private PrincessHealth princessHealth;
+    private DollHealth dollHealth;
 
     public bool HasValidBinding =>
         (fill != null && fill.gameObject.activeInHierarchy) ||
@@ -19,7 +19,7 @@ public class PrincessHealthBar : MonoBehaviour
     private void Update()
     {
         if (fill == null || slider == null) ResolveBindings();
-        if (princessHealth == null) ResolveHealth();
+        if (dollHealth == null) ResolveHealth();
         UpdateHealthBar();
     }
 
@@ -76,13 +76,13 @@ public class PrincessHealthBar : MonoBehaviour
 
     private void ResolveHealth()
     {
-        if (princessHealth == null) princessHealth = FindAnyObjectByType<PrincessHealth>();
+        if (dollHealth == null) dollHealth = FindAnyObjectByType<DollHealth>();
     }
 
     private void UpdateHealthBar()
     {
-        if (princessHealth == null) return;
-        float percent = princessHealth.GetHealthPercent();
+        if (dollHealth == null) return;
+        float percent = dollHealth.GetHealthPercent();
         if (slider != null) slider.normalizedValue = percent;
         if (fill != null && !IsManagedBySlider()) fill.fillAmount = percent;
     }

@@ -41,7 +41,7 @@ public class WaveManager : MonoBehaviour
     [Tooltip("Adds this many to the engagement group requirement for each subsequent wave.")]
     [SerializeField, Min(0)] private int additionalGroupSizePerWave = 1;
     [SerializeField, Min(2)] private int maximumGroupSizeToEngage = 12;
-    [Tooltip("Radius around the Core (or Princess if the Core is unavailable) used to compare local attackers against defenders.")]
+    [Tooltip("Radius around the Core (or Doll if the Core is unavailable) used to compare local attackers against defenders.")]
     [SerializeField, Min(1f)] private float retreatPerimeterRadius = 22f;
     [SerializeField, Min(0.1f)] private float retreatEvaluationInterval = 0.75f;
 
@@ -462,10 +462,10 @@ public class WaveManager : MonoBehaviour
         if (ShouldEnemyWaitForGroup(currentWave)) return;
 
         CathedralCore core = FindAnyObjectByType<CathedralCore>();
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
+        DollController doll = FindAnyObjectByType<DollController>();
         Vector3 perimeterCenter;
         if (core != null && !core.IsDestroyed()) perimeterCenter = core.transform.position;
-        else if (princess != null) perimeterCenter = princess.transform.position;
+        else if (doll != null) perimeterCenter = doll.transform.position;
         else return;
 
         float radius = Mathf.Max(1f, retreatPerimeterRadius);
@@ -489,15 +489,15 @@ public class WaveManager : MonoBehaviour
                 servantsInPerimeter++;
         }
 
-        int princessInPerimeter = 0;
-        PrincessHealth princessHealth = princess != null ? princess.GetComponent<PrincessHealth>() : null;
-        if (princess != null && (princessHealth == null || !princessHealth.IsDead()) &&
-            PlanarDistanceSquared(princess.transform.position, perimeterCenter) <= radiusSquared)
-            princessInPerimeter = 1;
+        int dollInPerimeter = 0;
+        DollHealth dollHealth = doll != null ? doll.GetComponent<DollHealth>() : null;
+        if (doll != null && (dollHealth == null || !dollHealth.IsDead()) &&
+            PlanarDistanceSquared(doll.transform.position, perimeterCenter) <= radiusSquared)
+            dollInPerimeter = 1;
 
-        int defenders = servantsInPerimeter + princessInPerimeter;
+        int defenders = servantsInPerimeter + dollInPerimeter;
         // The defenders are considered stronger only when their local count is strictly greater
-        // than the enemy count, matching the requested "servants + Princess" comparison.
+        // than the enemy count, matching the requested "servants + Doll" comparison.
         if (defenders <= enemiesInPerimeter.Count) return;
 
         foreach (EnemyHealth enemy in enemiesInPerimeter)

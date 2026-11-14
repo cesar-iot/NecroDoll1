@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -14,7 +15,8 @@ public class WorldMapOverlay : MonoBehaviour
     [Header("UI QUE TU AS CRÉÉE")]
     [SerializeField] private GameObject mapPanel;
     [SerializeField] private RectTransform mapArea;
-    [SerializeField] private Image princessMarkerPrefab;
+    [FormerlySerializedAs("princessMarkerPrefab")]
+    [SerializeField] private Image dollMarkerPrefab;
     [SerializeField] private Image enemyMarkerPrefab;
     [SerializeField] private Image servantMarkerPrefab;
     [Tooltip("Facultatif. Si vide, le marqueur du serviteur est réutilisé avec une teinte orange pour représenter le Core.")]
@@ -30,7 +32,7 @@ public class WorldMapOverlay : MonoBehaviour
     [Header("TOUCHE")]
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.2f;
 
-    private Image princessMarker;
+    private Image dollMarker;
     private Image coreMarker;
     private bool usingFallbackCoreMarker;
     private readonly Dictionary<EntityId, Image> enemyMarkers = new Dictionary<EntityId, Image>();
@@ -46,8 +48,8 @@ public class WorldMapOverlay : MonoBehaviour
         MenuInputController.EnsureExistsForMenus();
         if (mapArea == null || mapPanel == null)
             LogSetupError("MapPanel ou MapArea n'est pas assigné. Crée-les dans ton Canvas et relie-les dans l'Inspector.");
-        else if (princessMarkerPrefab == null || enemyMarkerPrefab == null || servantMarkerPrefab == null)
-            LogSetupError("Assigne les 3 prefabs Image (princesse, ennemi, servant) pour afficher les marqueurs sur la carte.");
+        else if (dollMarkerPrefab == null || enemyMarkerPrefab == null || servantMarkerPrefab == null)
+            LogSetupError("Assigne les 3 prefabs Image (dolle, ennemi, servant) pour afficher les marqueurs sur la carte.");
     }
 
     private void Update()
@@ -120,13 +122,13 @@ public class WorldMapOverlay : MonoBehaviour
         else if (coreMarker != null)
             coreMarker.gameObject.SetActive(false);
 
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess != null && princessMarkerPrefab != null)
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll != null && dollMarkerPrefab != null)
         {
-            if (princessMarker == null) princessMarker = Instantiate(princessMarkerPrefab, mapArea, false);
-            PlaceMarker(princessMarker, princess.transform.position);
+            if (dollMarker == null) dollMarker = Instantiate(dollMarkerPrefab, mapArea, false);
+            PlaceMarker(dollMarker, doll.transform.position);
         }
-        else if (princessMarker != null) princessMarker.gameObject.SetActive(false);
+        else if (dollMarker != null) dollMarker.gameObject.SetActive(false);
 
         EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
         HashSet<EntityId> liveEnemyIds = new HashSet<EntityId>();

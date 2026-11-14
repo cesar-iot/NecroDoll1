@@ -1287,7 +1287,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3058002178340377885, guid: 97dca8144450411458d101e8e850d81f, type: 3}
       propertyPath: m_Name
-      value: PrincessHealthBar
+      value: DollHealthBar
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3689,19 +3689,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcf6b96896636e1488bcd6c621ed362f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeManager
-  princessDamageBaseCost: 30
-  princessHealthBaseCost: 30
+  dollDamageBaseCost: 30
+  dollHealthBaseCost: 30
   servantDamageBaseCost: 40
   servantHealthBaseCost: 40
   servantCapacityBaseCost: 60
   costMultiplier: 1.5
-  princessDamageLevel: 0
-  princessHealthLevel: 0
+  dollDamageLevel: 0
+  dollHealthLevel: 0
   servantDamageLevel: 0
   servantHealthLevel: 0
   servantCapacityLevel: 0
-  princessDamageBonus: 5
-  princessHealthBonus: 20
+  dollDamageBonus: 5
+  dollHealthBonus: 20
   servantDamageBonus: 5
   servantHealthBonus: 15
 --- !u!1 &1267572252
@@ -4169,9 +4169,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ServantSystem
   baseCapacity: 3
-  capacityPerPrincessLevel: 1
+  capacityPerDollLevel: 1
   startingCorruptionPower: 1
-  corruptionPowerPerPrincessLevel: 0.25
+  corruptionPowerPerDollLevel: 0.25
   commandDistance: 200
   commandLayers:
     serializedVersion: 2
@@ -4337,7 +4337,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorldMapOverlay
   mapPanel: {fileID: 1744157947}
   mapArea: {fileID: 2086151595}
-  princessMarkerPrefab: {fileID: 1058328913}
+  dollMarkerPrefab: {fileID: 1058328913}
   enemyMarkerPrefab: {fileID: 1967958395}
   servantMarkerPrefab: {fileID: 1628750603}
   coreMarkerPrefab: {fileID: 0}

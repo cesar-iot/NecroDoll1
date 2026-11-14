@@ -93,7 +93,7 @@ public class AttackHitboxVisualizer : MonoBehaviour
         instance.ShowSphere(position, radius, color, duration);
     }
 
-    public static void ShowPrincessHitbox(
+    public static void ShowDollHitbox(
         Vector3 position,
         float radius,
         float duration = -1f

@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -19,7 +20,8 @@ public class GameOverSceneController : MonoBehaviour
 
     [Header("Cause labels")]
     [SerializeField] private string coreDiedText = "Core died";
-    [SerializeField] private string princessDiedText = "Princess died";
+    [FormerlySerializedAs("princessDiedText")]
+    [SerializeField] private string dollDiedText = "Doll died";
     [SerializeField] private string unknownCauseText = "Game Over";
 
     [Header("Scene names — must match Build Profiles > Scene List")]
@@ -122,8 +124,8 @@ public class GameOverSceneController : MonoBehaviour
 
         if (ContainsAny(reason, "core", "noyau", "cathedral"))
             displayReason = coreDiedText;
-        else if (ContainsAny(reason, "princess", "princesse"))
-            displayReason = princessDiedText;
+        else if (ContainsAny(reason, "doll", "dolle"))
+            displayReason = dollDiedText;
         else if (!string.IsNullOrWhiteSpace(reason))
             displayReason = reason;
 

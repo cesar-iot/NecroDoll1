@@ -2,7 +2,7 @@
 
 ## Direction retenue
 
-- Doll est le personnage de référence du Creator autonome. Princess reste indépendant.
+- Doll est le personnage unique utilisé par le Creator et le gameplay.
 - L'interface et la disposition de la scène sont conservées.
 - La bibliothèque, les prefabs, matériaux, textures et miniatures restent assignés manuellement dans l'Inspector. Aucun asset n'est généré ou détecté automatiquement.
 - Les couleurs des vêtements/accessoires combinent une palette globale et des overrides par asset. Les cheveux utilisent leur shader dédié.

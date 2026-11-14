@@ -80,8 +80,8 @@ public sealed class CombatStatusController : MonoBehaviour
 
     private void CancelCurrentAttackForStatus()
     {
-        PrincessController princess = GetComponent<PrincessController>();
-        if (princess != null) princess.CancelAttackForStatus();
+        DollController doll = GetComponent<DollController>();
+        if (doll != null) doll.CancelAttackForStatus();
         EnemyHealth enemy = GetComponent<EnemyHealth>();
         if (enemy != null) enemy.CancelAttackForStatus();
         ServantController servant = GetComponent<ServantController>();
@@ -119,8 +119,8 @@ public sealed class CombatStatusController : MonoBehaviour
 
     private bool IsDead()
     {
-        PrincessHealth princess = GetComponent<PrincessHealth>();
-        if (princess != null) return princess.IsDead();
+        DollHealth doll = GetComponent<DollHealth>();
+        if (doll != null) return doll.IsDead();
         EnemyHealth enemy = GetComponent<EnemyHealth>();
         if (enemy != null) return enemy.IsDead();
         ServantController servant = GetComponent<ServantController>();
@@ -136,8 +136,8 @@ public sealed class CombatStatusController : MonoBehaviour
         // another hit-stop, hit-stun, or recursive status application on every tick.
         CombatFeedbackManager.ReportCombatActivity(source);
         CombatFeedbackManager.ReportCombatActivity(transform);
-        PrincessHealth princess = GetComponent<PrincessHealth>();
-        if (princess != null) { princess.TakeStatusDamage(amount); return; }
+        DollHealth doll = GetComponent<DollHealth>();
+        if (doll != null) { doll.TakeStatusDamage(amount); return; }
         EnemyHealth enemy = GetComponent<EnemyHealth>();
         if (enemy != null) { enemy.TakeStatusDamage(amount); return; }
         ServantController servant = GetComponent<ServantController>();

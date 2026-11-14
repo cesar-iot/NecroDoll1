@@ -4,24 +4,24 @@ using System;
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
     public int version = CurrentVersion;
 
-    public bool hasPrincessPosition;
-    public float princessX, princessY, princessZ;
-    public float princessYaw;
+    public bool hasDollPosition;
+    public float dollX, dollY, dollZ;
+    public float dollYaw;
     public bool hasCameraView;
     public float cameraYaw;
     public float cameraPitch = 15f;
 
-    public bool hasPrincessExperience;
+    public bool hasDollExperience;
     public int playerLevel = 1;
     public float playerExperience;
     public float playerRequiredXP = 100f;
 
-    public bool hasPrincessHealth;
-    public float princessCurrentHealth = 100f;
-    public bool princessWasDead;
+    public bool hasDollHealth;
+    public float dollCurrentHealth = 100f;
+    public bool dollWasDead;
 
     public bool hasWaveProgress;
     public int currentWave;
@@ -70,8 +70,8 @@ public class SaveData
     public CorruptibleBodySaveState[] corruptibleBodies = new CorruptibleBodySaveState[0];
 
     public bool hasUpgradeProgress;
-    public int upgradePrincessDamageLevel;
-    public int upgradePrincessHealthLevel;
+    public int upgradeDollDamageLevel;
+    public int upgradeDollHealthLevel;
     public int upgradeServantDamageLevel;
     public int upgradeServantHealthLevel;
     public int upgradeServantCapacityLevel;

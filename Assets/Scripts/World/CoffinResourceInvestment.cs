@@ -21,7 +21,7 @@ public class CoffinResourceInvestment : MonoBehaviour
 
     [Header("INTERACTION")]
     [SerializeField, Min(0.5f)] private float interactionRange = 2.5f;
-    [Tooltip("Tolerance verticale entre les pieds de Princess et ce point. Assigne un point près de la face accessible du cercueil.")]
+    [Tooltip("Tolerance verticale entre les pieds de Doll et ce point. Assigne un point près de la face accessible du cercueil.")]
     [SerializeField, Min(0f)] private float verticalInteractionRange = 1.25f;
     [SerializeField] private Transform interactionPoint;
     [SerializeField] private bool pauseGameWhileOpen = false;
@@ -333,7 +333,7 @@ public class CoffinResourceInvestment : MonoBehaviour
             return;
         }
 
-        bool inRange = IsPrincessInRange();
+        bool inRange = IsDollInRange();
         if (inRange)
         {
             string keyName = GameInputBindings.GetKeyDisplayName(GameInputBindings.GetKey(GameplayAction.OpenCoffin));
@@ -345,15 +345,15 @@ public class CoffinResourceInvestment : MonoBehaviour
 
         bool pressed = GameInputBindings.WasPressedThisFrame(GameplayAction.OpenCoffin);
         if (pressed && inRange) OpenMenu();
-        else if (pressed && debugInteraction) Debug.LogWarning("CoffinResourceInvestment : touche pressée mais Princess est hors de portée. Vérifie Interaction Point, Horizontal Range et Vertical Range.", this);
+        else if (pressed && debugInteraction) Debug.LogWarning("CoffinResourceInvestment : touche pressée mais Doll est hors de portée. Vérifie Interaction Point, Horizontal Range et Vertical Range.", this);
     }
 
-    private bool IsPrincessInRange()
+    private bool IsDollInRange()
     {
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess == null) return false;
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll == null) return false;
         Transform point = interactionPoint != null ? interactionPoint : transform;
-        return WorldInteractionUtility.IsWithinRange(princess.transform, point, interactionRange, verticalInteractionRange);
+        return WorldInteractionUtility.IsWithinRange(doll.transform, point, interactionRange, verticalInteractionRange);
     }
 
     private void ResolveInteractionPoint()

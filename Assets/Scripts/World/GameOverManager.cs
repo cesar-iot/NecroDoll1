@@ -69,7 +69,7 @@ public class GameOverManager : MonoBehaviour
         loadingGameOverScene = true;
         IsGameOver = true;
         CurrentReason = string.IsNullOrWhiteSpace(reason)
-            ? "La princesse ou le noyau de la cathédrale a été détruit."
+            ? "La dolle ou le noyau de la cathédrale a été détruit."
             : reason;
 
         // Commit the death state while the gameplay scene and its health components still exist.

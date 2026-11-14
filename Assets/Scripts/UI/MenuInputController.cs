@@ -10,7 +10,7 @@ using UnityEngine.InputSystem.UI;
 public class MenuInputController : MonoBehaviour
 {
     private static MenuInputController instance;
-    private PrincessController cachedPrincess;
+    private DollController cachedDoll;
     private CursorLockMode lastLockMode = (CursorLockMode)(-1);
     private bool lastCursorVisible;
     [Header("CURSEUR GLOBAL — assigner sur le MenuInputController de la scène de démarrage")]
@@ -24,7 +24,7 @@ public class MenuInputController : MonoBehaviour
     private static int escapeConsumedFrame = -1;
     private static bool repairingEventSystems;
 
-    // Command mode releases the cursor and blocks princess movement, but MUST NOT pause the world.
+    // Command mode releases the cursor and blocks doll movement, but MUST NOT pause the world.
     public static bool IsGameplayOverlayOpen =>
         CathedralMenuUI.IsOpen || InventoryUI.IsOpen || PauseManager.IsPaused ||
         BedSleepInteraction.IsMenuOpen || CoffinResourceInvestment.IsMenuOpen || ServantSystem.IsCommandMode || WorldMapOverlay.IsOpen || GameOverManager.IsGameOver;
@@ -32,7 +32,7 @@ public class MenuInputController : MonoBehaviour
     public static bool IsSimulationPaused =>
         CathedralMenuUI.IsOpen || InventoryUI.ShouldPauseSimulation || PauseManager.IsPaused ||
         BedSleepInteraction.ShouldPauseSimulation || CoffinResourceInvestment.ShouldPauseSimulation ||
-        (GameOverManager.IsGameOver && instance != null && instance.cachedPrincess != null && instance.cachedPrincess.isActiveAndEnabled) ||
+        (GameOverManager.IsGameOver && instance != null && instance.cachedDoll != null && instance.cachedDoll.isActiveAndEnabled) ||
         CombatFeedbackManager.IsHitStopActive;
 
     public static bool ShouldBlockPlayerControls => IsGameplayOverlayOpen;
@@ -200,7 +200,7 @@ public class MenuInputController : MonoBehaviour
 
     private void Update()
     {
-        if (cachedPrincess == null || !cachedPrincess.isActiveAndEnabled) RefreshPlayerCache();
+        if (cachedDoll == null || !cachedDoll.isActiveAndEnabled) RefreshPlayerCache();
         if (EventSystem.current == null || EventSystem.current.GetComponent<InputSystemUIInputModule>() == null)
             EnsureEventSystem();
         RefreshTimeScalePolicy();
@@ -209,17 +209,17 @@ public class MenuInputController : MonoBehaviour
 
     private void RefreshPlayerCache()
     {
-        cachedPrincess = FindAnyObjectByType<PrincessController>();
+        cachedDoll = FindAnyObjectByType<DollController>();
     }
 
     private void ApplyCursorPolicy(bool force)
     {
         ApplyCustomCursor();
-        bool hasPlayer = cachedPrincess != null && cachedPrincess.isActiveAndEnabled;
+        bool hasPlayer = cachedDoll != null && cachedDoll.isActiveAndEnabled;
         if (!hasPlayer)
         {
             RefreshPlayerCache();
-            hasPlayer = cachedPrincess != null && cachedPrincess.isActiveAndEnabled;
+            hasPlayer = cachedDoll != null && cachedDoll.isActiveAndEnabled;
         }
         bool releaseCursor = !hasPlayer || IsGameplayOverlayOpen;
         CursorLockMode wantedLock = releaseCursor ? CursorLockMode.None : CursorLockMode.Locked;

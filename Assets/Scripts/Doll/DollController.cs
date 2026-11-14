@@ -6,7 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 
 [RequireComponent(typeof(CharacterController))]
-public class PrincessController : MonoBehaviour
+public class DollController : MonoBehaviour
 {
     [Header("MOVEMENT")]
     [SerializeField, Min(0f)] private float moveSpeed = 7f;
@@ -44,11 +44,11 @@ public class PrincessController : MonoBehaviour
     [SerializeField, Min(0.5f)] private float cameraDistance = 5f;
     [SerializeField] private float cameraHeight = 2.5f;
     [Header("CAMERA — FOLLOW FLUIDE / CADRAGE LIBRE")]
-    [Tooltip("Temps de suivi de la position de Princess. 0 = suivi immédiat ; les rotations souris restent immédiates dans tous les cas.")]
+    [Tooltip("Temps de suivi de la position de Doll. 0 = suivi immédiat ; les rotations souris restent immédiates dans tous les cas.")]
     [SerializeField, Min(0f)] private float cameraFollowSmoothTime = 0.12f;
-    [Tooltip("Décalage de cadrage fixe en espace monde. Un Y positif place Princess un peu plus bas dans l'image.")]
+    [Tooltip("Décalage de cadrage fixe en espace monde. Un Y positif place Doll un peu plus bas dans l'image.")]
     [SerializeField] private Vector3 cameraFocusOffset = new Vector3(0f, 0.25f, 0f);
-    [Tooltip("La caméra regarde légèrement devant Princess dans le sens du mouvement, sans verrouillage au centre de l'écran. 0 désactive l'anticipation.")]
+    [Tooltip("La caméra regarde légèrement devant Doll dans le sens du mouvement, sans verrouillage au centre de l'écran. 0 désactive l'anticipation.")]
     [SerializeField, Min(0f)] private float cameraLookAheadDistance = 0.85f;
     [SerializeField, Min(0f)] private float cameraLookAheadSmoothTime = 0.18f;
     [Header("CAMERA CONTEXTUELLE — CIBLE / COMBAT")]
@@ -196,13 +196,13 @@ public class PrincessController : MonoBehaviour
 
     [Header("MOVESETS — BASE / AXE / SHOVEL / UMBRELLA")]
     [Tooltip("Default moveset selector. With no profile assigned, existing Inspector combat values are preserved.")]
-    [SerializeField] private PrincessMovesetType startingMoveset = PrincessMovesetType.Base;
-    [SerializeField] private PrincessMovesetDefinition baseMovesetProfile;
-    [SerializeField] private PrincessMovesetDefinition axeMovesetProfile;
-    [SerializeField] private PrincessMovesetDefinition shovelMovesetProfile;
-    [SerializeField] private PrincessMovesetDefinition umbrellaMovesetProfile;
-    public PrincessMovesetType CurrentMoveset => currentMoveset;
-    private PrincessMovesetType currentMoveset = PrincessMovesetType.Base;
+    [SerializeField] private DollMovesetType startingMoveset = DollMovesetType.Base;
+    [SerializeField] private DollMovesetDefinition baseMovesetProfile;
+    [SerializeField] private DollMovesetDefinition axeMovesetProfile;
+    [SerializeField] private DollMovesetDefinition shovelMovesetProfile;
+    [SerializeField] private DollMovesetDefinition umbrellaMovesetProfile;
+    public DollMovesetType CurrentMoveset => currentMoveset;
+    private DollMovesetType currentMoveset = DollMovesetType.Base;
     private CombatTuning inspectorCombatTuning;
     private bool hasCapturedInspectorCombatTuning;
 
@@ -248,7 +248,7 @@ public class PrincessController : MonoBehaviour
     private bool isSpecialAttacking;
     private CombatAttackProfile activeAttackProfile;
     [Header("ANIMATION BRIDGE")]
-    [Tooltip("Si activé, PrincessController ajoute CharacterAnimatorBridge au runtime s'il est absent. Décochez cette option si vous préférez ajouter le bridge vous-même sur le prefab et lui assigner l'Animator exact.")]
+    [Tooltip("Si activé, DollController ajoute CharacterAnimatorBridge au runtime s'il est absent. Décochez cette option si vous préférez ajouter le bridge vous-même sur le prefab et lui assigner l'Animator exact.")]
     [SerializeField] private bool autoAddAnimatorBridge = true;
     private CharacterAnimatorBridge animatorBridge;
     private readonly RaycastHit[] cameraCollisionHits = new RaycastHit[32];
@@ -300,7 +300,7 @@ public class PrincessController : MonoBehaviour
                 Mathf.Abs(legacyCapsule.radius - characterController.radius) > 0.05f ||
                 (legacyCapsule.center - characterController.center).sqrMagnitude > 0.01f)
             {
-                Debug.LogWarning("PrincessController : un ancien CapsuleCollider a des dimensions différentes du CharacterController. Le CharacterController de l'Inspector est conservé ; ajuste Center/Height/Radius dessus si nécessaire. Le CapsuleCollider hérité va être retiré.", this);
+                Debug.LogWarning("DollController : un ancien CapsuleCollider a des dimensions différentes du CharacterController. Le CharacterController de l'Inspector est conservé ; ajuste Center/Height/Radius dessus si nécessaire. Le CapsuleCollider hérité va être retiré.", this);
             }
             legacyCapsule.enabled = false;
             Destroy(legacyCapsule);
@@ -324,10 +324,10 @@ public class PrincessController : MonoBehaviour
         verticalVelocity = 0f;
 
         // Locomotion is owned by CharacterController. Do not forcibly change every Animator
-        // below Princess: a separate jiggle/secondary rig may have its own Animator. Root Motion
+        // below Doll: a separate jiggle/secondary rig may have its own Animator. Root Motion
         // policy is handled only by the explicitly resolved Animator on CharacterAnimatorBridge.
 
-        // Keep the root CharacterController as the Princess's single body collider.
+        // Keep the root CharacterController as the Doll's single body collider.
         // Non-convex child mesh colliders can interfere with the character hull, so preserve
         // the earlier cleanup for those legacy model colliders. Child Rigidbody components
         // are deliberately left alone for optional jiggle/secondary-animation systems.
@@ -387,25 +387,25 @@ public class PrincessController : MonoBehaviour
         groundVStartup = value.groundStartup; groundVRecovery = value.groundRecovery;
     }
 
-    private PrincessMovesetDefinition GetMovesetProfile(PrincessMovesetType moveset)
+    private DollMovesetDefinition GetMovesetProfile(DollMovesetType moveset)
     {
         switch (moveset)
         {
-            case PrincessMovesetType.Axe: return axeMovesetProfile;
-            case PrincessMovesetType.Shovel: return shovelMovesetProfile;
-            case PrincessMovesetType.Umbrella: return umbrellaMovesetProfile;
+            case DollMovesetType.Axe: return axeMovesetProfile;
+            case DollMovesetType.Shovel: return shovelMovesetProfile;
+            case DollMovesetType.Umbrella: return umbrellaMovesetProfile;
             default: return baseMovesetProfile;
         }
     }
 
-    private void ApplyMovesetProfile(PrincessMovesetType moveset)
+    private void ApplyMovesetProfile(DollMovesetType moveset)
     {
         if (hasCapturedInspectorCombatTuning)
             ApplyCombatTuning(inspectorCombatTuning);
 
-        PrincessMovesetDefinition profile = GetMovesetProfile(moveset);
+        DollMovesetDefinition profile = GetMovesetProfile(moveset);
         if (profile != null && profile.MovesetType != moveset)
-            Debug.LogWarning("PrincessController: le profil assigné au slot " + moveset + " est marqué " + profile.MovesetType + ". Vérifie les références Moveset Profile dans l'Inspector.", this);
+            Debug.LogWarning("DollController: le profil assigné au slot " + moveset + " est marqué " + profile.MovesetType + ". Vérifie les références Moveset Profile dans l'Inspector.", this);
         if (profile != null)
         {
             attack1Move = profile.Attack1Move; attack1Duration = profile.Attack1Duration;
@@ -429,7 +429,7 @@ public class PrincessController : MonoBehaviour
     }
 
     /// <summary>Public hook for future weapon/material logic; unassigned profiles preserve current Inspector tuning.</summary>
-    public void SetMoveset(PrincessMovesetType moveset)
+    public void SetMoveset(DollMovesetType moveset)
     {
         if (currentMoveset == moveset) return;
         currentMoveset = moveset;
@@ -484,7 +484,7 @@ public class PrincessController : MonoBehaviour
         if (animatorBridge != null)
         {
             animatorBridge.ResetAfterSceneRestore((int)currentMoveset, isGrounded);
-            // If a save captured Princess in the air, re-enter the air state instead of
+            // If a save captured Doll in the air, re-enter the air state instead of
             // replaying stale jump triggers/attack state from the previous scene.
             if (!isGrounded)
                 animatorBridge.SetTrigger("Jump");
@@ -504,7 +504,7 @@ public class PrincessController : MonoBehaviour
         if (cameraTransform == null)
         {
             Debug.LogError(
-                "PrincessController: Assign Camera Transform in the Inspector."
+                "DollController: Assign Camera Transform in the Inspector."
             );
             enabled = false;
             return;
@@ -539,14 +539,14 @@ public class PrincessController : MonoBehaviour
         RefreshCrosshairVisibility();
         RefreshCommandModeVisual();
 
-        // Freeze Princess at the exact world position captured when TAB command mode opens.
+        // Freeze Doll at the exact world position captured when TAB command mode opens.
         // No normal movement/gravity is integrated during this period.
         bool commandModeNow = ServantSystem.IsCommandMode;
         if (commandModeNow && !wasInCommandMode)
         {
             // A mantle coroutine writes Transform.position directly, so cancel it before
             // capturing TAB's exact XYZ lock. Do not leave a delayed coroutine teleporting
-            // Princess to a ledge after command mode closes.
+            // Doll to a ledge after command mode closes.
             if (isLedgeMantling && ledgeMantleCoroutine != null)
                 StopCoroutine(ledgeMantleCoroutine);
             ledgeMantleCoroutine = null;
@@ -576,7 +576,7 @@ public class PrincessController : MonoBehaviour
             return;
 
         // Menus stop horizontal input but CharacterController still needs gravity
-        // integration so Princess remains grounded and does not float while an overlay is open.
+        // integration so Doll remains grounded and does not float while an overlay is open.
         // Exception: while TAB is active her height stays locked, so gravity must not run.
         if (CathedralMenuUI.IsOpen || InventoryUI.IsOpen || BedSleepInteraction.IsMenuOpen || CoffinResourceInvestment.IsMenuOpen || WorldMapOverlay.IsOpen)
         {
@@ -592,7 +592,7 @@ public class PrincessController : MonoBehaviour
         HandleTargetLockInput();
         UpdateLockedTargetFacing();
 
-        // TAB has priority over every traversal state so Princess never moves while issuing orders.
+        // TAB has priority over every traversal state so Doll never moves while issuing orders.
         if (ServantSystem.IsCommandMode)
         {
             HoldCommandModePosition();
@@ -758,7 +758,7 @@ public class PrincessController : MonoBehaviour
         for (int i = 0; i < hits.Length; i++)
         {
             Collider hitCollider = hits[i].collider;
-            if (hitCollider == null || hitCollider.isTrigger || IsPrincessOrUnitCollider(hitCollider)) continue;
+            if (hitCollider == null || hitCollider.isTrigger || IsDollOrUnitCollider(hitCollider)) continue;
             if (hits[i].normal.y < 0.45f) continue;
             float footGap = bounds.min.y - hits[i].point.y;
             // A nearby floor is not the same as grounded. The former 0.22 m acceptance
@@ -771,11 +771,11 @@ public class PrincessController : MonoBehaviour
         return false;
     }
 
-    private static bool IsPrincessOrUnitCollider(Collider col)
+    private static bool IsDollOrUnitCollider(Collider col)
     {
         if (col == null) return true;
         Transform hitTransform = col.transform;
-        return hitTransform.GetComponentInParent<PrincessController>() != null ||
+        return hitTransform.GetComponentInParent<DollController>() != null ||
                hitTransform.GetComponentInParent<ServantController>() != null ||
                hitTransform.GetComponentInParent<EnemyHealth>() != null ||
                hitTransform.GetComponentInParent<CorruptibleObject>() != null ||
@@ -832,7 +832,7 @@ public class PrincessController : MonoBehaviour
         if (crosshairCanvas == null)
         {
             runtimeCrosshairCanvasObject = new GameObject(
-                "Princess Crosshair Canvas",
+                "Doll Crosshair Canvas",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             crosshairCanvas = runtimeCrosshairCanvasObject.GetComponent<Canvas>();
             crosshairCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -845,7 +845,7 @@ public class PrincessController : MonoBehaviour
         }
         else if (crosshairCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
         {
-            Debug.LogWarning("PrincessController : Crosshair Canvas devrait être en Screen Space - Overlay. Un crosshair dans un Canvas World Space peut ne pas rester centré à l'écran.", this);
+            Debug.LogWarning("DollController : Crosshair Canvas devrait être en Screen Space - Overlay. Un crosshair dans un Canvas World Space peut ne pas rester centré à l'écran.", this);
         }
 
         crosshairInstance = Instantiate(crosshairPrefab, crosshairCanvas.transform, false);
@@ -853,7 +853,7 @@ public class PrincessController : MonoBehaviour
         RectTransform rect = crosshairInstance.GetComponent<RectTransform>();
         if (rect == null)
         {
-            Debug.LogError("PrincessController : Crosshair Prefab doit être un élément UI avec RectTransform.", crosshairPrefab);
+            Debug.LogError("DollController : Crosshair Prefab doit être un élément UI avec RectTransform.", crosshairPrefab);
             Destroy(crosshairInstance);
             crosshairInstance = null;
             return;
@@ -1218,7 +1218,7 @@ public class PrincessController : MonoBehaviour
         int mask = enemyLayer.value == 0 ? Physics.DefaultRaycastLayers : enemyLayer.value;
         Collider[] hits = Physics.OverlapSphere(impactCenter, groundVImpactRadius, mask, QueryTriggerInteraction.Collide);
         HashSet<EnemyHealth> affected = new HashSet<EnemyHealth>();
-        float damageBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetPrincessDamageBonus() : 0f;
+        float damageBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetDollDamageBonus() : 0f;
         float damage = Mathf.Max(0f, groundVImpactDamage + damageBonus);
 
         foreach (Collider hit in hits)
@@ -1226,16 +1226,16 @@ public class PrincessController : MonoBehaviour
             EnemyHealth enemy = hit.GetComponentInParent<EnemyHealth>();
             if (enemy == null || enemy.IsDead() || !affected.Add(enemy)) continue;
 
-            Vector3 fromPrincess = enemy.transform.position - transform.position;
-            fromPrincess.y = 0f;
-            if (fromPrincess.sqrMagnitude > 0.01f && Vector3.Dot(transform.forward, fromPrincess.normalized) < 0.05f)
+            Vector3 fromDoll = enemy.transform.position - transform.position;
+            fromDoll.y = 0f;
+            if (fromDoll.sqrMagnitude > 0.01f && Vector3.Dot(transform.forward, fromDoll.normalized) < 0.05f)
                 continue;
             // The sphere already tests the real 3D hit volume. Compare collider feet, not prefab pivots,
             // so character models with offset roots can still be hit on the same floor.
             if (CombatVerticalUtility.FootHeightDifference(enemy.transform, transform) > groundVVerticalTolerance)
                 continue;
 
-            Vector3 launchDirection = fromPrincess.sqrMagnitude > 0.01f ? fromPrincess.normalized : transform.forward;
+            Vector3 launchDirection = fromDoll.sqrMagnitude > 0.01f ? fromDoll.normalized : transform.forward;
             float healthBefore = enemy.GetCurrentHealth();
             enemy.TakeDamage(damage, launchDirection, false, activeAttackProfile, transform);
             HealFromDamage(Mathf.Min(healthBefore, damage));
@@ -1247,7 +1247,7 @@ public class PrincessController : MonoBehaviour
     private void HealFromDamage(float actualDamage)
     {
         if (actualDamage <= 0f || lifeStealPercent <= 0f) return;
-        PrincessHealth health = GetComponent<PrincessHealth>();
+        DollHealth health = GetComponent<DollHealth>();
         if (health != null) health.Heal(actualDamage * lifeStealPercent);
     }
 
@@ -1342,7 +1342,7 @@ public class PrincessController : MonoBehaviour
 
         HashSet<EnemyHealth> affectedEnemies = new HashSet<EnemyHealth>();
         float damageBonus = UpgradeManager.Instance != null
-            ? UpgradeManager.Instance.GetPrincessDamageBonus()
+            ? UpgradeManager.Instance.GetDollDamageBonus()
             : 0f;
         float finalDamage = Mathf.Max(0f, diveImpactDamage + damageBonus);
 
@@ -1356,7 +1356,7 @@ public class PrincessController : MonoBehaviour
             direction.y = 0f;
             float distance = direction.magnitude;
 
-            // A broad 180-degree area in front of the Princess, not behind her.
+            // A broad 180-degree area in front of the Doll, not behind her.
             if (distance > diveImpactRadius)
                 continue;
             if (distance > 0.15f && Vector3.Dot(transform.forward, direction.normalized) < 0f)
@@ -1469,7 +1469,7 @@ public class PrincessController : MonoBehaviour
         float damageBonus = 0f;
 
         if (UpgradeManager.Instance != null)
-            damageBonus = UpgradeManager.Instance.GetPrincessDamageBonus();
+            damageBonus = UpgradeManager.Instance.GetDollDamageBonus();
 
         switch (attackNumber)
         {
@@ -1540,7 +1540,7 @@ public class PrincessController : MonoBehaviour
             Vector3.up * attackHeight +
             transform.forward * range;
 
-        AttackHitboxVisualizer.ShowPrincessHitbox(
+        AttackHitboxVisualizer.ShowDollHitbox(
             attackCenter,
             attackRadius,
             hitboxVisualDuration
@@ -1629,7 +1629,7 @@ public class PrincessController : MonoBehaviour
         float upward = upwardForce >= 0f ? upwardForce : hitKnockbackUpwardForce;
         float stun = stunDuration >= 0f ? stunDuration : hitStunDuration;
 
-        // TAB keeps Princess frozen in place: show the stun but apply no knockback,
+        // TAB keeps Doll frozen in place: show the stun but apply no knockback,
         // otherwise she would be launched (or fall) the moment TAB closes.
         if (ServantSystem.IsCommandMode)
         {

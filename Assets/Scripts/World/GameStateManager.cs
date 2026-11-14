@@ -16,7 +16,7 @@ public class GameStateManager : MonoBehaviour
 
     public void DefeatPlayer()
     {
-        DefeatPlayer("La princesse ou le noyau de la cathédrale a été détruit.");
+        DefeatPlayer("La dolle ou le noyau de la cathédrale a été détruit.");
     }
 
     public void DefeatPlayer(string reason)

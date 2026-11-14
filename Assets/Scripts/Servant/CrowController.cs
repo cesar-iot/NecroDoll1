@@ -29,7 +29,7 @@ public class CrowController : MonoBehaviour
     [Header("SELECTION")]
     [SerializeField] private GameObject selectionRing;
 
-    private PrincessController princess;
+    private DollController doll;
     private EnemyHealth currentEnemy;
 
     private float currentHealth;
@@ -59,7 +59,7 @@ public class CrowController : MonoBehaviour
 
     private void Start()
     {
-        princess = FindAnyObjectByType<PrincessController>();
+        doll = FindAnyObjectByType<DollController>();
 
         if (selectionRing != null)
             selectionRing.SetActive(false);
@@ -71,11 +71,11 @@ public class CrowController : MonoBehaviour
         if (isDead || Time.timeScale <= 0f || PauseManager.IsPaused || GameOverManager.IsGameOver)
             return;
 
-        if (princess == null)
+        if (doll == null)
         {
-            princess = FindAnyObjectByType<PrincessController>();
+            doll = FindAnyObjectByType<DollController>();
 
-            if (princess == null)
+            if (doll == null)
                 return;
         }
 
@@ -103,11 +103,11 @@ public class CrowController : MonoBehaviour
 
         if (currentEnemy == null)
         {
-            FlyAroundPrincess();
+            FlyAroundDoll();
         }
     }
 
-    private void FlyAroundPrincess()
+    private void FlyAroundDoll()
     {
         orbitAngle += orbitSpeed * Time.deltaTime;
 
@@ -125,7 +125,7 @@ public class CrowController : MonoBehaviour
             * heightVariation;
 
         Vector3 center =
-            princess.transform.position;
+            doll.transform.position;
 
         Vector3 targetPosition =
             center +

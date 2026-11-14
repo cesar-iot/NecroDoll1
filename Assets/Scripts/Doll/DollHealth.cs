@@ -1,8 +1,8 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>Princess health, upgrade-aware maximum health and persisted death state.</summary>
-public class PrincessHealth : MonoBehaviour
+/// <summary>Doll health, upgrade-aware maximum health and persisted death state.</summary>
+public class DollHealth : MonoBehaviour
 {
     [Header("HEALTH")]
     [SerializeField, Min(1f)] private float baseMaxHealth = 100f;
@@ -27,10 +27,10 @@ public class PrincessHealth : MonoBehaviour
             UpgradeManager.Instance.LoadFromSave(data);
 
         ApplyUpgrades();
-        if (data != null && data.hasPrincessHealth)
+        if (data != null && data.hasDollHealth)
         {
-            currentHealth = Mathf.Clamp(data.princessCurrentHealth, 0f, maxHealth);
-            isDead = data.princessWasDead || currentHealth <= 0f;
+            currentHealth = Mathf.Clamp(data.dollCurrentHealth, 0f, maxHealth);
+            isDead = data.dollWasDead || currentHealth <= 0f;
         }
         else
         {
@@ -42,7 +42,7 @@ public class PrincessHealth : MonoBehaviour
         if (isDead)
         {
             currentHealth = 0f;
-            GameOverManager.TriggerGameOver("La princesse était déjà morte dans la sauvegarde.");
+            GameOverManager.TriggerGameOver("La dolle était déjà morte dans la sauvegarde.");
         }
         else if (pendingDamage > 0f)
         {
@@ -60,7 +60,7 @@ public class PrincessHealth : MonoBehaviour
 
     private void ApplyUpgrades()
     {
-        float bonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetPrincessHealthBonus() : 0f;
+        float bonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetDollHealthBonus() : 0f;
         maxHealth = Mathf.Max(1f, baseMaxHealth + bonus);
     }
 
@@ -95,8 +95,8 @@ public class PrincessHealth : MonoBehaviour
         if (isDead || damage <= 0f) return;
         // Dash serves as the optional precision dodge. Only direct hits are avoided; periodic
         // status damage deliberately uses TakeStatusDamage and is not suppressed here.
-        PrincessController controller = GetComponent<PrincessController>();
-        if (controller == null) controller = GetComponentInParent<PrincessController>();
+        DollController controller = GetComponent<DollController>();
+        if (controller == null) controller = GetComponentInParent<DollController>();
         if (controller != null && controller.TryAvoidIncomingDamage()) return;
         if (!initialized)
         {
@@ -128,7 +128,7 @@ public class PrincessHealth : MonoBehaviour
         }
         else
         {
-            PrincessController controller = GetComponent<PrincessController>();
+            DollController controller = GetComponent<DollController>();
             if (controller != null)
             {
                 Vector3 pushDirection = transform.position - hitSourcePosition;
@@ -153,11 +153,11 @@ public class PrincessHealth : MonoBehaviour
         if (isDead) return;
         isDead = true;
         currentHealth = 0f;
-        Debug.LogError("GAME OVER : la princesse a été vaincue.");
+        Debug.LogError("GAME OVER : la dolle a été vaincue.");
         if (GameStateManager.Instance != null)
-            GameStateManager.Instance.DefeatPlayer("La princesse a été vaincue.");
+            GameStateManager.Instance.DefeatPlayer("La dolle a été vaincue.");
         else
-            GameOverManager.TriggerGameOver("La princesse a été vaincue.");
+            GameOverManager.TriggerGameOver("La dolle a été vaincue.");
         SaveManager.Instance?.SaveGame();
     }
 
@@ -184,9 +184,9 @@ public class PrincessHealth : MonoBehaviour
     public void WriteToSave(SaveData data)
     {
         if (data == null || !initialized) return;
-        data.hasPrincessHealth = true;
-        data.princessCurrentHealth = currentHealth;
-        data.princessWasDead = isDead;
+        data.hasDollHealth = true;
+        data.dollCurrentHealth = currentHealth;
+        data.dollWasDead = isDead;
     }
 
     public float GetCurrentHealth() => currentHealth;

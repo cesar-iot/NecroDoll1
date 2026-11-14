@@ -60,7 +60,7 @@ public class SaveManager : MonoBehaviour
             return;
 
         // Do not count title/GameOver time toward the gameplay checkpoint interval.
-        if (FindAnyObjectByType<PrincessController>() == null)
+        if (FindAnyObjectByType<DollController>() == null)
         {
             autoSaveTimer = 0f;
             return;
@@ -92,11 +92,11 @@ public class SaveManager : MonoBehaviour
         if (IsRestoringScene || GameOverManager.IsGameOver)
             return false;
 
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess == null) return false;
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll == null) return false;
 
-        PrincessHealth princessHealth = princess.GetComponent<PrincessHealth>();
-        if (princessHealth != null && princessHealth.IsDead()) return false;
+        DollHealth dollHealth = doll.GetComponent<DollHealth>();
+        if (dollHealth != null && dollHealth.IsDead()) return false;
 
         CathedralCore core = FindAnyObjectByType<CathedralCore>();
         if (core != null && core.IsDestroyed()) return false;
@@ -107,7 +107,7 @@ public class SaveManager : MonoBehaviour
     private static bool IsSafeRetryState(SaveData data)
     {
         if (data == null) return false;
-        if (data.hasPrincessHealth && (data.princessWasDead || data.princessCurrentHealth <= 0f)) return false;
+        if (data.hasDollHealth && (data.dollWasDead || data.dollCurrentHealth <= 0f)) return false;
         if (data.hasCoreState && (data.coreDestroyed || data.coreCurrentHealth <= 0f)) return false;
         return true;
     }
@@ -156,7 +156,7 @@ public class SaveManager : MonoBehaviour
         if (!File.Exists(RetryCheckpointPath)) return false;
         try
         {
-            SaveData candidate = JsonUtility.FromJson<SaveData>(File.ReadAllText(RetryCheckpointPath));
+            SaveData candidate = DeserializeSaveData(File.ReadAllText(RetryCheckpointPath));
             if (candidate == null) return false;
             MigrateSaveIfNeeded(candidate);
             NormalizeSave(candidate);
@@ -174,7 +174,7 @@ public class SaveManager : MonoBehaviour
         {
             try
             {
-                SaveData fallback = JsonUtility.FromJson<SaveData>(File.ReadAllText(BackupPath));
+                SaveData fallback = DeserializeSaveData(File.ReadAllText(BackupPath));
                 if (fallback != null)
                 {
                     MigrateSaveIfNeeded(fallback);
@@ -193,7 +193,7 @@ public class SaveManager : MonoBehaviour
 
         try
         {
-            SaveData checkpoint = JsonUtility.FromJson<SaveData>(File.ReadAllText(RetryCheckpointPath));
+            SaveData checkpoint = DeserializeSaveData(File.ReadAllText(RetryCheckpointPath));
             if (checkpoint == null) throw new Exception("Le fichier checkpoint est vide ou invalide.");
             MigrateSaveIfNeeded(checkpoint);
             NormalizeSave(checkpoint);
@@ -290,16 +290,16 @@ public class SaveManager : MonoBehaviour
 
         // Do not capture an empty/non-gameplay scene (for example MainTitle).
         // Otherwise an autosave from the title screen could erase the saved world-loot snapshot.
-        bool gameplaySceneLoaded = FindAnyObjectByType<PrincessController>() != null;
+        bool gameplaySceneLoaded = FindAnyObjectByType<DollController>() != null;
         if (captureLiveScene && !IsRestoringScene && gameplaySceneLoaded)
         {
-            CapturePrincessTransform();
-            CapturePrincessCamera();
+            CaptureDollTransform();
+            CaptureDollCamera();
             CaptureFlesh();
             CaptureInventory();
             CaptureCoreState();
-            CapturePrincessExperience();
-            CapturePrincessHealth();
+            CaptureDollExperience();
+            CaptureDollHealth();
             CaptureUpgradeProgress();
             CaptureWaveProgress();
             CaptureWorldTime();
@@ -376,7 +376,7 @@ public class SaveManager : MonoBehaviour
 
         try
         {
-            SaveData loaded = JsonUtility.FromJson<SaveData>(File.ReadAllText(sourcePath));
+            SaveData loaded = DeserializeSaveData(File.ReadAllText(sourcePath));
             if (loaded == null)
                 throw new Exception("Le fichier de sauvegarde est vide ou invalide.");
 
@@ -395,7 +395,7 @@ public class SaveManager : MonoBehaviour
             {
                 try
                 {
-                    SaveData backup = JsonUtility.FromJson<SaveData>(File.ReadAllText(BackupPath));
+                    SaveData backup = DeserializeSaveData(File.ReadAllText(BackupPath));
                     if (backup == null) throw new Exception("Sauvegarde de secours invalide.");
                     MigrateSaveIfNeeded(backup);
                     NormalizeSave(backup);
@@ -416,15 +416,44 @@ public class SaveManager : MonoBehaviour
         }
     }
 
+    // Reads both the current Doll save keys and the legacy Princess keys.
+    // This keeps existing local saves compatible while the gameplay code is renamed.
+    private static SaveData DeserializeSaveData(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+
+        string[,] legacyKeys =
+        {
+            { "hasPrincessPosition", "hasDollPosition" },
+            { "princessX", "dollX" },
+            { "princessY", "dollY" },
+            { "princessZ", "dollZ" },
+            { "princessYaw", "dollYaw" },
+            { "hasPrincessExperience", "hasDollExperience" },
+            { "hasPrincessHealth", "hasDollHealth" },
+            { "princessCurrentHealth", "dollCurrentHealth" },
+            { "princessWasDead", "dollWasDead" },
+            { "upgradePrincessDamageLevel", "upgradeDollDamageLevel" },
+            { "upgradePrincessHealthLevel", "upgradeDollHealthLevel" }
+        };
+
+        for (int i = 0; i < legacyKeys.GetLength(0); i++)
+        {
+            json = json.Replace("\"" + legacyKeys[i, 0] + "\"", "\"" + legacyKeys[i, 1] + "\"");
+        }
+
+        return JsonUtility.FromJson<SaveData>(json);
+    }
+
     private void MigrateSaveIfNeeded(SaveData data)
     {
         if (data.version < 2)
         {
-            data.hasPrincessExperience = false;
+            data.hasDollExperience = false;
             data.playerLevel = 1;
             data.playerExperience = 0f;
             data.playerRequiredXP = 100f;
-            data.hasPrincessHealth = false;
+            data.hasDollHealth = false;
             data.hasCoreState = false;
             data.hasUpgradeProgress = false;
             data.hasCathedralMenuProgress = false;
@@ -447,7 +476,7 @@ public class SaveManager : MonoBehaviour
             data.corruptibleBodies = new CorruptibleBodySaveState[0];
             data.hasDanger = false;
             data.danger = 0f;
-            data.princessWasDead = false;
+            data.dollWasDead = false;
             data.coreDestroyed = false;
         }
         // Version 4 added combat cooldown snapshots. Missing fields stay false/zero,
@@ -563,20 +592,20 @@ public class SaveManager : MonoBehaviour
         catch (Exception e) { Debug.LogError("Impossible de supprimer la sauvegarde : " + e.Message); }
     }
 
-    public void SavePrincessPosition(Vector3 position)
+    public void SaveDollPosition(Vector3 position)
     {
         if (CurrentSave == null) CurrentSave = new SaveData();
-        CurrentSave.princessX = position.x;
-        CurrentSave.princessY = position.y;
-        CurrentSave.princessZ = position.z;
-        CurrentSave.hasPrincessPosition = true;
+        CurrentSave.dollX = position.x;
+        CurrentSave.dollY = position.y;
+        CurrentSave.dollZ = position.z;
+        CurrentSave.hasDollPosition = true;
         SaveGameInternal(false);
     }
 
-    public Vector3 GetSavedPrincessPosition()
+    public Vector3 GetSavedDollPosition()
     {
         if (CurrentSave == null) return Vector3.zero;
-        return new Vector3(CurrentSave.princessX, CurrentSave.princessY, CurrentSave.princessZ);
+        return new Vector3(CurrentSave.dollX, CurrentSave.dollY, CurrentSave.dollZ);
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -603,8 +632,8 @@ public class SaveManager : MonoBehaviour
             yield break;
         }
 
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess == null)
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll == null)
         {
             // A menu/title scene has no live player. Keep a pending new-game reset for
             // the next gameplay scene instead of consuming it on the wrong scene.
@@ -613,12 +642,12 @@ public class SaveManager : MonoBehaviour
             yield break;
         }
 
-        if (CurrentSave.hasPrincessPosition && !pendingNewGameInitialization)
+        if (CurrentSave.hasDollPosition && !pendingNewGameInitialization)
         {
-            Vector3 p = GetSavedPrincessPosition();
-            Quaternion savedRotation = Quaternion.Euler(0f, CurrentSave.princessYaw, 0f);
-            CharacterController characterController = princess.GetComponent<CharacterController>();
-            Rigidbody legacyBody = princess.GetComponent<Rigidbody>();
+            Vector3 p = GetSavedDollPosition();
+            Quaternion savedRotation = Quaternion.Euler(0f, CurrentSave.dollYaw, 0f);
+            CharacterController characterController = doll.GetComponent<CharacterController>();
+            Rigidbody legacyBody = doll.GetComponent<Rigidbody>();
             bool controllerWasEnabled = characterController != null && characterController.enabled;
             if (characterController != null) characterController.enabled = false;
 
@@ -634,35 +663,35 @@ public class SaveManager : MonoBehaviour
             }
             else
             {
-                princess.transform.SetPositionAndRotation(p, savedRotation);
+                doll.transform.SetPositionAndRotation(p, savedRotation);
                 // In this branch the legacy body is either absent or kinematic. Do not assign
                 // velocity to a kinematic Rigidbody; dynamic bodies were handled above.
             }
 
             if (characterController != null) characterController.enabled = controllerWasEnabled;
-            princess.SyncFacingYawFromCurrentRotation();
+            doll.SyncFacingYawFromCurrentRotation();
             Physics.SyncTransforms();
         }
         else
         {
             // New Game must reset live HP explicitly as well as clearing the JSON flag.
-            // This also covers a Princess object that a project happens to keep alive across scenes.
+            // This also covers a Doll object that a project happens to keep alive across scenes.
             if (pendingNewGameInitialization)
             {
                 if (UpgradeManager.Instance != null) UpgradeManager.Instance.ResetForNewGame();
-                PrincessExperience experience = princess.GetComponent<PrincessExperience>();
+                DollExperience experience = doll.GetComponent<DollExperience>();
                 if (experience != null) experience.ResetForNewGame();
-                PrincessHealth health = princess.GetComponent<PrincessHealth>();
+                DollHealth health = doll.GetComponent<DollHealth>();
                 if (health != null) health.ResetForNewGame();
             }
-            CapturePrincessTransform();
+            CaptureDollTransform();
             WriteFile(CurrentSave);
         }
 
         // Rebuild transient locomotion and Animator state after any scene restore/teleport.
-        // This prevents a saved mid-jump or interrupted attack from leaving Princess in a stale pose.
+        // This prevents a saved mid-jump or interrupted attack from leaving Doll in a stale pose.
         Physics.SyncTransforms();
-        princess.ResetAfterSceneRestore();
+        doll.ResetAfterSceneRestore();
 
         // WaveManager finishes entity reconciliation at about 0.8 seconds; don't release
         // save capture earlier, or an action could overwrite a partially restored snapshot.
@@ -691,22 +720,22 @@ public class SaveManager : MonoBehaviour
         IsRestoringScene = false;
     }
 
-    private void CapturePrincessTransform()
+    private void CaptureDollTransform()
     {
         if (CurrentSave == null) return;
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess == null) return;
-        Vector3 p = princess.transform.position;
-        CurrentSave.princessX = p.x; CurrentSave.princessY = p.y; CurrentSave.princessZ = p.z;
-        CurrentSave.princessYaw = princess.transform.eulerAngles.y;
-        CurrentSave.hasPrincessPosition = true;
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll == null) return;
+        Vector3 p = doll.transform.position;
+        CurrentSave.dollX = p.x; CurrentSave.dollY = p.y; CurrentSave.dollZ = p.z;
+        CurrentSave.dollYaw = doll.transform.eulerAngles.y;
+        CurrentSave.hasDollPosition = true;
     }
 
-    private void CapturePrincessCamera()
+    private void CaptureDollCamera()
     {
         if (CurrentSave == null) return;
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess != null) princess.WriteCameraToSave(CurrentSave);
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll != null) doll.WriteCameraToSave(CurrentSave);
     }
 
     private void CaptureFlesh()
@@ -726,14 +755,14 @@ public class SaveManager : MonoBehaviour
         CathedralCore core = FindAnyObjectByType<CathedralCore>();
         if (core != null) core.WriteToSave(CurrentSave);
     }
-    private void CapturePrincessExperience()
+    private void CaptureDollExperience()
     {
-        PrincessExperience experience = FindAnyObjectByType<PrincessExperience>();
+        DollExperience experience = FindAnyObjectByType<DollExperience>();
         if (experience != null) experience.WriteToSave(CurrentSave);
     }
-    private void CapturePrincessHealth()
+    private void CaptureDollHealth()
     {
-        PrincessHealth health = FindAnyObjectByType<PrincessHealth>();
+        DollHealth health = FindAnyObjectByType<DollHealth>();
         if (health != null) health.WriteToSave(CurrentSave);
     }
     private void CaptureUpgradeProgress()

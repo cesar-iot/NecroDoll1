@@ -25,7 +25,7 @@ public class CorruptibleObject : MonoBehaviour
     [SerializeField] private GameObject servantPrefab;
     [SerializeField] private Vector3 servantSpawnOffset = new Vector3(0f, 0.1f, 0f);
 
-    private PrincessController princess;
+    private DollController doll;
     private bool hasBeenCorrupted;
     private Transform bodyRootOverride;
     private Transform physicsConfiguredRoot;
@@ -39,7 +39,7 @@ public class CorruptibleObject : MonoBehaviour
 
     private void Start()
     {
-        princess = FindAnyObjectByType<PrincessController>();
+        doll = FindAnyObjectByType<DollController>();
         ResolveServantPrefab();
         if (enableBodyPhysics) ConfigureBodyPhysics();
     }
@@ -146,10 +146,10 @@ public class CorruptibleObject : MonoBehaviour
             return;
 
         lastCorruptionInputFrame = Time.frameCount;
-        if (princess == null) princess = FindAnyObjectByType<PrincessController>();
-        if (princess == null) return;
+        if (doll == null) doll = FindAnyObjectByType<DollController>();
+        if (doll == null) return;
 
-        CorruptibleObject nearest = FindNearestBodyInRange(princess.transform.position);
+        CorruptibleObject nearest = FindNearestBodyInRange(doll.transform.position);
         if (nearest != null)
             nearest.TryCorrupt();
     }

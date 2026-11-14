@@ -203,7 +203,7 @@ public static class GroundMovementUtility
         if (actor != null && (hitTransform == actor || hitTransform.IsChildOf(actor))) return true;
         if (hitTransform.GetComponentInParent<EnemyHealth>() != null) return true;
         if (hitTransform.GetComponentInParent<ServantController>() != null) return true;
-        if (hitTransform.GetComponentInParent<PrincessController>() != null) return true;
+        if (hitTransform.GetComponentInParent<DollController>() != null) return true;
         if (hitTransform.GetComponentInParent<LootPickup>() != null) return true;
         if (hitTransform.GetComponentInParent<MaterialLootPickup>() != null) return true;
         if (hitTransform.GetComponentInParent<CorruptibleObject>() != null) return true;

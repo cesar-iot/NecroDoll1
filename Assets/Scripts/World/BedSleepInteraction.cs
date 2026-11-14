@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -12,7 +13,7 @@ public class BedSleepInteraction : MonoBehaviour
     public static bool IsMenuOpen { get; private set; }
     public static bool ShouldPauseSimulation => IsMenuOpen && activeMenuBed != null && activeMenuBed.pauseGameWhileConfirming;
     public static bool ShouldReserveInteractKey => IsMenuOpen ||
-        (focusedBed != null && focusedBed.princessInRange && PickupPrompt.IsCurrentOwner(focusedBed) &&
+        (focusedBed != null && focusedBed.dollInRange && PickupPrompt.IsCurrentOwner(focusedBed) &&
          !PauseManager.IsPaused && !CathedralMenuUI.IsOpen && !InventoryUI.IsOpen && !CoffinResourceInvestment.IsMenuOpen && !ServantSystem.IsCommandMode && !WorldMapOverlay.IsOpen && !GameOverManager.IsGameOver);
 
     private static BedSleepInteraction focusedBed;
@@ -29,12 +30,13 @@ public class BedSleepInteraction : MonoBehaviour
     [Header("INTERACTION")]
     [Tooltip("Distance horizontale maximale (plan XZ).")]
     [SerializeField, Min(0.5f)] private float interactionRange = 2.5f;
-    [Tooltip("Écart vertical maximal entre les pieds de Princess et le point d'interaction (plafonné à 1,25 m pour empêcher les interactions à travers les étages).")]
+    [Tooltip("Écart vertical maximal entre les pieds de Doll et le point d'interaction (plafonné à 1,25 m pour empêcher les interactions à travers les étages).")]
     [SerializeField, Range(0.25f, 1.25f)] private float verticalInteractionRange = 0.9f;
-    [Tooltip("Place ce Transform près du côté du lit où Princess doit se tenir, idéalement à hauteur de ses pieds.")]
+    [Tooltip("Place ce Transform près du côté du lit où Doll doit se tenir, idéalement à hauteur de ses pieds.")]
     [SerializeField] private Transform interactionPoint;
-    [Tooltip("Optional. Leave empty to find the PrincessController automatically.")]
-    [SerializeField] private PrincessController princess;
+    [Tooltip("Optional. Leave empty to find the DollController automatically.")]
+    [FormerlySerializedAs("princess")]
+    [SerializeField] private DollController doll;
 
     [Header("YOUR EXISTING UI — ASSIGN IN INSPECTOR")]
     [SerializeField] private GameObject sleepConfirmationPanel;
@@ -46,7 +48,7 @@ public class BedSleepInteraction : MonoBehaviour
     [SerializeField] private bool pauseGameWhileConfirming = true;
     [SerializeField] private bool debugInteraction = false;
 
-    private bool princessInRange;
+    private bool dollInRange;
     private void Awake()
     {
         ResolveInteractionPoint();
@@ -67,7 +69,7 @@ public class BedSleepInteraction : MonoBehaviour
 
     private void Update()
     {
-        if (princess == null) princess = FindAnyObjectByType<PrincessController>();
+        if (doll == null) doll = FindAnyObjectByType<DollController>();
         ResolveInteractionPoint();
 
         if (IsMenuOpen && activeMenuBed == this)
@@ -79,13 +81,13 @@ public class BedSleepInteraction : MonoBehaviour
             return;
         }
 
-        if (!MenuInputController.CanUseWorldInteractions || princess == null)
+        if (!MenuInputController.CanUseWorldInteractions || doll == null)
         {
-            princessInRange = false;
+            dollInRange = false;
             PickupPrompt.HideHintFor(this);
             if (focusedBed == this) focusedBed = null;
             if (debugInteraction && GameInputBindings.WasPressedThisFrame(GameInputBindings.GetKey(GameplayAction.CollectCoreFlesh)))
-                Debug.LogWarning("BedSleepInteraction: R ne peut pas ouvrir le lit. Princess=" + (princess != null) +
+                Debug.LogWarning("BedSleepInteraction: R ne peut pas ouvrir le lit. Doll=" + (doll != null) +
                     ", CanUseWorldInteractions=" + MenuInputController.CanUseWorldInteractions +
                     ", Time.timeScale=" + Time.timeScale.ToString("0.##") +
                     ", Pause=" + PauseManager.IsPaused + ", CoreOpen=" + CathedralMenuUI.IsOpen + ".", this);
@@ -94,14 +96,14 @@ public class BedSleepInteraction : MonoBehaviour
 
         Transform target = interactionPoint != null ? interactionPoint : transform;
         // Clamp legacy serialized values as well as the Inspector range; the foot point prevents
-        // Princess's body/root offset from allowing activation through a floor.
+        // Doll's body/root offset from allowing activation through a floor.
         float safeVerticalRange = Mathf.Clamp(verticalInteractionRange, 0.25f, 1.25f);
-        princessInRange = WorldInteractionUtility.IsWithinRange(
-            princess.transform, target, interactionRange, safeVerticalRange);
+        dollInRange = WorldInteractionUtility.IsWithinRange(
+            doll.transform, target, interactionRange, safeVerticalRange);
 
-        if (princessInRange)
+        if (dollInRange)
         {
-            if (focusedBed == null || !focusedBed.princessInRange)
+            if (focusedBed == null || !focusedBed.dollInRange)
                 focusedBed = this;
         }
         else if (focusedBed == this)
@@ -109,7 +111,7 @@ public class BedSleepInteraction : MonoBehaviour
             focusedBed = null;
         }
 
-        if (princessInRange && focusedBed == this)
+        if (dollInRange && focusedBed == this)
         {
             string keyName = GameInputBindings.GetKeyDisplayName(
                 GameInputBindings.GetKey(GameplayAction.CollectCoreFlesh));
@@ -126,12 +128,12 @@ public class BedSleepInteraction : MonoBehaviour
         // for a nearby bed so loot/Core storage cannot consume the same press.
         Key interactionKey = GameInputBindings.GetKey(GameplayAction.CollectCoreFlesh);
         bool pressedInteract = GameInputBindings.WasPressedThisFrame(interactionKey);
-        if (pressedInteract && princessInRange && focusedBed == this && PickupPrompt.IsCurrentOwner(this) &&
+        if (pressedInteract && dollInRange && focusedBed == this && PickupPrompt.IsCurrentOwner(this) &&
             WorldInteractionUtility.TryClaimCollectActionThisFrame())
             OpenMenu();
         else if (pressedInteract && debugInteraction)
         {
-            Vector3 footPoint = WorldInteractionUtility.GetFeetPoint(princess.transform);
+            Vector3 footPoint = WorldInteractionUtility.GetFeetPoint(doll.transform);
             Vector3 targetPoint = WorldInteractionUtility.GetTargetPoint(target, footPoint);
             Vector3 delta = targetPoint - footPoint;
             Debug.LogWarning("BedSleepInteraction: touche pressée hors de portée ou bed non prioritaire. Horizontal=" +

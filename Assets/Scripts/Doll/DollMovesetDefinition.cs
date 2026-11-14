@@ -1,7 +1,7 @@
 using UnityEngine;
 
-/// <summary>The four planned Princess weapon/styling movesets.</summary>
-public enum PrincessMovesetType
+/// <summary>The four planned Doll weapon/styling movesets.</summary>
+public enum DollMovesetType
 {
     Base = 0,
     Axe = 1,
@@ -10,15 +10,15 @@ public enum PrincessMovesetType
 }
 
 /// <summary>
-/// Optional, data-only combat tuning for a Princess moveset. Assign profiles to the matching
-/// slots on PrincessController when ready. Unassigned slots keep the Inspector's existing tuning.
+/// Optional, data-only combat tuning for a Doll moveset. Assign profiles to the matching
+/// slots on DollController when ready. Unassigned slots keep the Inspector's existing tuning.
 /// All numbers are gameplay tuning only; animation transitions can branch on Animator int MovesetIndex.
 /// </summary>
-[CreateAssetMenu(fileName = "PrincessMoveset", menuName = "Lifesteal/Princess Moveset Definition")]
-public sealed class PrincessMovesetDefinition : ScriptableObject
+[CreateAssetMenu(fileName = "DollMoveset", menuName = "Lifesteal/Doll Moveset Definition")]
+public sealed class DollMovesetDefinition : ScriptableObject
 {
-    [SerializeField] private PrincessMovesetType movesetType = PrincessMovesetType.Base;
-    public PrincessMovesetType MovesetType => movesetType;
+    [SerializeField] private DollMovesetType movesetType = DollMovesetType.Base;
+    public DollMovesetType MovesetType => movesetType;
 
     [Header("Attack 1")]
     [SerializeField, Min(0f)] private float attack1Move = 0.7f;

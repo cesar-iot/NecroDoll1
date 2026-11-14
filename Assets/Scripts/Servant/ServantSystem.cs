@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -15,11 +16,13 @@ public class ServantSystem : MonoBehaviour
 
     [Header("TEAM CAPACITY")]
     [SerializeField] private int baseCapacity = 3;
-    [SerializeField] private int capacityPerPrincessLevel = 1;
+    [FormerlySerializedAs("capacityPerPrincessLevel")]
+    [SerializeField] private int capacityPerDollLevel = 1;
 
     [Header("CORRUPTION POWER")]
     [SerializeField] private float startingCorruptionPower = 1f;
-    [SerializeField] private float corruptionPowerPerPrincessLevel = 0.25f;
+    [FormerlySerializedAs("corruptionPowerPerPrincessLevel")]
+    [SerializeField] private float corruptionPowerPerDollLevel = 0.25f;
 
     [Header("COMMANDS")]
     [SerializeField, Min(1f)] private float commandDistance = 200f;
@@ -47,7 +50,7 @@ public class ServantSystem : MonoBehaviour
 
     private readonly List<ServantController> servants = new List<ServantController>();
     private ServantController selectedServant;
-    private PrincessExperience princessExperience;
+    private DollExperience dollExperience;
     private Camera mainCamera;
     private bool isCommandMode;
 
@@ -65,7 +68,7 @@ public class ServantSystem : MonoBehaviour
         isCommandMode = false;
         IsCommandMode = false;
         mainCamera = Camera.main;
-        FindPrincessExperience();
+        FindDollExperience();
     }
 
     private void Start()
@@ -208,7 +211,7 @@ public class ServantSystem : MonoBehaviour
         HandleKeyboardServantSelection();
         UpdateGuardPreview();
 
-        // T recalls the selected guard to the princess's squad.
+        // T recalls the selected guard to the doll's squad.
         if (GameInputBindings.WasPressedThisFrame(GameplayAction.RecallServant))
             RecallSelectedServant();
 
@@ -274,10 +277,10 @@ public class ServantSystem : MonoBehaviour
         MenuInputController.RefreshTimeScalePolicy();
     }
 
-    private void FindPrincessExperience()
+    private void FindDollExperience()
     {
-        if (princessExperience == null)
-            princessExperience = FindAnyObjectByType<PrincessExperience>();
+        if (dollExperience == null)
+            dollExperience = FindAnyObjectByType<DollExperience>();
     }
 
     private void RefreshServants()
@@ -468,21 +471,21 @@ public class ServantSystem : MonoBehaviour
     }
 
     /// <summary>Distinct trailing formation targets prevent followers from piling into one point.</summary>
-    public Vector3 GetFollowTarget(ServantController servant, Transform princess, float followDistance)
+    public Vector3 GetFollowTarget(ServantController servant, Transform doll, float followDistance)
     {
-        if (princess == null) return servant != null ? servant.transform.position : Vector3.zero;
+        if (doll == null) return servant != null ? servant.transform.position : Vector3.zero;
         int index = Mathf.Max(0, servants.IndexOf(servant));
         int column = (index % 3) - 1;
         int row = index / 3;
-        Vector3 forward = princess.forward; forward.y = 0f;
+        Vector3 forward = doll.forward; forward.y = 0f;
         if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
         forward.Normalize();
         Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-        Vector3 target = princess.position - forward * (followDistance + row * 1.15f) + right * (column * 1.25f);
+        Vector3 target = doll.position - forward * (followDistance + row * 1.15f) + right * (column * 1.25f);
         Vector3 ground;
         if (GroundMovementUtility.TryGetGroundPoint(target, servant != null ? servant.transform : null, out ground, 8f, 18f))
             return ground;
-        target.y = servant != null ? servant.transform.position.y : princess.position.y;
+        target.y = servant != null ? servant.transform.position.y : doll.position.y;
         return target;
     }
 
@@ -867,14 +870,14 @@ public class ServantSystem : MonoBehaviour
 
         selectedServant.SetFollowMode();
         SaveManager.Instance?.SaveGame();
-        Debug.Log(selectedServant.name + " has rejoined the princess's squad.");
+        Debug.Log(selectedServant.name + " has rejoined the doll's squad.");
     }
 
     public int GetCapacity()
     {
-        FindPrincessExperience();
-        int level = princessExperience != null ? Mathf.Max(1, princessExperience.GetLevel()) : 1;
-        int capacity = baseCapacity + (level - 1) * capacityPerPrincessLevel;
+        FindDollExperience();
+        int level = dollExperience != null ? Mathf.Max(1, dollExperience.GetLevel()) : 1;
+        int capacity = baseCapacity + (level - 1) * capacityPerDollLevel;
 
         // Also respect the existing Flesh-purchased capacity upgrades.
         if (UpgradeManager.Instance != null)
@@ -883,7 +886,7 @@ public class ServantSystem : MonoBehaviour
         return Mathf.Max(0, capacity);
     }
 
-    /// <summary>Number of servants following the princess; guards do not use a squad slot.</summary>
+    /// <summary>Number of servants following the doll; guards do not use a squad slot.</summary>
     public int GetCurrentServantCount()
     {
         int count = 0;
@@ -913,9 +916,9 @@ public class ServantSystem : MonoBehaviour
 
     public float GetCorruptionPower()
     {
-        FindPrincessExperience();
-        int level = princessExperience != null ? Mathf.Max(1, princessExperience.GetLevel()) : 1;
-        return Mathf.Max(0f, startingCorruptionPower + (level - 1) * corruptionPowerPerPrincessLevel);
+        FindDollExperience();
+        int level = dollExperience != null ? Mathf.Max(1, dollExperience.GetLevel()) : 1;
+        return Mathf.Max(0f, startingCorruptionPower + (level - 1) * corruptionPowerPerDollLevel);
     }
 
     // Kept as an alias for the old CorruptionPower API.

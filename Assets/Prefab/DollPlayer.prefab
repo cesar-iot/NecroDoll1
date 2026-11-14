@@ -4262,7 +4262,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d826faa57574eb247b127e809689b45b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrincessController
+  m_EditorClassIdentifier: Assembly-CSharp::DollController
   moveSpeed: 5
   rotationSpeed: 10
   gravity: -20
@@ -4366,7 +4366,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5339c6a3a5e4ba94d8dfe5ffbdc10d4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrincessHealth
+  m_EditorClassIdentifier: Assembly-CSharp::DollHealth
   baseMaxHealth: 200
 --- !u!114 &908120030000000004
 MonoBehaviour:
@@ -4379,7 +4379,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1f2c4ed6f21d3694da0cdd2237976ed6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrincessExperience
+  m_EditorClassIdentifier: Assembly-CSharp::DollExperience
   startingLevel: 1
   startingRequiredXP: 100
   xpGrowth: 1.35
@@ -4422,4 +4422,4 @@ MonoBehaviour:
   rebindAnimatorOnSceneRestore: 0
   warnOnMissingParameters: 1
   debugParameterChanges: 0
-  useMinimalParameterSetForPrincess: 0
+  useMinimalParameterSetForDoll: 0

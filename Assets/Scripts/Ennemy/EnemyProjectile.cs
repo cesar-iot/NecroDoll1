@@ -101,14 +101,14 @@ public class EnemyProjectile : MonoBehaviour
         }
 
         if (targetType ==
-            EnemyHealth.TargetType.Princess)
+            EnemyHealth.TargetType.Doll)
         {
-            PrincessHealth princess =
-                target.GetComponent<PrincessHealth>();
+            DollHealth doll =
+                target.GetComponent<DollHealth>();
 
-            if (princess != null)
+            if (doll != null)
             {
-                princess.TakeDamage(damage, transform.position, attackProfile, attacker);
+                doll.TakeDamage(damage, transform.position, attackProfile, attacker);
             }
         }
         else if (

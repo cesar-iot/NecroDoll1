@@ -1184,7 +1184,7 @@ GameObject:
   - component: {fileID: 1006288942}
   - component: {fileID: 1006288941}
   m_Layer: 5
-  m_Name: PrincessHealthBar
+  m_Name: DollHealthBar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1221,7 +1221,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eec997bbefb769e43b5df478b9417814, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrincessHealthBar
+  m_EditorClassIdentifier: Assembly-CSharp::DollHealthBar
   fill: {fileID: 1889170197}
 --- !u!114 &1006288942
 MonoBehaviour:
@@ -1521,19 +1521,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcf6b96896636e1488bcd6c621ed362f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeManager
-  princessDamageBaseCost: 30
-  princessHealthBaseCost: 30
+  dollDamageBaseCost: 30
+  dollHealthBaseCost: 30
   servantDamageBaseCost: 40
   servantHealthBaseCost: 40
   servantCapacityBaseCost: 60
   costMultiplier: 1.5
-  princessDamageLevel: 0
-  princessHealthLevel: 0
+  dollDamageLevel: 0
+  dollHealthLevel: 0
   servantDamageLevel: 0
   servantHealthLevel: 0
   servantCapacityLevel: 0
-  princessDamageBonus: 5
-  princessHealthBonus: 20
+  dollDamageBonus: 5
+  dollHealthBonus: 20
   servantDamageBonus: 5
   servantHealthBonus: 15
 --- !u!1 &1780219899
@@ -1668,79 +1668,55 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalPosition.x
       value: -3.41
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalPosition.y
       value: 19.233
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalPosition.z
       value: 57.1
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 5385422657446074138, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3648672459875866258, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3717481244650770726, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.24
-      objectReference: {fileID: 0}
-    - target: {fileID: 4031010771911393215, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: m_Name
-      value: Princess
-      objectReference: {fileID: 0}
-    - target: {fileID: 4096179192321592970, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: m_Height
-      value: 1.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 8025305618285799011, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
-      propertyPath: jumpForce
-      value: 15
-      objectReference: {fileID: 0}
-    - target: {fileID: 8025305618285799011, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 908120030000000002, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: moveSpeed
       value: 10
       objectReference: {fileID: 0}
-    - target: {fileID: 8025305618285799011, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 908120030000000002, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
+      propertyPath: jumpForce
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 908120030000000002, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: dashDistance
       value: 10
       objectReference: {fileID: 0}
-    - target: {fileID: 8025305618285799011, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+    - target: {fileID: 908120030000000002, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
       propertyPath: cameraTransform
-      value: 
+      value:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b99fb2182f1395d408ad4ff9bbd65c4b, type: 3}
+  m_SourcePrefab: {fileID: 100100000, guid: e9a1c2027b244d038d59a6fe6c0b5d2f, type: 3}
 --- !u!1 &1889170195
 GameObject:
   m_ObjectHideFlags: 0
@@ -1753,7 +1729,7 @@ GameObject:
   - component: {fileID: 1889170198}
   - component: {fileID: 1889170197}
   m_Layer: 5
-  m_Name: FillPrincess
+  m_Name: FillDoll
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

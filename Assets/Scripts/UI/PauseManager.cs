@@ -117,7 +117,7 @@ public class PauseManager : MonoBehaviour
             return;
         }
 
-        if (FindAnyObjectByType<PrincessController>() == null)
+        if (FindAnyObjectByType<DollController>() == null)
             return;
 
         if (pausePanel == null)

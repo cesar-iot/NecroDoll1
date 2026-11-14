@@ -48,7 +48,7 @@ public class CathedralCore : MonoBehaviour
     private int farmLevel = 1;
     private int currentUpgradeCost;
     private bool destroyed;
-    private PrincessController princess;
+    private DollController doll;
 
     // Material stock stored inside the Core, not in the player's carried inventory.
     private int storedTeddyMaterials;
@@ -71,7 +71,7 @@ public class CathedralCore : MonoBehaviour
     private void Start()
     {
         cathedralMenuUI = GetComponent<CathedralMenuUI>();
-        princess = FindAnyObjectByType<PrincessController>();
+        doll = FindAnyObjectByType<DollController>();
         if (SaveManager.Instance != null &&
             SaveManager.Instance.HasSave &&
             SaveManager.Instance.CurrentSave != null)
@@ -168,10 +168,10 @@ public class CathedralCore : MonoBehaviour
         if (!MenuInputController.CanUseWorldInteractions)
             return;
 
-        if (princess == null)
-            princess = FindAnyObjectByType<PrincessController>();
+        if (doll == null)
+            doll = FindAnyObjectByType<DollController>();
 
-        if (princess == null)
+        if (doll == null)
             return;
 
         if (cathedralMenuUI == null)
@@ -190,8 +190,8 @@ public class CathedralCore : MonoBehaviour
 
         // The bed owns the shared Collect/R action while it has interaction priority. The Core
         // may still accept its distinct upgrade key when both objects are nearby.
-        float standardPickupDistanceSqr = LootPickup.GetNearestCandidateDistance(princess.transform);
-        float legacyPickupDistanceSqr = MaterialLootPickup.GetNearestCandidateDistance(princess.transform);
+        float standardPickupDistanceSqr = LootPickup.GetNearestCandidateDistance(doll.transform);
+        float legacyPickupDistanceSqr = MaterialLootPickup.GetNearestCandidateDistance(doll.transform);
         bool pickupInRange = !float.IsInfinity(standardPickupDistanceSqr) && !float.IsNaN(standardPickupDistanceSqr);
         bool legacyPickupInRange = !float.IsInfinity(legacyPickupDistanceSqr) && !float.IsNaN(legacyPickupDistanceSqr);
         bool anotherPickupOwnsCollectKey = BedSleepInteraction.ShouldReserveInteractKey || pickupInRange || legacyPickupInRange;

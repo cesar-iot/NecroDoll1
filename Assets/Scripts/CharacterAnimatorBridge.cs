@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.AI;
 
 /// <summary>
@@ -21,8 +22,9 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
     [SerializeField] private bool warnOnMissingParameters = true;
     [Tooltip("Diagnostic temporaire : journalise les changements de Bool/Int et les triggers envoyés. Désactivez-le après vérification.")]
     [SerializeField] private bool debugParameterChanges = false;
-    [Tooltip("À activer UNIQUEMENT après avoir migré le Controller Animator de Princess vers la liste compacte du README. Désactivé par défaut pour garder les transitions existantes opérationnelles.")]
-    [SerializeField] private bool useMinimalParameterSetForPrincess = false;
+    [Tooltip("À activer UNIQUEMENT après avoir migré le Controller Animator de Doll vers la liste compacte du README. Désactivé par défaut pour garder les transitions existantes opérationnelles.")]
+    [FormerlySerializedAs("useMinimalParameterSetForPrincess")]
+    [SerializeField] private bool useMinimalParameterSetForDoll = false;
 
     private readonly Dictionary<int, AnimatorControllerParameterType> parameterTypes =
         new Dictionary<int, AnimatorControllerParameterType>();
@@ -57,23 +59,23 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
 
     private void Awake()
     {
-        PrincessController princessOwner = GetComponentInParent<PrincessController>();
-        if (princessOwner != null && princessOwner.transform != transform)
+        DollController dollOwner = GetComponentInParent<DollController>();
+        if (dollOwner != null && dollOwner.transform != transform)
         {
-            Debug.LogError("CharacterAnimatorBridge : le bridge de Princess doit être sur la racine qui porte PrincessController, pas sur l'Animator enfant. Déplace ce composant sur la racine pour éviter plusieurs écritures concurrentes.", this);
+            Debug.LogError("CharacterAnimatorBridge : le bridge de Doll doit être sur la racine qui porte DollController, pas sur l'Animator enfant. Déplace ce composant sur la racine pour éviter plusieurs écritures concurrentes.", this);
             enabled = false;
             return;
         }
 
-        // A second bridge anywhere under the Princess rig can overwrite parameters later in the
+        // A second bridge anywhere under the Doll rig can overwrite parameters later in the
         // same frame with a different Animator/velocity source. Keep one writer at the root.
-        if (princessOwner != null)
+        if (dollOwner != null)
         {
-            CharacterAnimatorBridge[] nestedBridges = princessOwner.GetComponentsInChildren<CharacterAnimatorBridge>(true);
+            CharacterAnimatorBridge[] nestedBridges = dollOwner.GetComponentsInChildren<CharacterAnimatorBridge>(true);
             foreach (CharacterAnimatorBridge other in nestedBridges)
             {
                 if (other == null || other == this || !other.enabled) continue;
-                Debug.LogWarning("CharacterAnimatorBridge : désactivation du bridge secondaire '" + other.name + "'. Princess ne doit avoir qu'un bridge sur sa racine.", other);
+                Debug.LogWarning("CharacterAnimatorBridge : désactivation du bridge secondaire '" + other.name + "'. Doll ne doit avoir qu'un bridge sur sa racine.", other);
                 other.enabled = false;
             }
         }
@@ -192,23 +194,23 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
             parameterTypes[parameters[i].nameHash] = parameters[i].type;
     }
 
-    private bool IsPrincessBridge()
+    private bool IsDollBridge()
     {
-        return GetComponentInParent<PrincessController>() != null;
+        return GetComponentInParent<DollController>() != null;
     }
 
-    private bool UsesMinimalSetForPrincess()
+    private bool UsesMinimalSetForDoll()
     {
-        if (!useMinimalParameterSetForPrincess || !IsPrincessBridge())
+        if (!useMinimalParameterSetForDoll || !IsDollBridge())
             return false;
 
         // Old Animator Controllers may serialize this checkbox as true from an earlier
         // script version. Keep feeding their aliases until the Controller itself is migrated
         // and those aliases are gone; this prevents transitions from silently reading frozen values.
-        return !HasLegacyPrincessAliases();
+        return !HasLegacyDollAliases();
     }
 
-    private bool HasLegacyPrincessAliases()
+    private bool HasLegacyDollAliases()
     {
         return parameterTypes.ContainsKey(WorldSpeedHash) ||
                parameterTypes.ContainsKey(IsMovingHash) ||
@@ -221,7 +223,7 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
                parameterTypes.ContainsKey(Animator.StringToHash("Dash"));
     }
 
-    /// <summary>Call from PrincessController.LateUpdate to refresh shared locomotion/combat parameters.</summary>
+    /// <summary>Call from DollController.LateUpdate to refresh shared locomotion/combat parameters.</summary>
     public void Refresh(
         float referenceMoveSpeed,
         bool grounded,
@@ -250,7 +252,7 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
         SetBoolByHash(HitStunHash, hitStun, true);
         SetBoolByHash(IsDashingHash, dashing, true);
 
-        if (!UsesMinimalSetForPrincess())
+        if (!UsesMinimalSetForDoll())
         {
             // Mirror legacy aliases from the canonical values until the Animator Controller graph is migrated.
             SetFloatByHash(WorldSpeedHash, worldSpeed, false);
@@ -262,11 +264,11 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
             SetBoolByHash(IsSpecialAttackingHash, specialAttacking, false);
             SetBoolByHash(IsDiveAttackingHash, diveAttacking, false);
             // Legacy/NPC controllers may use the continuous integer supplied to Refresh.
-            // Princess keeps AttackIndex stable from attack start until the next attack/restore.
-            if (!IsPrincessBridge())
+            // Doll keeps AttackIndex stable from attack start until the next attack/restore.
+            if (!IsDollBridge())
                 SetIntByHash(AttackIndexHash, Mathf.Clamp(attackIndex, 0, 3), false);
         }
-        // Princess AttackIndex is written only at attack start by PrincessController. Keep it
+        // Doll AttackIndex is written only at attack start by DollController. Keep it
         // stable through the animation; resetting it from a short gameplay hit-window made states flicker.
     }
 
@@ -296,9 +298,9 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
     {
         ResolveAnimator();
         // Compatibility mode can still drive an existing Controller that enters Dash from
-        // a Trigger. Once Princess is switched to the compact parameter set, IsDashing owns
+        // a Trigger. Once Doll is switched to the compact parameter set, IsDashing owns
         // both entry and exit and the old Dash Trigger is intentionally ignored.
-        if (parameterName == "Dash" && UsesMinimalSetForPrincess()) return;
+        if (parameterName == "Dash" && UsesMinimalSetForDoll()) return;
         // Dash is a transitional compatibility trigger: if an asset has already removed it,
         // IsDashing still runs the state and this legacy call should be a silent no-op.
         bool warnIfMissing = parameterName != "Dash";
@@ -348,7 +350,7 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
             return;
 
         ResetTrigger("Jump");
-        if (!UsesMinimalSetForPrincess()) ResetTrigger("Dash");
+        if (!UsesMinimalSetForDoll()) ResetTrigger("Dash");
         ResetTrigger("Attack");
         ResetTrigger("SpecialAttack");
         ResetTrigger("DiveAttack");
@@ -364,7 +366,7 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
         SetBoolByHash(HitStunHash, false, false);
         SetBoolByHash(IsDashingHash, false, false);
         SetIntByHash(AttackIndexHash, 0, false);
-        if (!UsesMinimalSetForPrincess())
+        if (!UsesMinimalSetForDoll())
         {
             SetFloatByHash(WorldSpeedHash, 0f, false);
             SetBoolByHash(IsMovingHash, false, false);
@@ -490,8 +492,8 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
         }
         report.AppendLine();
         report.AppendLine("Vérification des paramètres attendus par les scripts :");
-        bool minimalPrincessSet = UsesMinimalSetForPrincess();
-        report.AppendLine(minimalPrincessSet ? "Mode : Princess (paramètres simplifiés)" : "Mode : compatibilité (paramètres historiques)");
+        bool minimalDollSet = UsesMinimalSetForDoll();
+        report.AppendLine(minimalDollSet ? "Mode : Doll (paramètres simplifiés)" : "Mode : compatibilité (paramètres historiques)");
         AppendExpectedParameter(report, "Speed", AnimatorControllerParameterType.Float);
         AppendExpectedParameter(report, "VerticalSpeed", AnimatorControllerParameterType.Float);
         AppendExpectedParameter(report, "IsGrounded", AnimatorControllerParameterType.Bool);
@@ -514,7 +516,7 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
         {
             report.AppendLine(" - OPTIONNEL : MovesetIndex absent ; aucun moveset visuel piloté par Int");
         }
-        if (!minimalPrincessSet)
+        if (!minimalDollSet)
         {
             AppendExpectedParameter(report, "WorldSpeed", AnimatorControllerParameterType.Float);
             AppendExpectedParameter(report, "IsMoving", AnimatorControllerParameterType.Bool);

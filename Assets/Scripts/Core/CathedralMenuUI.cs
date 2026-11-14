@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.Events;
@@ -48,7 +49,8 @@ public class CathedralMenuUI : MonoBehaviour
     [SerializeField] private Button coreTabButton;
     [SerializeField] private Button craftTabButton;
     [SerializeField] private Button mansionTabButton;
-    [SerializeField] private Button princessTabButton;
+    [FormerlySerializedAs("princessTabButton")]
+    [SerializeField] private Button dollTabButton;
     [SerializeField] private Button productionTabButton;
     [Tooltip("Optionnel : conserve l'onglet du corbeau/serviteurs historique.")]
     [SerializeField] private Button servantsTabButton;
@@ -60,8 +62,10 @@ public class CathedralMenuUI : MonoBehaviour
     [SerializeField] private TMP_Text craftInfoText;
     [SerializeField] private GameObject mansionTabPanel;
     [SerializeField] private TMP_Text mansionInfoText;
-    [SerializeField] private GameObject princessTabPanel;
-    [SerializeField] private TMP_Text princessInfoText;
+    [FormerlySerializedAs("princessTabPanel")]
+    [SerializeField] private GameObject dollTabPanel;
+    [FormerlySerializedAs("princessInfoText")]
+    [SerializeField] private TMP_Text dollInfoText;
     [SerializeField] private GameObject productionTabPanel;
     [SerializeField] private TMP_Text productionInfoText;
     [SerializeField] private GameObject servantsTabPanel;
@@ -76,12 +80,15 @@ public class CathedralMenuUI : MonoBehaviour
     [SerializeField] private Button craftAxeBodyButton;
     [SerializeField] private Button craftShovelBodyButton;
     [SerializeField] private Button craftUmbrellaBodyButton;
-    [SerializeField] private Button upgradePrincessDamageButton;
-    [SerializeField] private Button upgradePrincessHealthButton;
+    [FormerlySerializedAs("upgradePrincessDamageButton")]
+    [SerializeField] private Button upgradeDollDamageButton;
+    [FormerlySerializedAs("upgradePrincessHealthButton")]
+    [SerializeField] private Button upgradeDollHealthButton;
     [SerializeField] private Button upgradeServantDamageButton;
     [SerializeField] private Button upgradeServantHealthButton;
     [SerializeField] private Button upgradeServantCapacityButton;
-    [SerializeField] private Button healPrincessButton;
+    [FormerlySerializedAs("healPrincessButton")]
+    [SerializeField] private Button healDollButton;
     [SerializeField] private Button unlockCrowButton;
     [Tooltip("Désactivé par défaut : laisse tes libellés personnalisés intacts. Si activé, le script remplace seulement le texte TMP des boutons par les coûts/états dynamiques, sans changer la mise en forme.")]
     [SerializeField] private bool updateActionButtonLabelsWithCosts = false;
@@ -97,9 +104,11 @@ public class CathedralMenuUI : MonoBehaviour
     [SerializeField] private int coreHealCost = 25;
     [SerializeField] private float coreHealAmount = 100f;
 
-    [Header("PRINCESS HEALING — FLESH COST") ]
-    [SerializeField, Min(1)] private int princessHealCost = 25;
-    [SerializeField, Min(1f)] private float princessHealAmount = 50f;
+    [Header("DOLL HEALING — FLESH COST") ]
+    [FormerlySerializedAs("princessHealCost")]
+    [SerializeField, Min(1)] private int dollHealCost = 25;
+    [FormerlySerializedAs("princessHealAmount")]
+    [SerializeField, Min(1f)] private float dollHealAmount = 50f;
     [SerializeField] private int coreUpgradeBaseCost = 100;
     [SerializeField] private float coreHealthPerUpgrade = 100f;
     [SerializeField] private int wallUpgradeBaseCost = 150;
@@ -129,7 +138,7 @@ public class CathedralMenuUI : MonoBehaviour
     [Header("CORE INTERACTION RANGE — GAME VIEW")]
     [Tooltip("Affiche en Play Mode le même cylindre que le gizmo orange de la Scene View.")]
     [SerializeField] private bool showInteractionRangeInGame = true;
-    [Tooltip("Si activé, le cylindre n'apparaît que lorsque Princess se trouve dans sa portée. Désactivé = toujours visible en jeu.")]
+    [Tooltip("Si activé, le cylindre n'apparaît que lorsque Doll se trouve dans sa portée. Désactivé = toujours visible en jeu.")]
     [SerializeField] private bool showInteractionRangeOnlyWhenPlayerNearby = false;
     [Tooltip("Couleur des lignes du cylindre visible en jeu.")]
     [SerializeField] private Color interactionRangeLineColor = new Color(1f, 0.58f, 0.08f, 1f);
@@ -310,11 +319,11 @@ public class CathedralMenuUI : MonoBehaviour
                 Vector3 delta = playerPoint - targetPoint;
                 float horizontal = new Vector2(delta.x, delta.z).magnitude;
                 float vertical = Mathf.Abs(delta.y);
-                Debug.LogWarning("CathedralMenuUI : Princess est hors du cylindre orange. " +
+                Debug.LogWarning("CathedralMenuUI : Doll est hors du cylindre orange. " +
                     "Point utilisé=" + (interactionPoint != null ? interactionPoint.name : transform.name) +
                     "; horizontal=" + horizontal.ToString("0.00") + "/" + interactionRange.ToString("0.00") +
                     " m; vertical=" + vertical.ToString("0.00") + "/" + verticalInteractionRange.ToString("0.00") +
-                    " m; point Princess testé=" + playerPoint.ToString("F2") + "; centre du cylindre=" + targetPoint.ToString("F2") + ".", this);
+                    " m; point Doll testé=" + playerPoint.ToString("F2") + "; centre du cylindre=" + targetPoint.ToString("F2") + ".", this);
             }
         }
     }
@@ -518,12 +527,12 @@ public class CathedralMenuUI : MonoBehaviour
 
     private void ResolvePlayerTransform()
     {
-        // If an Inspector reference points to a Princess child (or other object under its rig),
+        // If an Inspector reference points to a Doll child (or other object under its rig),
         // normalize it back to the controller root so the interaction position is predictable.
         if (player != null)
         {
-            PrincessController assignedController = player.GetComponent<PrincessController>();
-            if (assignedController == null) assignedController = player.GetComponentInParent<PrincessController>();
+            DollController assignedController = player.GetComponent<DollController>();
+            if (assignedController == null) assignedController = player.GetComponentInParent<DollController>();
             if (assignedController != null)
             {
                 player = assignedController.transform;
@@ -531,11 +540,11 @@ public class CathedralMenuUI : MonoBehaviour
             }
         }
 
-        // Prefer PrincessController over the generic Player tag, which may belong to a camera/child.
-        PrincessController princess = FindAnyObjectByType<PrincessController>();
-        if (princess != null)
+        // Prefer DollController over the generic Player tag, which may belong to a camera/child.
+        DollController doll = FindAnyObjectByType<DollController>();
+        if (doll != null)
         {
-            player = princess.transform;
+            player = doll.transform;
             return;
         }
 
@@ -747,7 +756,7 @@ public class CathedralMenuUI : MonoBehaviour
         RegisterTabPanel("CORE", coreTabPanel, coreInfoText);
         RegisterTabPanel("CRAFT", craftTabPanel, craftInfoText);
         RegisterTabPanel("MANSION", mansionTabPanel, mansionInfoText);
-        RegisterTabPanel("PRINCESS", princessTabPanel, princessInfoText);
+        RegisterTabPanel("DOLL", dollTabPanel, dollInfoText);
         RegisterTabPanel("PRODUCTION", productionTabPanel, productionInfoText);
         RegisterTabPanel("SERVANTS", servantsTabPanel, servantsInfoText);
         EnsureActionButtonsExist();
@@ -758,7 +767,7 @@ public class CathedralMenuUI : MonoBehaviour
         BindButton(coreTabButton, () => ShowTab("CORE"), "Navigation CORE");
         BindButton(craftTabButton, () => ShowTab("CRAFT"), "Navigation CRAFT");
         BindButton(mansionTabButton, () => ShowTab("MANSION"), "Navigation MANSION");
-        BindButton(princessTabButton, () => ShowTab("PRINCESS"), "Navigation PRINCESS");
+        BindButton(dollTabButton, () => ShowTab("DOLL"), "Navigation DOLL");
         BindButton(productionTabButton, () => ShowTab("PRODUCTION"), "Navigation PRODUCTION");
         BindButton(servantsTabButton, () => ShowTab("SERVANTS"), "Navigation SERVANTS");
 
@@ -770,18 +779,18 @@ public class CathedralMenuUI : MonoBehaviour
         BindButton(craftAxeBodyButton, CraftAxeBody, "Craft Axe Body");
         BindButton(craftShovelBodyButton, CraftRangeBody, "Craft Shovel Body");
         BindButton(craftUmbrellaBodyButton, CraftHealBody, "Craft Umbrella Body");
-        BindButton(upgradePrincessDamageButton, BuyPrincessDamage, "Upgrade Princess Damage");
-        BindButton(upgradePrincessHealthButton, BuyPrincessHealth, "Upgrade Princess Health");
+        BindButton(upgradeDollDamageButton, BuyDollDamage, "Upgrade Doll Damage");
+        BindButton(upgradeDollHealthButton, BuyDollHealth, "Upgrade Doll Health");
         BindButton(upgradeServantDamageButton, BuyServantDamage, "Upgrade Servant Damage");
         BindButton(upgradeServantHealthButton, BuyServantHealth, "Upgrade Servant Health");
         BindButton(upgradeServantCapacityButton, BuyServantCapacity, "Upgrade Servant Capacity");
-        BindButton(healPrincessButton, HealPrincess, "Heal Princess");
+        BindButton(healDollButton, HealDoll, "Heal Doll");
         BindButton(unlockCrowButton, UnlockCrow, "Unlock Crow");
 
-        if (coreTabButton == null && craftTabButton == null && mansionTabButton == null && princessTabButton == null && productionTabButton == null)
-            Debug.LogWarning("CathedralMenuUI : aucun bouton de navigation assigné. Glisse tes boutons dans les champs Core/Craft/Mansion/Princess/Production Tab Button.", this);
+        if (coreTabButton == null && craftTabButton == null && mansionTabButton == null && dollTabButton == null && productionTabButton == null)
+            Debug.LogWarning("CathedralMenuUI : aucun bouton de navigation assigné. Glisse tes boutons dans les champs Core/Craft/Mansion/Doll/Production Tab Button.", this);
         if (tabPanelsRuntime.Count == 0)
-            Debug.LogWarning("CathedralMenuUI : aucun panel d'onglet assigné. Glisse tes objets dans Core Tab Panel, Craft Tab Panel, Mansion Tab Panel, Princess Tab Panel et Production Tab Panel.", this);
+            Debug.LogWarning("CathedralMenuUI : aucun panel d'onglet assigné. Glisse tes objets dans Core Tab Panel, Craft Tab Panel, Mansion Tab Panel, Doll Tab Panel et Production Tab Panel.", this);
 
         return true;
     }
@@ -834,10 +843,10 @@ public class CathedralMenuUI : MonoBehaviour
         if (upgradeProductionButton == null && productionTabPanel != null)
             upgradeProductionButton = CreateRuntimeActionButton(productionTabPanel, "Upgrade Production", new Vector2(372f, 0f));
 
-        if (upgradePrincessDamageButton == null && princessTabPanel != null)
-            upgradePrincessDamageButton = CreateRuntimeActionButton(princessTabPanel, "Upgrade Princess Damage", new Vector2(372f, -70f));
-        if (upgradePrincessHealthButton == null && princessTabPanel != null)
-            upgradePrincessHealthButton = CreateRuntimeActionButton(princessTabPanel, "Upgrade Princess Health", new Vector2(372f, -290f));
+        if (upgradeDollDamageButton == null && dollTabPanel != null)
+            upgradeDollDamageButton = CreateRuntimeActionButton(dollTabPanel, "Upgrade Doll Damage", new Vector2(372f, -70f));
+        if (upgradeDollHealthButton == null && dollTabPanel != null)
+            upgradeDollHealthButton = CreateRuntimeActionButton(dollTabPanel, "Upgrade Doll Health", new Vector2(372f, -290f));
 
         if (upgradeServantDamageButton == null && servantsTabPanel != null)
             upgradeServantDamageButton = CreateRuntimeActionButton(servantsTabPanel, "Upgrade Servant Damage", new Vector2(372f, 0f));
@@ -967,7 +976,7 @@ public class CathedralMenuUI : MonoBehaviour
             case "NOYAU": return "CORE";
             case "CRAFTING": return "CRAFT";
             case "MANOIR": return "MANSION";
-            case "PRINCESSE": return "PRINCESS";
+            case "DOLLE": return "DOLL";
             case "PROD": return "PRODUCTION";
             case "SERVITEURS": return "SERVANTS";
             default: return id;
@@ -1116,7 +1125,7 @@ public class CathedralMenuUI : MonoBehaviour
             case "CORE": ShowCoreTab(); break;
             case "CRAFT": ShowCraftingTab(); break;
             case "PRODUCTION": ShowProductionTab(); break;
-            case "PRINCESS": ShowPrincessTab(); break;
+            case "DOLL": ShowDollTab(); break;
             case "SERVANTS": ShowServantsTab(); break;
             case "MANSION":
                 contentText.text = "LE MANOIR\n\nLa gestion des bâtiments sera ajoutée plus tard.\n\nGRANDE SALLE | CHAMBRE DES SERVITEURS | CIMETIÈRE | ATELIER";
@@ -1140,12 +1149,12 @@ public class CathedralMenuUI : MonoBehaviour
         SetActionButton(craftAxeBodyButton, cathedralCore != null && cathedralCore.CanCraftAxeObject(), "CRÉER UN CORPS AXE — " + (cathedralCore != null ? cathedralCore.GetAxeBodyCost() : 0) + " MATÉRIAUX");
         SetActionButton(craftShovelBodyButton, cathedralCore != null && cathedralCore.CanCraftRangeObject(), "CRÉER UN CORPS SHOVEL — " + (cathedralCore != null ? cathedralCore.GetRangeBodyCost() : 0) + " MATÉRIAUX");
         SetActionButton(craftUmbrellaBodyButton, cathedralCore != null && cathedralCore.CanCraftHealObject(), "CRÉER UN CORPS UMBRELLA — " + (cathedralCore != null ? cathedralCore.GetHealBodyCost() : 0) + " MATÉRIAUX");
-        SetActionButton(upgradePrincessDamageButton, upgrades != null && flesh >= upgrades.GetPrincessDamageCost(), upgrades != null ? "DÉGÂTS PRINCESSE — " + upgrades.GetPrincessDamageCost() + " CHAIR" : "DÉGÂTS PRINCESSE");
-        SetActionButton(upgradePrincessHealthButton, upgrades != null && flesh >= upgrades.GetPrincessHealthCost(), upgrades != null ? "VIE PRINCESSE — " + upgrades.GetPrincessHealthCost() + " CHAIR" : "VIE PRINCESSE");
+        SetActionButton(upgradeDollDamageButton, upgrades != null && flesh >= upgrades.GetDollDamageCost(), upgrades != null ? "DÉGÂTS DE DOLL — " + upgrades.GetDollDamageCost() + " CHAIR" : "DÉGÂTS DE DOLL");
+        SetActionButton(upgradeDollHealthButton, upgrades != null && flesh >= upgrades.GetDollHealthCost(), upgrades != null ? "VIE DE DOLL — " + upgrades.GetDollHealthCost() + " CHAIR" : "VIE DE DOLL");
         SetActionButton(upgradeServantDamageButton, upgrades != null && flesh >= upgrades.GetServantDamageCost(), upgrades != null ? "DÉGÂTS SERVITEURS — " + upgrades.GetServantDamageCost() + " CHAIR" : "DÉGÂTS SERVITEURS");
         SetActionButton(upgradeServantHealthButton, upgrades != null && flesh >= upgrades.GetServantHealthCost(), upgrades != null ? "VIE SERVITEURS — " + upgrades.GetServantHealthCost() + " CHAIR" : "VIE SERVITEURS");
         SetActionButton(upgradeServantCapacityButton, upgrades != null && flesh >= upgrades.GetServantCapacityCost(), upgrades != null ? "CAPACITÉ SERVITEURS — " + upgrades.GetServantCapacityCost() + " CHAIR" : "CAPACITÉ SERVITEURS");
-        SetActionButton(healPrincessButton, CanHealPrincess(), GetPrincessHealLabel());
+        SetActionButton(healDollButton, CanHealDoll(), GetDollHealLabel());
         SetActionButton(unlockCrowButton, !crowUnlocked && flesh >= crowUnlockCost, crowUnlocked ? "CORBEAU DÉBLOQUÉ" : "DÉBLOQUER LE CORBEAU — " + crowUnlockCost + " CHAIR");
     }
 
@@ -1271,7 +1280,7 @@ public class CathedralMenuUI : MonoBehaviour
         RefreshCurrentTab();
     }
 
-    private void ShowPrincessTab()
+    private void ShowDollTab()
     {
         if (contentText == null) return;
         UpgradeManager upgrades = UpgradeManager.Instance;
@@ -1281,62 +1290,62 @@ public class CathedralMenuUI : MonoBehaviour
             return;
         }
         int flesh = FleshManager.Instance != null ? FleshManager.Instance.GetFlesh() : 0;
-        PrincessHealth hp = FindAnyObjectByType<PrincessHealth>();
-        PrincessExperience xp = FindAnyObjectByType<PrincessExperience>();
-        contentText.text = "LA PRINCESSE\n" +
+        DollHealth hp = FindAnyObjectByType<DollHealth>();
+        DollExperience xp = FindAnyObjectByType<DollExperience>();
+        contentText.text = "DOLL\n" +
             "Niveau " + (xp != null ? xp.GetLevel().ToString() : "1") +
             " • PV " + (hp != null ? Mathf.CeilToInt(hp.GetCurrentHealth()) + "/" + Mathf.CeilToInt(hp.GetMaxHealth()) : "—") +
             " • Chair : " + flesh + "\n" +
-            "Dégâts niv. " + upgrades.GetPrincessDamageLevel() +
-            " | Vie niv. " + upgrades.GetPrincessHealthLevel() +
+            "Dégâts niv. " + upgrades.GetDollDamageLevel() +
+            " | Vie niv. " + upgrades.GetDollHealthLevel() +
             " | Serviteurs : dégâts niv. " + upgrades.GetServantDamageLevel() +
             " / vie niv. " + upgrades.GetServantHealthLevel() +
             " / capacité niv. " + upgrades.GetServantCapacityLevel();
     }
 
-    private bool CanHealPrincess()
+    private bool CanHealDoll()
     {
-        PrincessHealth hp = FindAnyObjectByType<PrincessHealth>();
+        DollHealth hp = FindAnyObjectByType<DollHealth>();
         int flesh = FleshManager.Instance != null ? FleshManager.Instance.GetFlesh() : 0;
-        return hp != null && !hp.IsDead() && hp.GetCurrentHealth() < hp.GetMaxHealth() - 0.01f && flesh >= princessHealCost;
+        return hp != null && !hp.IsDead() && hp.GetCurrentHealth() < hp.GetMaxHealth() - 0.01f && flesh >= dollHealCost;
     }
 
-    private string GetPrincessHealLabel()
+    private string GetDollHealLabel()
     {
-        PrincessHealth hp = FindAnyObjectByType<PrincessHealth>();
+        DollHealth hp = FindAnyObjectByType<DollHealth>();
         int flesh = FleshManager.Instance != null ? FleshManager.Instance.GetFlesh() : 0;
         float missing = hp != null ? Mathf.Max(0f, hp.GetMaxHealth() - hp.GetCurrentHealth()) : 0f;
-        float actualHeal = Mathf.Min(princessHealAmount, missing);
+        float actualHeal = Mathf.Min(dollHealAmount, missing);
         if (hp == null || hp.IsDead() || missing <= 0.01f)
-            return "PRINCESSE DÉJÀ EN PLEINE SANTÉ";
-        return "SOIGNER LA PRINCESSE +" + Mathf.CeilToInt(actualHeal) + " PV — " + princessHealCost + " CHAIR (dispo : " + flesh + ")";
+            return "DOLL EST DÉJÀ EN PLEINE SANTÉ";
+        return "SOIGNER DOLL +" + Mathf.CeilToInt(actualHeal) + " PV — " + dollHealCost + " CHAIR (dispo : " + flesh + ")";
     }
 
-    private void HealPrincess()
+    private void HealDoll()
     {
-        PrincessHealth hp = FindAnyObjectByType<PrincessHealth>();
+        DollHealth hp = FindAnyObjectByType<DollHealth>();
         if (hp == null || hp.IsDead() || hp.GetCurrentHealth() >= hp.GetMaxHealth() - 0.01f)
         {
             RefreshCurrentTab();
             return;
         }
 
-        if (FleshManager.Instance == null || FleshManager.Instance.GetFlesh() < princessHealCost)
+        if (FleshManager.Instance == null || FleshManager.Instance.GetFlesh() < dollHealCost)
         {
             RefreshCurrentTab();
             return;
         }
 
-        if (FleshManager.Instance.RemoveFlesh(princessHealCost))
+        if (FleshManager.Instance.RemoveFlesh(dollHealCost))
         {
-            hp.Heal(princessHealAmount);
+            hp.Heal(dollHealAmount);
             if (SaveManager.Instance != null && SaveManager.Instance.HasSave) SaveManager.Instance.SaveGame();
         }
         RefreshCurrentTab();
     }
 
-    private void BuyPrincessDamage() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyPrincessDamage(); RefreshCurrentTab(); }
-    private void BuyPrincessHealth() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyPrincessHealth(); RefreshCurrentTab(); }
+    private void BuyDollDamage() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyDollDamage(); RefreshCurrentTab(); }
+    private void BuyDollHealth() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyDollHealth(); RefreshCurrentTab(); }
     private void BuyServantDamage() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyServantDamage(); RefreshCurrentTab(); }
     private void BuyServantHealth() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyServantHealth(); RefreshCurrentTab(); }
     private void BuyServantCapacity() { if (UpgradeManager.Instance != null) UpgradeManager.Instance.BuyServantCapacity(); RefreshCurrentTab(); }

@@ -1,12 +1,15 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class UpgradeManager : MonoBehaviour
 {
     public static UpgradeManager Instance { get; private set; }
 
     [Header("COSTS")]
-    [SerializeField, Min(0)] private int princessDamageBaseCost = 30;
-    [SerializeField, Min(0)] private int princessHealthBaseCost = 30;
+    [FormerlySerializedAs("princessDamageBaseCost")]
+    [SerializeField, Min(0)] private int dollDamageBaseCost = 30;
+    [FormerlySerializedAs("princessHealthBaseCost")]
+    [SerializeField, Min(0)] private int dollHealthBaseCost = 30;
     [SerializeField, Min(0)] private int servantDamageBaseCost = 40;
     [SerializeField, Min(0)] private int servantHealthBaseCost = 40;
     [SerializeField, Min(0)] private int servantCapacityBaseCost = 60;
@@ -15,15 +18,19 @@ public class UpgradeManager : MonoBehaviour
     [SerializeField, Min(1.01f)] private float costMultiplier = 1.5f;
 
     [Header("UPGRADE LEVELS")]
-    [SerializeField, Min(0)] private int princessDamageLevel;
-    [SerializeField, Min(0)] private int princessHealthLevel;
+    [FormerlySerializedAs("princessDamageLevel")]
+    [SerializeField, Min(0)] private int dollDamageLevel;
+    [FormerlySerializedAs("princessHealthLevel")]
+    [SerializeField, Min(0)] private int dollHealthLevel;
     [SerializeField, Min(0)] private int servantDamageLevel;
     [SerializeField, Min(0)] private int servantHealthLevel;
     [SerializeField, Min(0)] private int servantCapacityLevel;
 
     [Header("UPGRADE VALUES")]
-    [SerializeField] private float princessDamageBonus = 5f;
-    [SerializeField] private float princessHealthBonus = 20f;
+    [FormerlySerializedAs("princessDamageBonus")]
+    [SerializeField] private float dollDamageBonus = 5f;
+    [FormerlySerializedAs("princessHealthBonus")]
+    [SerializeField] private float dollHealthBonus = 20f;
     [SerializeField] private float servantDamageBonus = 5f;
     [SerializeField] private float servantHealthBonus = 15f;
 
@@ -67,8 +74,8 @@ public class UpgradeManager : MonoBehaviour
 
         if (data.hasUpgradeProgress)
         {
-            princessDamageLevel = Mathf.Max(0, data.upgradePrincessDamageLevel);
-            princessHealthLevel = Mathf.Max(0, data.upgradePrincessHealthLevel);
+            dollDamageLevel = Mathf.Max(0, data.upgradeDollDamageLevel);
+            dollHealthLevel = Mathf.Max(0, data.upgradeDollHealthLevel);
             servantDamageLevel = Mathf.Max(0, data.upgradeServantDamageLevel);
             servantHealthLevel = Mathf.Max(0, data.upgradeServantHealthLevel);
             servantCapacityLevel = Mathf.Max(0, data.upgradeServantCapacityLevel);
@@ -88,8 +95,8 @@ public class UpgradeManager : MonoBehaviour
             return;
 
         data.hasUpgradeProgress = true;
-        data.upgradePrincessDamageLevel = princessDamageLevel;
-        data.upgradePrincessHealthLevel = princessHealthLevel;
+        data.upgradeDollDamageLevel = dollDamageLevel;
+        data.upgradeDollHealthLevel = dollHealthLevel;
         data.upgradeServantDamageLevel = servantDamageLevel;
         data.upgradeServantHealthLevel = servantHealthLevel;
         data.upgradeServantCapacityLevel = servantCapacityLevel;
@@ -103,36 +110,36 @@ public class UpgradeManager : MonoBehaviour
 
     private void ResetUpgradeLevels()
     {
-        princessDamageLevel = 0;
-        princessHealthLevel = 0;
+        dollDamageLevel = 0;
+        dollHealthLevel = 0;
         servantDamageLevel = 0;
         servantHealthLevel = 0;
         servantCapacityLevel = 0;
     }
 
-    public bool BuyPrincessDamage()
+    public bool BuyDollDamage()
     {
-        if (!SpendFlesh(GetCost(princessDamageBaseCost, princessDamageLevel)))
+        if (!SpendFlesh(GetCost(dollDamageBaseCost, dollDamageLevel)))
             return false;
 
-        princessDamageLevel++;
+        dollDamageLevel++;
         SaveProgress();
-        Debug.Log("Princess Damage upgraded to level " + princessDamageLevel);
+        Debug.Log("Doll Damage upgraded to level " + dollDamageLevel);
         return true;
     }
 
-    public bool BuyPrincessHealth()
+    public bool BuyDollHealth()
     {
-        if (!SpendFlesh(GetCost(princessHealthBaseCost, princessHealthLevel)))
+        if (!SpendFlesh(GetCost(dollHealthBaseCost, dollHealthLevel)))
             return false;
 
-        princessHealthLevel++;
-        PrincessHealth health = FindAnyObjectByType<PrincessHealth>();
+        dollHealthLevel++;
+        DollHealth health = FindAnyObjectByType<DollHealth>();
         if (health != null)
             health.RefreshUpgrades();
 
         SaveProgress();
-        Debug.Log("Princess Health upgraded to level " + princessHealthLevel);
+        Debug.Log("Doll Health upgraded to level " + dollHealthLevel);
         return true;
     }
 
@@ -185,19 +192,19 @@ public class UpgradeManager : MonoBehaviour
         return Mathf.RoundToInt(baseCost * Mathf.Pow(Mathf.Max(1.01f, costMultiplier), level));
     }
 
-    public int GetPrincessDamageLevel() => princessDamageLevel;
-    public int GetPrincessHealthLevel() => princessHealthLevel;
+    public int GetDollDamageLevel() => dollDamageLevel;
+    public int GetDollHealthLevel() => dollHealthLevel;
     public int GetServantDamageLevel() => servantDamageLevel;
     public int GetServantHealthLevel() => servantHealthLevel;
     public int GetServantCapacityLevel() => servantCapacityLevel;
 
-    public float GetPrincessDamageBonus() => princessDamageLevel * princessDamageBonus;
-    public float GetPrincessHealthBonus() => princessHealthLevel * princessHealthBonus;
+    public float GetDollDamageBonus() => dollDamageLevel * dollDamageBonus;
+    public float GetDollHealthBonus() => dollHealthLevel * dollHealthBonus;
     public float GetServantDamageBonus() => servantDamageLevel * servantDamageBonus;
     public float GetServantHealthBonus() => servantHealthLevel * servantHealthBonus;
 
-    public int GetPrincessDamageCost() => GetCost(princessDamageBaseCost, princessDamageLevel);
-    public int GetPrincessHealthCost() => GetCost(princessHealthBaseCost, princessHealthLevel);
+    public int GetDollDamageCost() => GetCost(dollDamageBaseCost, dollDamageLevel);
+    public int GetDollHealthCost() => GetCost(dollHealthBaseCost, dollHealthLevel);
     public int GetServantDamageCost() => GetCost(servantDamageBaseCost, servantDamageLevel);
     public int GetServantHealthCost() => GetCost(servantHealthBaseCost, servantHealthLevel);
     public int GetServantCapacityCost() => GetCost(servantCapacityBaseCost, servantCapacityLevel);

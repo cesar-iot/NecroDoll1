@@ -211,7 +211,7 @@ namespace Project.DollCreatorStandalone
                 }
             }
 
-            // Capture the imported neutral pose before replacing any old Princess/DEF targets.
+            // Capture the imported neutral pose before replacing any old Doll/DEF targets.
             InitializeRig();
             RestoreCachedNeutralPose();
             parameters = CreateDefaultParameters();
@@ -254,7 +254,7 @@ namespace Project.DollCreatorStandalone
         /// <summary>
         /// One-time migration for scenes created before endpoint-joint metadata and foot anchoring.
         /// Existing slider values are preserved; positional targets receive their current parent bone
-        /// as segmentBoneName, and the obsolete Princess upper-torso target is remapped to Doll's neck.
+        /// as segmentBoneName, and the obsolete Doll upper-torso target is remapped to Doll's neck.
         /// </summary>
         public void UpgradeTargetsToEndpointJointModel()
         {

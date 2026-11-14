@@ -153,7 +153,7 @@ public class ServantController : MonoBehaviour
     [SerializeField, Min(0.5f)] private float umbrellaBehindMeleeDistance = 2.5f;
     [Tooltip("Distance à laquelle Umbrella considère sa position de soutien atteinte.")]
     [SerializeField, Min(0.1f)] private float umbrellaSupportStopDistance = 0.7f;
-    [Tooltip("Distance supplémentaire derrière Princess quand aucun Axe n'est disponible.")]
+    [Tooltip("Distance supplémentaire derrière Doll quand aucun Axe n'est disponible.")]
     [SerializeField, Min(0f)] private float umbrellaFallbackFollowDistanceBonus = 1.25f;
     [SerializeField, Min(0.05f)] private float umbrellaSupportRepathInterval = 0.25f;
     private Vector3 cachedUmbrellaSupportTarget;
@@ -173,7 +173,7 @@ public class ServantController : MonoBehaviour
     [Header("SELECTION")]
     [SerializeField] private GameObject selectionRing;
 
-    private PrincessController princess;
+    private DollController doll;
 
     private ServantMode currentMode =
         ServantMode.Follow;
@@ -374,7 +374,7 @@ public class ServantController : MonoBehaviour
 
     private void Start()
     {
-        princess = FindAnyObjectByType<PrincessController>();
+        doll = FindAnyObjectByType<DollController>();
         currentHealth = GetMaxHealth();
         guardPosition = transform.position;
         InitializeMovement();
@@ -609,14 +609,14 @@ public class ServantController : MonoBehaviour
         DetectAndRecoverNavMeshStuck();
 
         // Umbrella's support is passive: its cooldown and area heal run even when no enemy is
-        // nearby and even if PrincessController is temporarily unavailable.
+        // nearby and even if DollController is temporarily unavailable.
         if (servantType == ServantType.Umbrella)
             HandleUmbrellaHealing();
 
-        if (princess == null)
+        if (doll == null)
         {
-            princess = FindAnyObjectByType<PrincessController>();
-            if (princess == null)
+            doll = FindAnyObjectByType<DollController>();
+            if (doll == null)
             {
                 HandleCooldowns();
                 return;
@@ -702,17 +702,17 @@ public class ServantController : MonoBehaviour
             currentState =
                 AIState.Following;
 
-            FollowPrincess();
+            FollowDoll();
         }
     }
 
-    private void FollowPrincess()
+    private void FollowDoll()
     {
         Vector3 target;
         if (ServantSystem.Instance != null)
-            target = ServantSystem.Instance.GetFollowTarget(this, princess.transform, followDistance);
+            target = ServantSystem.Instance.GetFollowTarget(this, doll.transform, followDistance);
         else
-            target = princess.transform.position - princess.transform.forward * followDistance;
+            target = doll.transform.position - doll.transform.forward * followDistance;
         MoveTowards(target);
     }
 
@@ -792,23 +792,23 @@ public class ServantController : MonoBehaviour
                 }
                 else
                 {
-                    // In a quiet moment, stay behind the frontline relative to Princess's facing.
-                    awayFromThreat = -princess.transform.forward;
+                    // In a quiet moment, stay behind the frontline relative to Doll's facing.
+                    awayFromThreat = -doll.transform.forward;
                     awayFromThreat.y = 0f;
                 }
                 if (awayFromThreat.sqrMagnitude < 0.001f)
-                    awayFromThreat = -princess.transform.forward;
+                    awayFromThreat = -doll.transform.forward;
                 awayFromThreat.Normalize();
                 target = frontline.transform.position + awayFromThreat * Mathf.Max(0.5f, umbrellaBehindMeleeDistance);
             }
             else if (ServantSystem.Instance != null)
             {
                 target = ServantSystem.Instance.GetFollowTarget(
-                    this, princess.transform, followDistance + umbrellaFallbackFollowDistanceBonus);
+                    this, doll.transform, followDistance + umbrellaFallbackFollowDistanceBonus);
             }
             else
             {
-                target = princess.transform.position - princess.transform.forward *
+                target = doll.transform.position - doll.transform.forward *
                     (followDistance + umbrellaFallbackFollowDistanceBonus);
             }
         }
@@ -836,8 +836,8 @@ public class ServantController : MonoBehaviour
                 candidate.GetServantType() != ServantType.Axe)
                 continue;
 
-            float score = princess != null
-                ? PlanarDistance(candidate.transform.position, princess.transform.position)
+            float score = doll != null
+                ? PlanarDistance(candidate.transform.position, doll.transform.position)
                 : PlanarDistance(candidate.transform.position, transform.position);
 
             bool hasThreat = false;
@@ -955,12 +955,12 @@ public class ServantController : MonoBehaviour
             return;
         }
 
-        float princessDistance = PlanarDistance(transform.position, princess.transform.position);
+        float dollDistance = PlanarDistance(transform.position, doll.transform.position);
 
         bool shouldReturn =
             enemyDistance > GetEffectiveLoseAggroRange() &&
             (currentMode == ServantMode.Guard ||
-             princessDistance > returnDistance);
+             dollDistance > returnDistance);
 
         if (shouldReturn)
         {
@@ -1259,14 +1259,14 @@ public class ServantController : MonoBehaviour
                 servant.Heal(amount);
         }
 
-        // The heal cycle is independent of combat state; the Princess is a valid ally whenever
+        // The heal cycle is independent of combat state; the Doll is a valid ally whenever
         // she is alive and inside the same active zone.
-        PrincessController nearbyPrincess = princess != null ? princess : FindAnyObjectByType<PrincessController>();
-        if (nearbyPrincess != null && PlanarDistanceSquared(transform.position, nearbyPrincess.transform.position) <= radiusSquared)
+        DollController nearbyDoll = doll != null ? doll : FindAnyObjectByType<DollController>();
+        if (nearbyDoll != null && PlanarDistanceSquared(transform.position, nearbyDoll.transform.position) <= radiusSquared)
         {
-            PrincessHealth princessHealth = nearbyPrincess.GetComponent<PrincessHealth>();
-            if (princessHealth != null && !princessHealth.IsDead())
-                princessHealth.Heal(amount);
+            DollHealth dollHealth = nearbyDoll.GetComponent<DollHealth>();
+            if (dollHealth != null && !dollHealth.IsDead())
+                dollHealth.Heal(amount);
         }
     }
 

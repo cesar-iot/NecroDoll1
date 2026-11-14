@@ -88,7 +88,7 @@ public static class WorldInteractionUtility
         // Use the closest solid collider only to improve horizontal side distance. Critically,
         // do NOT use its Y: a bed/collider can extend far below or above its visual origin.
         // The vertical gate always compares against target.position.y. Assign an explicit
-        // empty Interaction Point at Princess's foot height for predictable results.
+        // empty Interaction Point at Doll's foot height for predictable results.
         Collider[] colliders = target.GetComponentsInChildren<Collider>(true);
         Vector3 nearestPoint = target.position;
         float nearestDistance = float.PositiveInfinity;

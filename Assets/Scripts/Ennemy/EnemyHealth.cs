@@ -11,7 +11,7 @@ using UnityEngine.AI;
 public class EnemyHealth : MonoBehaviour
 {
     public enum EnemyType { Melee, Ranged, Healer }
-    public enum TargetType { Core, Princess, Servant }
+    public enum TargetType { Core, Doll, Servant }
 
     [Header("FLESH CORPSE MATERIAL — SHARED BY ALL ENEMY TYPES")]
     [Tooltip("Assign M_FleshGore_Pickup here. This material is applied to the enemy model when it dies and becomes a flesh pickup corpse.")]
@@ -72,7 +72,7 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField, Min(0.1f)] private float meleeVerticalTolerance = 1.25f;
     [Tooltip("Legacy per-enemy vertical damage tolerance. The strict cap below prevents older prefab values from allowing attacks through tall ledges.")]
     [SerializeField, Min(0.1f)] private float maxVerticalDamageDifference = 0.95f;
-    [Tooltip("Hard safety cap on vertical height difference for damage to Princess or servants. Lower this if elevated platforms still get hit.")]
+    [Tooltip("Hard safety cap on vertical height difference for damage to Doll or servants. Lower this if elevated platforms still get hit.")]
     [SerializeField, Min(0.1f)] private float strictVerticalDamageCap = 0.65f;
     [Header("RANGED")]
     [SerializeField, Min(0f)] private float rangedDamage = 8f;
@@ -96,9 +96,9 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField, Min(0f)] private float xpReward = 25f;
 
     private float currentHealth;
-    private PrincessController princess;
-    private PrincessHealth princessHealth;
-    private PrincessExperience princessExperience;
+    private DollController doll;
+    private DollHealth dollHealth;
+    private DollExperience dollExperience;
     private CathedralCore cathedralCore;
     private ServantController currentServantTarget;
     private Transform currentTarget;
@@ -395,20 +395,20 @@ public class EnemyHealth : MonoBehaviour
 
     private void FindTargets()
     {
-        if (princess == null)
-            princess = FindAnyObjectByType<PrincessController>();
+        if (doll == null)
+            doll = FindAnyObjectByType<DollController>();
 
-        if (princess != null)
+        if (doll != null)
         {
-            if (princessHealth == null)
-                princessHealth = princess.GetComponent<PrincessHealth>();
+            if (dollHealth == null)
+                dollHealth = doll.GetComponent<DollHealth>();
             // If a prefab/scene forgot the health component, the enemy should not silently
             // become unable to damage the protagonist (and therefore unable to trigger Game Over).
-            if (princessHealth == null)
-                princessHealth = princess.gameObject.AddComponent<PrincessHealth>();
+            if (dollHealth == null)
+                dollHealth = doll.gameObject.AddComponent<DollHealth>();
 
-            if (princessExperience == null)
-                princessExperience = princess.GetComponent<PrincessExperience>();
+            if (dollExperience == null)
+                dollExperience = doll.GetComponent<DollExperience>();
         }
 
         if (cathedralCore == null)
@@ -417,7 +417,7 @@ public class EnemyHealth : MonoBehaviour
 
     private void ChooseTarget(bool force)
     {
-        // Defenders (Princess / servants) always take priority over the Core when one is
+        // Defenders (Doll / servants) always take priority over the Core when one is
         // actually inside this enemy's aggro radius. The Core is a fallback objective, not a
         // closer-distance competitor to a defender standing beside the enemy.
         Transform nearestDefender = null;
@@ -425,14 +425,14 @@ public class EnemyHealth : MonoBehaviour
         TargetType nearestDefenderType = TargetType.Core;
         float nearestDistance = Mathf.Max(0f, aggroRange);
 
-        if (princess != null && princessHealth != null && !princessHealth.IsDead())
+        if (doll != null && dollHealth != null && !dollHealth.IsDead())
         {
-            float distance = PlanarDistance(transform.position, princess.transform.position);
+            float distance = PlanarDistance(transform.position, doll.transform.position);
             if (distance <= nearestDistance)
             {
                 nearestDistance = distance;
-                nearestDefender = princess.transform;
-                nearestDefenderType = TargetType.Princess;
+                nearestDefender = doll.transform;
+                nearestDefenderType = TargetType.Doll;
                 nearestServant = null;
             }
         }
@@ -579,7 +579,7 @@ public class EnemyHealth : MonoBehaviour
         switch (currentTargetType)
         {
             case TargetType.Core: return cathedralCore != null && !cathedralCore.IsDestroyed();
-            case TargetType.Princess: return princessHealth != null && !princessHealth.IsDead();
+            case TargetType.Doll: return dollHealth != null && !dollHealth.IsDead();
             case TargetType.Servant: return currentServantTarget != null && !currentServantTarget.IsDead();
             default: return false;
         }
@@ -857,9 +857,9 @@ public class EnemyHealth : MonoBehaviour
         {
             if (cathedralCore != null) cathedralCore.TakeDamage(damage, attackProfile, transform);
         }
-        else if (type == TargetType.Princess)
+        else if (type == TargetType.Doll)
         {
-            if (princessHealth != null) princessHealth.TakeDamage(damage, transform.position, attackProfile, transform);
+            if (dollHealth != null) dollHealth.TakeDamage(damage, transform.position, attackProfile, transform);
         }
         else if (type == TargetType.Servant)
         {
@@ -873,7 +873,7 @@ public class EnemyHealth : MonoBehaviour
     {
         if (target == null) return false;
         if (type == TargetType.Core) return cathedralCore != null && !cathedralCore.IsDestroyed();
-        if (type == TargetType.Princess) return princessHealth != null && !princessHealth.IsDead();
+        if (type == TargetType.Doll) return dollHealth != null && !dollHealth.IsDead();
         if (type == TargetType.Servant)
         {
             ServantController servant = target.GetComponentInParent<ServantController>();
@@ -1062,7 +1062,7 @@ public class EnemyHealth : MonoBehaviour
     }
 
     /// <summary>
-    /// Launches an enemy vertically and away from the Princess when hit by her dive impact.
+    /// Launches an enemy vertically and away from the Doll when hit by her dive impact.
     /// NavMesh-driven enemies temporarily switch to Rigidbody motion, then return to their
     /// nearest NavMesh position after landing. Dead bodies can also receive the impulse.
     /// </summary>
@@ -1141,7 +1141,7 @@ public class EnemyHealth : MonoBehaviour
         bool restoreAgentAfterLanding;
         int navAreaMask;
 
-        // Preserve the original NavMesh state if the Princess hits an enemy again while
+        // Preserve the original NavMesh state if the Doll hits an enemy again while
         // it is still airborne; otherwise a second impact could strand the agent disabled.
         if (isKnockedUp)
         {
@@ -1307,7 +1307,7 @@ public class EnemyHealth : MonoBehaviour
         if (lootPickup != null)
             lootPickup.InitializeFlesh(fleshReward);
         else
-            Debug.LogWarning(name + ": LootPickup manquant ; la chair reste récupérable par les serviteurs, mais ajoute LootPickup pour la collecte par la princesse.", this);
+            Debug.LogWarning(name + ": LootPickup manquant ; la chair reste récupérable par les serviteurs, mais ajoute LootPickup pour la collecte par la dolle.", this);
 
         EnemyDrop drop = GetComponent<EnemyDrop>();
         if (drop != null) drop.Drop();
@@ -1346,7 +1346,7 @@ public class EnemyHealth : MonoBehaviour
             body.constraints &= ~(RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ);
             body.WakeUp();
         }
-        if (princessExperience != null) princessExperience.AddXP(xpReward);
+        if (dollExperience != null) dollExperience.AddXP(xpReward);
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave) SaveManager.Instance.RequestSave();
     }
 
