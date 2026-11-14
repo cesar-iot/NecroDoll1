@@ -132,6 +132,7 @@ namespace Project.DollCreatorStandalone
             int count = Mathf.Clamp(requestedCount, 1, Mathf.Min(maximumDolls, samples.Count));
 
             Shuffle(samples, random);
+            DollCreatorManager appearancePool = FindAppearancePoolManager();
             generatedRoot = new GameObject("Generated Doll Ragdolls (Runtime)").transform;
             generatedRoot.SetParent(transform, false);
             generatedRoot.localPosition = Vector3.zero;
@@ -141,7 +142,7 @@ namespace Project.DollCreatorStandalone
             for (int i = 0; i < count; i++)
             {
                 WallSample sample = samples[i];
-                SpawnRagdoll(source, sample, random, i);
+                SpawnRagdoll(source, appearancePool, sample, random, i);
             }
 
             lastGeneratedCount = count;
@@ -181,12 +182,25 @@ namespace Project.DollCreatorStandalone
 
             if (preferCurrentCreatorDoll)
             {
-                DollCreatorManager manager = FindObjectOfType<DollCreatorManager>();
+                DollCreatorManager manager = FindAppearancePoolManager();
                 if (manager != null && manager.dollRoot != null)
                     return manager.dollRoot.gameObject;
             }
 
             return dollPrefab;
+        }
+
+        private DollCreatorManager FindAppearancePoolManager()
+        {
+            DollCreatorManager[] managers = FindObjectsByType<DollCreatorManager>(FindObjectsSortMode.None);
+            for (int i = 0; i < managers.Length; i++)
+            {
+                DollCreatorManager candidate = managers[i];
+                if (candidate == null || candidate.presetsPage == null || candidate.dollRoot == null) continue;
+                if (candidate.dollRoot == candidate.transform) continue;
+                return candidate;
+            }
+            return null;
         }
 
         private List<WallSample> FindWallFloorSamples()
@@ -303,10 +317,14 @@ namespace Project.DollCreatorStandalone
             return false;
         }
 
-        private void SpawnRagdoll(GameObject source, WallSample sample, System.Random random, int index)
+        private void SpawnRagdoll(GameObject source, DollCreatorManager appearancePool, WallSample sample, System.Random random, int index)
         {
             GameObject copy = Instantiate(source, generatedRoot);
             copy.name = "Doll Ragdoll " + (index + 1);
+
+            if (appearancePool != null && appearancePool.TryApplyRandomSavedAppearance(copy, random, out string presetName))
+                copy.name += " - " + presetName;
+
             SetLayerRecursively(copy.transform, generatedLayer);
 
             float alongWall = NextFloat(random, -sampleSpacing * 0.4f, sampleSpacing * 0.4f);

@@ -137,10 +137,24 @@ Pour créer des Dolls physiques dispersées au pied des murs :
 
 1. Dans la hiérarchie, choisir **GameObject > Doll Creator > Create Ragdoll Generator Empty**.
 2. Placer l'Empty au centre de la zone à scanner. Le cercle rouge visible en Scene View représente son rayon de détection.
-3. Le composant utilise automatiquement le Doll courant du `DollCreatorManager` (apparence, morphologie et équipements visibles au moment du lancement). Tu peux remplacer cette source dans `Doll Source`, ou renseigner un prefab dans `Doll Prefab`.
+3. Le composant utilise le rig du Doll courant du `DollCreatorManager`, puis choisit une apparence au hasard dans le pool de presets (morphologie, couleurs et équipements). Tu peux remplacer la source du rig dans `Doll Source`, ou renseigner un prefab dans `Doll Prefab`.
 4. Vérifier que le sol et les murs possèdent des **Colliders** actifs. Les objets de décor ne sont ni déplacés ni modifiés par le générateur.
 5. Lancer la scène : le générateur échantillonne le disque autour de l'Empty, repère les surfaces de sol et les surfaces murales, estime la longueur totale des jonctions et calcule le nombre de Dolls avec `Dolls Per Meter`.
 
 Chaque lancement utilise une seed aléatoire (visible dans `Last Used Seed`). Les clones reçoivent des Rigidbody, des Capsule/Sphere Colliders et des Configurable Joints sur les bones du rig Doll ; les scripts d'animation/contrôle des copies sont désactivés. Les corps restent des objets physiques dynamiques. Le conteneur `Generated Doll Ragdolls (Runtime)` ne contient que les clones créés par ce générateur : `Clear Generated Dolls` et une nouvelle génération n'affectent pas le sol, les murs ni les autres objets de la scène.
 
 Réglages principaux : `Scan Radius`, `Sample Spacing`, `Wall Probe Distance`, `Dolls Per Meter`, `Maximum Dolls`, `Wall Gap`, `Drop Height` et `Random Yaw Degrees`. Si aucune jonction n'est détectée, vérifier les Colliders et les Layer Masks. La position finale assise/affaissée dépend de la simulation physique et des collisions de la scène ; les paramètres de chute et les limites de joints pourront être affinés après le premier test Play Mode.
+
+
+## Onglet Presets et pool d'apparences
+
+Un onglet **PRESETS** est ajouté automatiquement à la rangée d'onglets du Creator.
+
+- Le pool démarre avec un preset `Default Doll` si aucun personnage n'a encore été sauvegardé.
+- Le bouton **AJOUTER AU POOL** enregistre une nouvelle fiche à partir de la Doll actuellement affichée. Le champ de nom au-dessus permet de nommer le preset.
+- **Confirmer et sauvegarder** / **Confirmer et commencer** ajoutent la Doll terminée au pool si elle n'y est pas encore. Si un preset existant est chargé puis modifié, la sauvegarde met à jour cette fiche au lieu de créer un doublon.
+- Cliquer sur une fiche du pool recharge son apparence complète dans le Creator.
+- Les fiches restent au format JSON existant et sont stockées dans `Application.persistentDataPath/DollCreatorStandalone/Characters`. Ce sont des références d'IDs d'assets, des valeurs morphologiques et des couleurs ; le projet qui recharge le JSON doit toujours posséder les prefabs référencés dans sa bibliothèque.
+- Le générateur ragdoll choisit un preset aléatoire pour chaque clone et applique ses morphs, couleurs et équipements avant de construire le ragdoll. Les clones générés ne sont jamais ajoutés au pool.
+
+Le pool est commun aux sauvegardes de personnages du Creator : sauvegarder un personnage le rend disponible comme preset sans créer un second format de fichier.

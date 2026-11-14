@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace Project.DollCreatorStandalone
 {
-    public enum DollCreatorMainTab { Face = 0, Eyes = 1, Body = 2, Hairstyle = 3, ClothingAccessories = 4 }
+    public enum DollCreatorMainTab { Face = 0, Eyes = 1, Body = 2, Hairstyle = 3, ClothingAccessories = 4, Presets = 5 }
     public enum DollCreatorInventoryCategory { Outfit, Bottom, Top, Shoes, Hair, Accessory }
     public enum DollCreatorRigBindingMode
     {
@@ -252,6 +252,11 @@ namespace Project.DollCreatorStandalone
         private DollCreatorMainTab activeTab = DollCreatorMainTab.Body;
         private DollCreatorInventoryCategory activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
         private DollCreatorInventoryItem selectedItem;
+        [NonSerialized] internal GameObject presetsPage;
+        [NonSerialized] internal RectTransform presetsListRoot;
+        [NonSerialized] internal InputField presetNameInput;
+        [NonSerialized] internal Text presetsStatusText;
+        [NonSerialized] private bool currentAppearanceHasPoolIdentity;
         public string LastSavedPath { get; private set; }
         public string SelectedItemId => selectedItem != null ? selectedItem.id : string.Empty;
         public bool IsEditingGlobalColor(string channelId)
@@ -312,7 +317,14 @@ namespace Project.DollCreatorStandalone
             // In gameplay the manager lives on the DollPlayer root; in the creator scene
             // it lives beside the preview Doll. Only the gameplay instance loads the active save.
             if (dollRoot == transform)
+            {
                 LoadActiveAppearance();
+            }
+            else if (dollRoot != null)
+            {
+                EnsureStarterPoolPreset();
+                DollCreatorPresetLibraryUI.EnsureCreated(this);
+            }
         }
 
         private void EnsureRuntimeMorphSlider(string templateName, string rowName, GameObject page,
@@ -421,6 +433,7 @@ namespace Project.DollCreatorStandalone
             SetActive(bodyPage, tab == DollCreatorMainTab.Body);
             SetActive(clothingPage, tab == DollCreatorMainTab.ClothingAccessories);
             SetActive(accessoriesPage, tab == DollCreatorMainTab.Hairstyle);
+            SetActive(presetsPage, tab == DollCreatorMainTab.Presets);
 
             if (tab == DollCreatorMainTab.Body)
             {
@@ -441,6 +454,10 @@ namespace Project.DollCreatorStandalone
                 if (!IsWardrobeCategory(activeInventoryCategory)) activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
                 UpdateWardrobeColorWheelChannel();
                 RebuildInventoryGrid();
+            }
+            else if (tab == DollCreatorMainTab.Presets)
+            {
+                DollCreatorPresetLibraryUI.Refresh(this);
             }
             if (statusText != null) statusText.text = GetTabStatus(tab);
         }
@@ -618,8 +635,9 @@ namespace Project.DollCreatorStandalone
         {
             try
             {
-                SaveCharacter();
-                SetStatus("Personnage sauvegardé : " + LastSavedPath);
+                if (currentAppearanceHasPoolIdentity) SaveCharacter();
+                else SaveAsNewCharacter();
+                SetStatus("Doll enregistrée dans le pool : " + LastSavedPath);
                 Debug.Log("[Doll Creator] Personnage sauvegardé : " + LastSavedPath, this);
             }
             catch (Exception exception)
@@ -637,7 +655,8 @@ namespace Project.DollCreatorStandalone
         {
             try
             {
-                SaveCharacter();
+                if (currentAppearanceHasPoolIdentity) SaveCharacter();
+                else SaveAsNewCharacter();
                 if (!SaveActiveAppearance())
                     throw new IOException("Impossible d'écrire l'apparence active du joueur.");
 
@@ -747,12 +766,14 @@ namespace Project.DollCreatorStandalone
             File.WriteAllText(temporaryPath, JsonUtility.ToJson(file, true));
             if (File.Exists(LastSavedPath)) File.Delete(LastSavedPath);
             File.Move(temporaryPath, LastSavedPath);
+            currentAppearanceHasPoolIdentity = true;
             return LastSavedPath;
         }
 
         /// <summary>Stores the current appearance as a separate character entry with a new stable ID.</summary>
         public string SaveAsNewCharacter()
         {
+            currentAppearanceHasPoolIdentity = false;
             characterId = Guid.NewGuid().ToString("N");
             LastSavedPath = string.Empty;
             return SaveCharacter();
@@ -787,6 +808,7 @@ namespace Project.DollCreatorStandalone
                 if (file == null) throw new InvalidDataException("Le fichier JSON ne contient pas de personnage valide.");
                 ApplyAppearanceFile(file);
                 LastSavedPath = Path.GetFullPath(sourcePath);
+                currentAppearanceHasPoolIdentity = true;
                 SetStatus("Personnage chargé : " + characterName);
                 return true;
             }
@@ -824,6 +846,153 @@ namespace Project.DollCreatorStandalone
             string directory = Path.Combine(Application.persistentDataPath, SafeFilePart(saveFolderName), "Characters");
             if (!Directory.Exists(directory)) return new List<string>();
             return new List<string>(Directory.GetFiles(directory, "*.json", SearchOption.TopDirectoryOnly));
+        }
+
+        /// <summary>
+        /// The Characters folder is also the curated appearance pool. Normal saves and
+        /// completed characters enter it; generated ragdoll copies never call this method.
+        /// </summary>
+        private void EnsureStarterPoolPreset()
+        {
+            if (dollRoot == null || GetSavedCharacterFiles().Count > 0) return;
+
+            try
+            {
+                DollCreatorAppearanceFile file = BuildAppearanceFile();
+                string id = Guid.NewGuid().ToString("N");
+                file.characterId = id;
+                file.characterName = "Default Doll";
+                file.savedUtc = DateTime.UtcNow.ToString("o");
+
+                string directory = Path.Combine(Application.persistentDataPath, SafeFilePart(saveFolderName), "Characters");
+                Directory.CreateDirectory(directory);
+                string path = Path.Combine(directory, "Default_Doll_" + id + ".json");
+                File.WriteAllText(path, JsonUtility.ToJson(file, true));
+                Debug.Log("[Doll Creator] Preset de départ ajouté au pool : " + path, this);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Doll Creator] Impossible de créer le preset de départ : " + exception.Message, this);
+            }
+        }
+
+        /// <summary>Adds the current finished appearance to the pool under a new unique ID.</summary>
+        public string AddCurrentAppearanceToPool(string presetName)
+        {
+            if (!string.IsNullOrWhiteSpace(presetName))
+                characterName = presetName.Trim();
+            return SaveAsNewCharacter();
+        }
+
+        /// <summary>
+        /// Chooses one saved appearance at random and applies its rig, colors and compatible
+        /// inventory assets to a cloned Doll. The temporary manager is disabled immediately
+        /// after applying so it cannot save or load gameplay state.
+        /// </summary>
+        public bool TryApplyRandomSavedAppearance(GameObject targetDoll, System.Random random, out string presetName)
+        {
+            presetName = string.Empty;
+            if (targetDoll == null) return false;
+
+            List<string> files = GetSavedCharacterFiles();
+            if (files == null || files.Count == 0) return false;
+            if (random == null) random = new System.Random();
+
+            int first = random.Next(files.Count);
+            for (int i = 0; i < files.Count; i++)
+            {
+                string path = files[(first + i) % files.Count];
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    DollCreatorAppearanceFile file = JsonUtility.FromJson<DollCreatorAppearanceFile>(File.ReadAllText(path));
+                    if (file == null) continue;
+                    if (!ApplyAppearanceToRuntimeClone(targetDoll, file)) continue;
+
+                    presetName = string.IsNullOrWhiteSpace(file.characterName)
+                        ? Path.GetFileNameWithoutExtension(path)
+                        : file.characterName;
+                    return true;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("[Doll Creator] Preset ignoré (" + Path.GetFileName(path) + ") : " + exception.Message, this);
+                }
+            }
+
+            return false;
+        }
+
+        private bool ApplyAppearanceToRuntimeClone(GameObject targetDoll, DollCreatorAppearanceFile file)
+        {
+            if (targetDoll == null || file == null) return false;
+
+            // The source Doll is cloned from the live Creator preview. Remove its currently
+            // equipped assets before applying the selected pool entry to avoid stacked outfits.
+            Transform[] existingChildren = targetDoll.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < existingChildren.Length; i++)
+            {
+                Transform child = existingChildren[i];
+                if (child == null || child == targetDoll.transform ||
+                    !child.name.StartsWith("Equipped_", StringComparison.Ordinal)) continue;
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+
+            DollCreatorManager applier = targetDoll.GetComponent<DollCreatorManager>();
+            if (applier == null) applier = targetDoll.AddComponent<DollCreatorManager>();
+
+            try
+            {
+                applier.enabled = true;
+                applier.dollRoot = targetDoll.transform;
+                applier.rigController = targetDoll.GetComponent<DollRigMorphController>();
+                applier.physicsRig = null;
+                applier.previewCamera = null;
+                applier.uiTheme = null;
+                applier.facePage = null;
+                applier.eyesPage = null;
+                applier.bodyPage = null;
+                applier.clothingPage = null;
+                applier.accessoriesPage = null;
+                applier.presetsPage = null;
+                applier.statusText = null;
+                applier.eyesColorWheel = null;
+                applier.skinColorWheel = null;
+                applier.clothingColorWheel = null;
+                applier.accessoriesColorWheel = null;
+                applier.clothingInventoryGrid = null;
+                applier.accessoriesInventoryGrid = null;
+                applier.clothingEmptyState = null;
+                applier.accessoriesEmptyState = null;
+                applier.inventoryItems = inventoryItems;
+                applier.colorTargets = new List<DollCreatorColorTarget>();
+                applier.saveFolderName = saveFolderName;
+                applier.saveFileName = saveFileName;
+                applier.defaultStaticAttachBoneName = defaultStaticAttachBoneName;
+                applier.defaultSkinColor = defaultSkinColor;
+                applier.defaultEyeColor = defaultEyeColor;
+                applier.defaultHairColor = defaultHairColor;
+                applier.defaultClothingColor = defaultClothingColor;
+                applier.defaultAccessoryColor = defaultAccessoryColor;
+                applier.defaultColorX = defaultColorX;
+                applier.defaultColorY = defaultColorY;
+                applier.defaultColorZ = defaultColorZ;
+
+                applier.EnsureInventoryProfiles();
+                applier.RebuildBoneLookup();
+                applier.EnsureDefaultDollColorTargets();
+                applier.InitializeColors();
+                applier.ApplyAppearanceFile(file);
+                applier.enabled = false;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                applier.enabled = false;
+                Debug.LogWarning("[Doll Creator] Impossible d'appliquer un preset à une Doll générée : " + exception.Message, targetDoll);
+                return false;
+            }
         }
 
         private DollCreatorAppearanceFile BuildAppearanceFile()
@@ -1775,12 +1944,7 @@ namespace Project.DollCreatorStandalone
             // Do not replace explicit Inspector assignments, including intentionally custom targets.
             if (hasConfiguredTarget) return;
 
-            if (dollRoot == null)
-            {
-                Debug.LogWarning("[Doll Creator] Impossible de résoudre la couleur '" + channelId +
-                    "' : Doll Root est absent. Assigne le root du prefab Doll.", this);
-                return;
-            }
+            if (dollRoot == null) return;
 
             SkinnedMeshRenderer[] renderers = dollRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             SkinnedMeshRenderer resolvedRenderer = null;
@@ -2072,6 +2236,7 @@ namespace Project.DollCreatorStandalone
                 case DollCreatorMainTab.Body: return "Corps — proportions du rig et couleur de peau.";
                 case DollCreatorMainTab.Hairstyle: return "Coiffure — inventaire et couleur dédiée des cheveux.";
                 case DollCreatorMainTab.ClothingAccessories: return "Vêtements & accessoires — ensembles, bas, hauts, chaussures et accessoires.";
+                case DollCreatorMainTab.Presets: return "Presets — apparences terminées et sauvegardées dans le pool de Dolls.";
                 default: return "Doll Creator autonome.";
             }
         }
