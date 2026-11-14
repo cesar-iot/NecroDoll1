@@ -84,7 +84,9 @@ internal static class CoreMeshRecovery
         try
         {
             prefabContents = PrefabUtility.LoadPrefabContents(CorePrefabPath);
-            MeshFilter[] filters = prefabContents.GetComponentsInChildren<MeshFilter>(true);
+            MeshFilter[] filters = prefabContents.scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<MeshFilter>(true))
+                .ToArray();
             MeshFilter coreFilter = filters.FirstOrDefault(filter =>
                 filter != null && filter.gameObject.name == "Core");
 
