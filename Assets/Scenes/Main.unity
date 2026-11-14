@@ -4183,7 +4183,7 @@ MonoBehaviour:
   commandUiTextColor: {r: 1, g: 1, b: 1, a: 1}
   commandUiTitleFontSize: 18
   commandUiBodyFontSize: 14
-  teddyServantPrefab: {fileID: 5290963405488258696, guid: 8af3fb93e65d47947825adf9955bf728, type: 3}
+  teddyServantPrefab: {fileID: 4074040700375029451, guid: 1ed36ebda07bb0944a5e605025ff7776, type: 3}
   umbrellaServantPrefab: {fileID: 431023215742726031, guid: 369294e96ea399243b829815e79bb35f, type: 3}
   shovelServantPrefab: {fileID: 5665338069895737955, guid: 3ec6fc78fee06024297acb81386ef8c4, type: 3}
 --- !u!1 &1385201905
