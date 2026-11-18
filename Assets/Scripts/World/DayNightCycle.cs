@@ -6,6 +6,7 @@ public class DayNightCycle : MonoBehaviour
 {
     private const float SunriseTimeOfDay = 0.25f;
     private const float SunsetTimeOfDay = 0.75f;
+    private const float SunsetWarningTimeOfDay = 0.70f;
 
     /// <summary>Raised once whenever night ends, including a bed-driven skip to daytime.</summary>
     public static event Action DayStarted;
@@ -39,8 +40,13 @@ public class DayNightCycle : MonoBehaviour
     {
         if (Time.timeScale <= 0f || GameOverManager.IsGameOver) return;
         bool wasNight = IsNight();
+        float previousTime = timeOfDay;
         timeOfDay = Mathf.Repeat(timeOfDay + Time.deltaTime / Mathf.Max(30f, dayLength), 1f);
         UpdateSun();
+
+        if (CrossedTime(previousTime, timeOfDay, SunsetWarningTimeOfDay))
+            AnnouncementManager.Announce(AnnouncementEvent.SunsetApproaching, priority: AnnouncementPriority.Important);
+
         if (wasNight && IsDay()) BeginNewDay();
     }
 
@@ -84,10 +90,16 @@ public class DayNightCycle : MonoBehaviour
 
     private void BeginNewDay()
     {
+        AnnouncementManager.Announce(AnnouncementEvent.Sunrise, priority: AnnouncementPriority.Important);
         if (currentDay < int.MaxValue) currentDay = Mathf.Max(1, currentDay + 1);
         DayStarted?.Invoke();
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
             SaveManager.Instance.RequestSave();
+    }
+
+    private static bool CrossedTime(float previous, float current, float threshold)
+    {
+        return previous < threshold && current >= threshold || current < previous && (threshold > previous || threshold <= current);
     }
 
     public float GetTimeOfDay() => timeOfDay;
