@@ -56,6 +56,7 @@ public sealed class AnnouncementManager : MonoBehaviour
     private static AnnouncementManager instance;
     private readonly List<Announcement> queue = new List<Announcement>();
     private CanvasGroup bannerGroup;
+    private RectTransform canvasRect;
     private RectTransform bannerRect;
     private RectTransform textRect;
     private TextMeshProUGUI bannerText;
@@ -161,6 +162,7 @@ public sealed class AnnouncementManager : MonoBehaviour
         GameObject canvasObject = new GameObject("AnnouncementCanvas",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasObject.transform.SetParent(transform, false);
+        canvasRect = canvasObject.GetComponent<RectTransform>();
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -200,6 +202,8 @@ public sealed class AnnouncementManager : MonoBehaviour
         textRect.pivot = new Vector2(0f, 0.5f);
 
         bannerText = textObject.GetComponent<TextMeshProUGUI>();
+        if (TMP_Settings.defaultFontAsset != null)
+            bannerText.font = TMP_Settings.defaultFontAsset;
         bannerText.color = Color.white;
         bannerText.fontSize = 20f;
         bannerText.alignment = TextAlignmentOptions.MidlineLeft;
@@ -225,7 +229,9 @@ public sealed class AnnouncementManager : MonoBehaviour
         bannerText.text = announcement.message;
         bannerText.ForceMeshUpdate();
 
-        float bannerWidth = Mathf.Max(320f, Screen.width * 0.64f);
+        // CanvasScaler uses reference-resolution units; Screen.width would be wrong on non-1080p displays.
+        float canvasWidth = canvasRect != null && canvasRect.rect.width > 0f ? canvasRect.rect.width : 1920f;
+        float bannerWidth = Mathf.Max(320f, canvasWidth * 0.64f);
         float textWidth = Mathf.Max(40f, bannerText.preferredWidth + 36f);
         textRect.sizeDelta = new Vector2(textWidth, 48f);
         textRect.anchoredPosition = new Vector2(bannerWidth * 0.5f, 0f);

@@ -797,17 +797,22 @@ public class CathedralCore : MonoBehaviour
 
         Debug.Log("Cathedral Core HP: " + currentHealth + "/" + GetEffectiveMaxHealth());
 
-        if (!hasAnnouncedUnderAttack)
+        // Only announce real, non-lethal damage. A lethal hit should produce the
+        // dedicated destruction alert instead of a misleading "under attack" alert.
+        if (actualDamage > 0f && currentHealth > 0f)
         {
-            hasAnnouncedUnderAttack = true;
-            AnnouncementManager.Announce(AnnouncementEvent.CathedralUnderAttack, null, AnnouncementPriority.Important);
-        }
+            if (!hasAnnouncedUnderAttack)
+            {
+                hasAnnouncedUnderAttack = true;
+                AnnouncementManager.Announce(AnnouncementEvent.CathedralUnderAttack, null, AnnouncementPriority.Important);
+            }
 
-        if (!hasAnnouncedCriticalHealth && GetEffectiveMaxHealth() > 0f &&
-            currentHealth / GetEffectiveMaxHealth() <= 0.25f && currentHealth > 0f)
-        {
-            hasAnnouncedCriticalHealth = true;
-            AnnouncementManager.Announce(AnnouncementEvent.CathedralCoreCritical, null, AnnouncementPriority.Critical);
+            if (!hasAnnouncedCriticalHealth && GetEffectiveMaxHealth() > 0f &&
+                currentHealth / GetEffectiveMaxHealth() <= 0.25f)
+            {
+                hasAnnouncedCriticalHealth = true;
+                AnnouncementManager.Announce(AnnouncementEvent.CathedralCoreCritical, null, AnnouncementPriority.Critical);
+            }
         }
 
         if (currentHealth <= 0f)
