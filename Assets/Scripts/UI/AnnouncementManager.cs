@@ -36,7 +36,9 @@ public enum AnnouncementEvent
     SpecialObjectFound,
     PowerUnlocked,
     AbilityUnlocked,
-    CoffinReady
+    CoffinReady,
+    SunsetApproaching,
+    Sunrise
 }
 
 /// <summary>
@@ -163,6 +165,8 @@ public sealed class AnnouncementManager : MonoBehaviour
             case AnnouncementEvent.PowerUnlocked: return "Un nouveau pouvoir s'éveille en vous.";
             case AnnouncementEvent.AbilityUnlocked: return "Une nouvelle capacité est disponible.";
             case AnnouncementEvent.CoffinReady: return "La maturation du cercueil est terminée : vos objets sont prêts !";
+            case AnnouncementEvent.SunsetApproaching: return "Le soleil va bientôt se coucher. La nuit approche...";
+            case AnnouncementEvent.Sunrise: return "Le soleil se lève. Un nouveau jour commence.";
             default: return null;
         }
     }
