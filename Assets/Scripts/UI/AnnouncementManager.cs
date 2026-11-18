@@ -72,6 +72,16 @@ public sealed class AnnouncementManager : MonoBehaviour
     private static void Bootstrap()
     {
         if (instance != null) return;
+
+        // With Enter Play Mode Options, Unity may keep scene objects while resetting
+        // static fields. Reuse an existing manager instead of creating a second canvas.
+        AnnouncementManager existing = FindAnyObjectByType<AnnouncementManager>();
+        if (existing != null)
+        {
+            instance = existing;
+            return;
+        }
+
         GameObject host = new GameObject("AnnouncementManager");
         DontDestroyOnLoad(host);
         host.AddComponent<AnnouncementManager>();
