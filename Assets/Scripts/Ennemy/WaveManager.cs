@@ -375,6 +375,7 @@ public class WaveManager : MonoBehaviour
         groupStagingDeadline = Time.time + Mathf.Max(0f, maximumGroupStagingTime);
         spawnTimer = 0.1f;
         Debug.Log("Vague " + currentWave + " : " + count + " ennemis (mêlée, distance et soigneur).", this);
+        AnnouncementManager.Announce(AnnouncementEvent.WaveIncoming, currentWave.ToString());
         SaveProgress();
     }
 
@@ -601,6 +602,7 @@ public class WaveManager : MonoBehaviour
         DayNightCycle cycle = FindAnyObjectByType<DayNightCycle>();
         nextWaveTimer = timeBetweenWaves * (cycle != null && cycle.IsNight() ? 1.5f : 0.85f);
         Debug.Log("Vague " + currentWave + " terminée. Prochaine vague dans " + Mathf.CeilToInt(nextWaveTimer) + " s.", this);
+        AnnouncementManager.Announce(AnnouncementEvent.WaveCompleted, currentWave.ToString());
         SaveProgress();
     }
 

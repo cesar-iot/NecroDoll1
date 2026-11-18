@@ -1768,6 +1768,7 @@ public class ServantController : MonoBehaviour
             return;
 
         isDead = true;
+        AnnouncementManager.Announce(AnnouncementEvent.ServantDestroyed, name, AnnouncementPriority.Important);
         PlayServantSound(deathSound, combatSoundVolume, true);
         currentHealth = 0f;
         currentEnemy = null;

@@ -543,6 +543,7 @@ public class CoffinResourceInvestment : MonoBehaviour
                 data.coffinInvestments=new CoffinInvestmentSaveState[0];
                 data.hasCoffinInvestmentState=false;
                 saver.SaveGame();
+                AnnouncementManager.Announce(AnnouncementEvent.CoffinReady);
             }
             return;
         }
@@ -553,6 +554,7 @@ public class CoffinResourceInvestment : MonoBehaviour
         if(flesh>0)FleshManager.Instance.AddFleshWithoutImmediateSave(flesh);
         if(InventoryManager.Instance!=null)InventoryManager.Instance.AddMaterialsWithoutImmediateSave(axe,shovel,umbrella);
         saver.SaveGame();
+        AnnouncementManager.Announce(AnnouncementEvent.CoffinReady);
     }
 
     private void SetStatus(string message)
