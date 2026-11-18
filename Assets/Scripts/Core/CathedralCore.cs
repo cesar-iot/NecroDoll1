@@ -4,6 +4,8 @@ using System.Collections.Generic;
 
 public class CathedralCore : MonoBehaviour
 {
+    private bool hasAnnouncedUnderAttack;
+    private bool hasAnnouncedCriticalHealth;
     [Header("CORE HEALTH")]
     [SerializeField] private float maxHealth = 500f;
 
@@ -795,6 +797,24 @@ public class CathedralCore : MonoBehaviour
 
         Debug.Log("Cathedral Core HP: " + currentHealth + "/" + GetEffectiveMaxHealth());
 
+        // Only announce real, non-lethal damage. A lethal hit should produce the
+        // dedicated destruction alert instead of a misleading "under attack" alert.
+        if (actualDamage > 0f && currentHealth > 0f)
+        {
+            if (!hasAnnouncedUnderAttack)
+            {
+                hasAnnouncedUnderAttack = true;
+                AnnouncementManager.Announce(AnnouncementEvent.CathedralUnderAttack, null, AnnouncementPriority.Important);
+            }
+
+            if (!hasAnnouncedCriticalHealth && GetEffectiveMaxHealth() > 0f &&
+                currentHealth / GetEffectiveMaxHealth() <= 0.25f)
+            {
+                hasAnnouncedCriticalHealth = true;
+                AnnouncementManager.Announce(AnnouncementEvent.CathedralCoreCritical, null, AnnouncementPriority.Critical);
+            }
+        }
+
         if (currentHealth <= 0f)
             DestroyCore();
         else if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
@@ -805,6 +825,7 @@ public class CathedralCore : MonoBehaviour
     {
         destroyed = true;
         currentHealth = 0f;
+        AnnouncementManager.Announce(AnnouncementEvent.CathedralCoreDestroyed, null, AnnouncementPriority.Critical);
         Debug.Log("The Cathedral Core has been destroyed.");
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave) SaveManager.Instance.SaveGame();
 
