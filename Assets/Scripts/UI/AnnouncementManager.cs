@@ -221,7 +221,7 @@ public sealed class AnnouncementManager : MonoBehaviour
         bannerText.color = Color.white;
         bannerText.fontSize = 20f;
         bannerText.alignment = TextAlignmentOptions.MidlineLeft;
-        bannerText.enableWordWrapping = false;
+        bannerText.textWrappingMode = TextWrappingModes.NoWrap;
         bannerText.overflowMode = TextOverflowModes.Overflow;
         bannerText.raycastTarget = false;
     }
