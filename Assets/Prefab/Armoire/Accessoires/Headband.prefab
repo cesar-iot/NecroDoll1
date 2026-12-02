@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1633739027924591698}
   - component: {fileID: 880573692178110877}
   - component: {fileID: 9198707407786603957}
+  - component: {fileID: 555000000000000003}
   m_Layer: 0
   m_Name: Headband
   m_TagString: Untagged
@@ -91,3 +92,65 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &555000000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 494468596777647516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b62b9a2c6e14a87a12a4c6b6d0f3101, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Project.DollCreatorStandalone.DollCreatorAssetItemDefinition
+  id: headband
+  displayName: HeadBand
+  category: 5
+  isDefault: 1
+  preview: {fileID: 0}
+  rigBindingMode: 1
+  attachBoneName: 
+  equipSlotId: HeadBand
+  colorChannelId: 
+  localPosition: {x: 0, y: 0, z: 0}
+  localEulerAngles: {x: 0, y: 0, z: 0}
+  localScale: {x: 1, y: 1, z: 1}
+  materialProfile:
+    materialTemplate: {fileID: 0}
+    hairMaterialTemplate: {fileID: 0}
+    materialTemplates: []
+    baseColor: {fileID: 0}
+    colorMaskXYZ: {fileID: 0}
+    normal: {fileID: 0}
+    roughness: {fileID: 0}
+    metallic: {fileID: 0}
+    ambientOcclusion: {fileID: 0}
+    maskMode: 0
+    grayscaleTransition: 0.04
+    grayscaleBandWidth: 0.05
+    enableColorX: 1
+    enableColorY: 1
+    enableColorZ: 1
+    keepOriginalX: 0
+    keepOriginalY: 0
+    keepOriginalZ: 0
+    useGlobalPaletteAsDefault: 1
+    defaultColorX: {r: 1, g: 1, b: 1, a: 1}
+    defaultColorY: {r: 1, g: 1, b: 1, a: 1}
+    defaultColorZ: {r: 1, g: 1, b: 1, a: 1}
+    defaultHairTint: {r: 1, g: 1, b: 1, a: 1}
+    hairRootColor: {r: 1, g: 1, b: 1, a: 1}
+    hairTipColor: {r: 1, g: 1, b: 1, a: 1}
+    hairGradientStrength: 0
+    hairGradientPower: 1
+    hairCutoff: 0.35
+    overrideSurfaceSettings: 0
+    roughnessMultiplier: 1
+    metallicMultiplier: 1
+    normalStrength: 1
+    aoStrength: 1
+  physicsProfile:
+    bindAdaptersOnEquip: 1
+    exposeAllDollColliders: 1
+    exposedColliderIds: []
