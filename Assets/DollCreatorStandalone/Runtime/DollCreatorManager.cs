@@ -349,6 +349,7 @@ namespace Project.DollCreatorStandalone
             {
                 LoadActiveAppearance();
                 EnsureDefaultItemsEquipped();
+                EnsureGameplayBodyRendererVisible();
             }
             else if (dollRoot != null)
             {
@@ -363,6 +364,47 @@ namespace Project.DollCreatorStandalone
                 UpdateCameraFocusForTab(activeTab);
                 lastAppearanceDraftFingerprint = BuildAppearanceDraftFingerprint();
             }
+        }
+
+        private void EnsureGameplayBodyRendererVisible()
+        {
+            if (dollRoot == null) return;
+
+            SkinnedMeshRenderer bodyRenderer = null;
+            SkinnedMeshRenderer[] renderers = dollRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                SkinnedMeshRenderer candidate = renderers[i];
+                if (candidate == null || !string.Equals(candidate.gameObject.name, "Doll", StringComparison.Ordinal))
+                    continue;
+
+                if (bodyRenderer != null)
+                {
+                    Debug.LogWarning("[Doll Creator] Plusieurs SkinnedMeshRenderer nommés 'Doll' sont présents ; le corps n'a pas été modifié.", this);
+                    return;
+                }
+                bodyRenderer = candidate;
+            }
+
+            if (bodyRenderer == null || bodyRenderer.sharedMesh == null)
+            {
+                Debug.LogWarning("[Doll Creator] Le SkinnedMeshRenderer du corps 'Doll' ou son mesh est absent.", this);
+                return;
+            }
+
+            // The player appearance can scale the rig bones after the prefab's bounds
+            // were authored. Keep the body from being culled while those morphs settle.
+            bodyRenderer.gameObject.SetActive(true);
+            bodyRenderer.enabled = true;
+            bodyRenderer.forceRenderingOff = false;
+            bodyRenderer.updateWhenOffscreen = true;
+
+            Bounds bounds = bodyRenderer.localBounds;
+            if (!IsFinite(bounds.center.x) || !IsFinite(bounds.center.y) || !IsFinite(bounds.center.z) ||
+                !IsFinite(bounds.size.x) || !IsFinite(bounds.size.y) || !IsFinite(bounds.size.z) || bounds.size.sqrMagnitude < 0.0001f)
+                bounds = bodyRenderer.sharedMesh.bounds;
+            bounds.size = Vector3.Max(bounds.size * 1.5f, Vector3.one);
+            bodyRenderer.localBounds = bounds;
         }
 
         private void Update()
