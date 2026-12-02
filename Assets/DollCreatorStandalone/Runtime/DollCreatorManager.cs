@@ -400,7 +400,8 @@ namespace Project.DollCreatorStandalone
             bodyRenderer.updateWhenOffscreen = true;
 
             Bounds bounds = bodyRenderer.localBounds;
-            if (!IsFinite(bounds.center) || !IsFinite(bounds.size) || bounds.size.sqrMagnitude < 0.0001f)
+            if (!IsFinite(bounds.center.x) || !IsFinite(bounds.center.y) || !IsFinite(bounds.center.z) ||
+                !IsFinite(bounds.size.x) || !IsFinite(bounds.size.y) || !IsFinite(bounds.size.z) || bounds.size.sqrMagnitude < 0.0001f)
                 bounds = bodyRenderer.sharedMesh.bounds;
             bounds.size = Vector3.Max(bounds.size * 1.5f, Vector3.one);
             bodyRenderer.localBounds = bounds;
