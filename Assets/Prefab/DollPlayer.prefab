@@ -1523,6 +1523,7 @@ MonoBehaviour:
   accessoriesEmptyState: {fileID: 0}
   inventoryItems:
   - id: outfit_new_49a108
+    isDefault: 1
     displayName: Robe1
     category: 0
     preview: {fileID: 0}
@@ -1573,6 +1574,7 @@ MonoBehaviour:
       exposeAllDollColliders: 1
       exposedColliderIds: []
   - id: hair_new_49017d
+    isDefault: 1
     displayName: HairCut1
     category: 4
     preview: {fileID: 0}
@@ -1623,6 +1625,7 @@ MonoBehaviour:
       exposeAllDollColliders: 1
       exposedColliderIds: []
   - id: accessory_new_0e7504
+    isDefault: 1
     displayName: HeadBand
     category: 5
     preview: {fileID: 0}
