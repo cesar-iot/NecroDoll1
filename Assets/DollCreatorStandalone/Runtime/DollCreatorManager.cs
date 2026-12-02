@@ -89,6 +89,8 @@ namespace Project.DollCreatorStandalone
         [Tooltip("Identifiant stable utilisé pour sauvegarder la sélection.")]
         public string id;
         public string displayName;
+        [Tooltip("Élément équipé automatiquement lorsqu'aucun élément n'est choisi dans cette catégorie.")]
+        public bool isDefault;
         public DollCreatorInventoryCategory category;
         public Sprite preview;
         public GameObject prefab;
@@ -333,6 +335,7 @@ namespace Project.DollCreatorStandalone
             if (dollRoot == transform)
             {
                 LoadActiveAppearance();
+                EnsureDefaultItemsEquipped();
             }
             else if (dollRoot != null)
             {
@@ -341,6 +344,7 @@ namespace Project.DollCreatorStandalone
                 LoadActiveAppearance();
                 EnsureStarterPoolPreset();
                 LoadAppearanceDraft();
+                EnsureDefaultItemsEquipped();
                 DollCreatorEyesLibraryUI.EnsureCreated(this);
                 DollCreatorPresetLibraryUI.EnsureCreated(this);
                 UpdateCameraFocusForTab(activeTab);
@@ -497,12 +501,14 @@ namespace Project.DollCreatorStandalone
             else if (tab == DollCreatorMainTab.Hairstyle)
             {
                 activeInventoryCategory = DollCreatorInventoryCategory.Hair;
+                EnsureDefaultItemEquipped(activeInventoryCategory);
                 if (accessoriesColorWheel != null) accessoriesColorWheel.SetChannel("hair");
                 RebuildInventoryGrid();
             }
             else if (tab == DollCreatorMainTab.ClothingAccessories)
             {
                 if (!IsWardrobeCategory(activeInventoryCategory)) activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
+                EnsureDefaultItemEquipped(activeInventoryCategory);
                 UpdateWardrobeColorWheelChannel();
                 RebuildInventoryGrid();
             }
@@ -580,6 +586,7 @@ namespace Project.DollCreatorStandalone
             if (!IsWardrobeCategory(category)) return;
             activeInventoryCategory = category;
             selectedItem = null;
+            EnsureDefaultItemEquipped(category);
             UpdateWardrobeColorWheelChannel();
             RebuildInventoryGrid();
             SetStatus(GetTabStatus(DollCreatorMainTab.ClothingAccessories));
@@ -599,6 +606,64 @@ namespace Project.DollCreatorStandalone
         {
             if (clothingColorWheel != null)
                 clothingColorWheel.SetChannel(activeInventoryCategory == DollCreatorInventoryCategory.Accessory ? "accessories" : "clothing");
+        }
+
+        /// <summary>
+        /// Equips one explicitly marked default per category when no item from that
+        /// category is already equipped. Doll and DollPlayer use the same inventory data.
+        /// </summary>
+        private void EnsureDefaultItemsEquipped()
+        {
+            if (inventoryItems == null) return;
+            HashSet<DollCreatorInventoryCategory> categories = new HashSet<DollCreatorInventoryCategory>();
+            for (int i = 0; i < inventoryItems.Count; i++)
+            {
+                DollCreatorInventoryItem item = inventoryItems[i];
+                if (item == null || !item.isDefault || item.prefab == null || !categories.Add(item.category))
+                    continue;
+                EnsureDefaultItemEquipped(item.category);
+            }
+
+            if (activeTab == DollCreatorMainTab.Hairstyle)
+                SelectDefaultItemForCategory(DollCreatorInventoryCategory.Hair);
+            else if (activeTab == DollCreatorMainTab.ClothingAccessories)
+                SelectDefaultItemForCategory(activeInventoryCategory);
+        }
+
+        private void EnsureDefaultItemEquipped(DollCreatorInventoryCategory category)
+        {
+            if (inventoryItems == null) return;
+            foreach (string equippedId in equippedItemIds.Values)
+            {
+                DollCreatorInventoryItem equipped = FindInventoryItem(equippedId);
+                if (equipped != null && equipped.category == category)
+                {
+                    selectedItem = equipped;
+                    return;
+                }
+            }
+
+            for (int i = 0; i < inventoryItems.Count; i++)
+            {
+                DollCreatorInventoryItem candidate = inventoryItems[i];
+                if (candidate == null || candidate.category != category || !candidate.isDefault || candidate.prefab == null) continue;
+                EquipItem(candidate);
+                return;
+            }
+        }
+
+        private void SelectDefaultItemForCategory(DollCreatorInventoryCategory category)
+        {
+            if (inventoryItems == null) return;
+            for (int i = 0; i < inventoryItems.Count; i++)
+            {
+                DollCreatorInventoryItem item = inventoryItems[i];
+                if (item != null && item.category == category && item.isDefault)
+                {
+                    selectedItem = item;
+                    return;
+                }
+            }
         }
 
         private static bool IsWardrobeCategory(DollCreatorInventoryCategory category)
@@ -1935,7 +2000,8 @@ namespace Project.DollCreatorStandalone
             label.fontSize = 12;
             label.alignment = TextAnchor.MiddleCenter;
             label.color = Color.white;
-            label.text = string.IsNullOrWhiteSpace(item.displayName) ? item.id : item.displayName;
+            label.text = (string.IsNullOrWhiteSpace(item.displayName) ? item.id : item.displayName) +
+                (item.isDefault ? " (Default)" : string.Empty);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             label.raycastTarget = false;
