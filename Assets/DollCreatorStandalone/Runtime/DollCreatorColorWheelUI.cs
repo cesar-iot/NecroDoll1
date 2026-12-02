@@ -115,6 +115,11 @@ namespace Project.DollCreatorStandalone
                 controlsPanel.SetActive(false);
             }
 
+            // Older scenes serialized valueSlider as the original single Hue slider.
+            // Do not reuse that same object for the new Value control.
+            if (saturationSlider == hueSlider) saturationSlider = null;
+            if (valueSlider == hueSlider) valueSlider = null;
+
             hueSlider.transform.SetParent(controlsPanel.transform, false);
             ConfigureSlider(hueSlider, "Hue", 0.70f, 0.96f);
             saturationSlider = saturationSlider != null
