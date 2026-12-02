@@ -189,10 +189,29 @@ namespace Project.DollCreatorStandalone
         private static RawImage GetTrack(Slider slider)
         {
             if (slider == null) return null;
-            Transform track = slider.transform.Find("Track");
-            if (track == null) return null;
+
+            Transform sliderTransform = slider.transform;
+            if (sliderTransform == null) return null;
+
+            Transform track = sliderTransform.Find("Track");
+            if (track == null)
+            {
+                GameObject trackObject = new GameObject("Track", typeof(RectTransform), typeof(RawImage));
+                track = trackObject.transform;
+                track.SetParent(sliderTransform, false);
+
+                RectTransform trackRect = trackObject.GetComponent<RectTransform>();
+                trackRect.anchorMin = Vector2.zero;
+                trackRect.anchorMax = Vector2.one;
+                trackRect.offsetMin = Vector2.zero;
+                trackRect.offsetMax = Vector2.zero;
+                track.SetAsFirstSibling();
+            }
+
             RawImage image = track.GetComponent<RawImage>();
             if (image == null) image = track.gameObject.AddComponent<RawImage>();
+            if (image == null) return null;
+
             image.raycastTarget = false;
             return image;
         }
