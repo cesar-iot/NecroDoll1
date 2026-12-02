@@ -692,10 +692,7 @@ namespace Project.DollCreatorStandalone.Editor
             trackRect.anchorMax = new Vector2(1f, 0.65f);
             trackRect.offsetMin = Vector2.zero;
             trackRect.offsetMax = Vector2.zero;
-            Image trackImage = track.AddComponent<Image>();
-            trackImage.sprite = uiSprite;
-            trackImage.color = Color.white;
-            trackImage.raycastTarget = false;
+            track.AddComponent<RawImage>().raycastTarget = false;
 
             GameObject fillArea = CreateUIObject("Fill Area", sliderObject.transform);
             RectTransform fillAreaRect = fillArea.GetComponent<RectTransform>();
