@@ -307,12 +307,16 @@ namespace Project.DollCreatorStandalone
             if (physicsRig == null && dollRoot != null) physicsRig = dollRoot.GetComponent<DollCreatorPhysicsRig>();
             if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
             RebuildBoneLookup();
-            if (assetCatalog == null)
+            DollCreatorLibraryManager libraryManager = FindFirstObjectByType<DollCreatorLibraryManager>();
+            if (libraryManager != null && libraryManager.catalog != null)
             {
-                DollCreatorLibraryManager libraryManager = FindFirstObjectByType<DollCreatorLibraryManager>();
-                if (libraryManager != null) assetCatalog = libraryManager.catalog;
+                assetCatalog = libraryManager.catalog;
+                inventoryItems = libraryManager.BuildInventoryItems();
             }
-            if (assetCatalog != null) inventoryItems = assetCatalog.BuildInventoryItems();
+            else if (assetCatalog != null)
+            {
+                inventoryItems = assetCatalog.BuildInventoryItems();
+            }
             EnsureInventoryProfiles();
             EnsureDefaultDollColorTargets();
             InitializeColors();
