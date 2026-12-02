@@ -15,7 +15,7 @@ namespace Project.DollCreatorStandalone
         public Slider hueSlider;
         public Text channelLabel;
 
-        private float hue;
+        private float hue = 0.08f;
         private float saturation;
         private float value = 1f;
         private const int TextureSize = 256;
