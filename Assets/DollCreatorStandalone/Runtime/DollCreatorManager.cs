@@ -2334,6 +2334,22 @@ namespace Project.DollCreatorStandalone
             }
 
             Material[] materials = resolvedRenderer.sharedMaterials;
+
+            // The FBX material order can change when materials are reimported. Resolve the
+            // iris by its actual material name instead of relying only on slot index 2.
+            if (string.Equals(channelId, "eyes", StringComparison.OrdinalIgnoreCase))
+            {
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] != null &&
+                        string.Equals(materials[i].name.Replace(" (Instance)", string.Empty), "IrisColor", StringComparison.OrdinalIgnoreCase))
+                    {
+                        materialIndex = i;
+                        break;
+                    }
+                }
+            }
+
             if (materialIndex < 0 || materialIndex >= materials.Length)
             {
                 Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' invalide sur '" +
@@ -2350,10 +2366,12 @@ namespace Project.DollCreatorStandalone
                 return;
             }
 
-            if (!material.HasProperty(DefaultDollColorProperty))
+            string resolvedColorProperty = material.HasProperty("_BaseColor") ? "_BaseColor" :
+                (material.HasProperty("_Color") ? "_Color" : string.Empty);
+            if (string.IsNullOrEmpty(resolvedColorProperty))
             {
                 Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' invalide : le matériau '" +
-                    material.name + "' ne possède pas la propriété shader '" + DefaultDollColorProperty + "'.", material);
+                    material.name + "' ne possède ni _BaseColor ni _Color.", material);
                 return;
             }
 
@@ -2367,7 +2385,7 @@ namespace Project.DollCreatorStandalone
             target.channelId = channelId;
             target.renderer = resolvedRenderer;
             target.materialIndex = materialIndex;
-            target.colorProperty = DefaultDollColorProperty;
+            target.colorProperty = resolvedColorProperty;
 
             Debug.Log("[Doll Creator] Cible couleur '" + channelId + "' reliée à '" +
                 rendererObjectName + "', matériau " + materialIndex + " (" + material.name +
