@@ -2389,7 +2389,7 @@ namespace Project.DollCreatorStandalone
 
             Debug.Log("[Doll Creator] Cible couleur '" + channelId + "' reliée à '" +
                 rendererObjectName + "', matériau " + materialIndex + " (" + material.name +
-                "), propriété " + DefaultDollColorProperty + ".", this);
+                "), propriété " + resolvedColorProperty + ".", this);
         }
 
         private bool ValidateColorTargetConfiguration(DollCreatorColorTarget target)
