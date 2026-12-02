@@ -635,7 +635,11 @@ namespace Project.DollCreatorStandalone
             foreach (string equippedId in equippedItemIds.Values)
             {
                 DollCreatorInventoryItem equipped = FindInventoryItem(equippedId);
-                if (equipped != null && equipped.category == category) return;
+                if (equipped != null && equipped.category == category)
+                {
+                    selectedItem = equipped;
+                    return;
+                }
             }
 
             for (int i = 0; i < inventoryItems.Count; i++)
