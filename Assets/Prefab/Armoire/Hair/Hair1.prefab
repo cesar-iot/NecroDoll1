@@ -104,14 +104,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b62b9a2c6e14a87a12a4c6b6d0f3101, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Project.DollCreatorStandalone.DollCreatorAssetItemDefinition
-  id: hair1
+  id: hair_new_49017d
   displayName: HairCut1
   category: 4
   isDefault: 1
   preview: {fileID: 0}
   rigBindingMode: 1
   attachBoneName: 
-  equipSlotId: Hair
+  equipSlotId: 
   colorChannelId: 
   localPosition: {x: 0, y: 0, z: 0}
   localEulerAngles: {x: 0, y: 0, z: 0}
