@@ -330,6 +330,7 @@ namespace Project.DollCreatorStandalone.Editor
 
             DrawRelative(item, "id", "ID stable");
             DrawRelative(item, "displayName", "Nom affiché");
+            DrawRelative(item, "isDefault", "Élément par défaut de la catégorie");
             DrawRelative(item, "preview", "Miniature d'inventaire");
             DrawRelative(item, "prefab", "Prefab à équiper");
             SerializedProperty rigBindingMode = item.FindPropertyRelative("rigBindingMode");
