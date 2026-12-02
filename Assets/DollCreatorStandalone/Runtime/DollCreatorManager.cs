@@ -221,7 +221,10 @@ namespace Project.DollCreatorStandalone
         [NonSerialized] internal RectTransform eyelashesInventoryGrid;
         [NonSerialized] internal Text eyelashesEmptyState;
 
-        [Header("BIBLIOTHÈQUE D’ASSETS — assignation manuelle")]
+        [Header("BIBLIOTHÈQUE D’ASSETS — catalogue partagé")]
+        [Tooltip("Catalogue commun utilisé par Doll et DollPlayer. Lorsqu'il est assigné, les entrées sont chargées depuis les définitions de chaque prefab.")]
+        public DollCreatorAssetCatalog assetCatalog;
+        [Tooltip("Liste de secours utilisée uniquement si aucun catalogue partagé n'est assigné.")]
         public List<DollCreatorInventoryItem> inventoryItems = new List<DollCreatorInventoryItem>();
         [Min(60f)] public float inventoryCardWidth = 112f;
         [Min(70f)] public float inventoryCardHeight = 126f;
@@ -304,6 +307,7 @@ namespace Project.DollCreatorStandalone
             if (physicsRig == null && dollRoot != null) physicsRig = dollRoot.GetComponent<DollCreatorPhysicsRig>();
             if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
             RebuildBoneLookup();
+            if (assetCatalog != null) inventoryItems = assetCatalog.BuildInventoryItems();
             EnsureInventoryProfiles();
             EnsureDefaultDollColorTargets();
             InitializeColors();
