@@ -12,47 +12,46 @@ namespace Project.DollCreatorStandalone
         public RawImage wheelImage;
         public RectTransform wheelRect;
         public RectTransform marker;
-        public Slider valueSlider;
+        public Slider hueSlider;
         public Text channelLabel;
 
-        private float hue;
+        private float hue = 0.08f;
         private float saturation;
         private float value = 1f;
         private const int TextureSize = 256;
-        private static Texture2D sharedWheelTexture;
+        private static Texture2D sharedSquareTexture;
+        private static Texture2D sharedHueTexture;
         private DollCreatorColorWheelLabelInput labelInput;
-        private Color baseWheelTint = Color.white;
         private bool originalLabelRaycastTarget;
         private bool capturedLabelRaycastTarget;
 
         private void Awake()
         {
             if (wheelRect == null && wheelImage != null) wheelRect = wheelImage.rectTransform;
-            if (wheelImage != null)
+            if (wheelImage != null) wheelImage.texture = GetSquareTexture();
+            if (hueSlider != null)
             {
-                baseWheelTint = wheelImage.color;
-                wheelImage.texture = GetWheelTexture();
-            }
-            if (valueSlider != null)
-            {
-                valueSlider.minValue = 0f;
-                valueSlider.maxValue = 1f;
-                valueSlider.onValueChanged.RemoveListener(OnValueChanged);
-                valueSlider.onValueChanged.AddListener(OnValueChanged);
+                hueSlider.minValue = 0f;
+                hueSlider.maxValue = 1f;
+                hueSlider.onValueChanged.RemoveListener(OnHueChanged);
+                hueSlider.onValueChanged.AddListener(OnHueChanged);
+                if (hueSlider.transform.Find("Track") is RectTransform track)
+                {
+                    RawImage gradient = track.GetComponent<RawImage>();
+                    if (gradient == null) gradient = track.gameObject.AddComponent<RawImage>();
+                    gradient.texture = GetHueTexture();
+                    gradient.raycastTarget = false;
+                }
             }
             ConfigureZoneCycleButton();
             RefreshFromManager();
         }
 
-        private void Start()
-        {
-            // Start runs after every scene Awake, so the central manager has initialized its defaults.
-            RefreshFromManager();
-        }
+        private void Start() => RefreshFromManager();
 
         private void OnDestroy()
         {
-            if (valueSlider != null) valueSlider.onValueChanged.RemoveListener(OnValueChanged);
+            if (hueSlider != null) hueSlider.onValueChanged.RemoveListener(OnHueChanged);
             if (labelInput != null) labelInput.owner = null;
         }
 
@@ -71,7 +70,6 @@ namespace Project.DollCreatorStandalone
                 channelLabel.raycastTarget = originalLabelRaycastTarget;
                 return;
             }
-
             labelInput = channelLabel.GetComponent<DollCreatorColorWheelLabelInput>();
             if (labelInput == null) labelInput = channelLabel.gameObject.AddComponent<DollCreatorColorWheelLabelInput>();
             labelInput.owner = this;
@@ -80,22 +78,18 @@ namespace Project.DollCreatorStandalone
 
         public void CycleZoneFromLabel()
         {
-            if (manager != null && (channelId == "clothing" || channelId == "accessories"))
-                manager.CycleColorZone();
+            if (manager != null && (channelId == "clothing" || channelId == "accessories")) manager.CycleColorZone();
         }
 
         public void ToggleGlobalPaletteFromLabel()
         {
-            if (manager != null && (channelId == "clothing" || channelId == "accessories" || channelId == "hair"))
-                manager.ToggleGlobalPaletteEditing();
+            if (manager != null && (channelId == "clothing" || channelId == "accessories" || channelId == "hair")) manager.ToggleGlobalPaletteEditing();
         }
 
         public void ClearAssetOverrideFromLabel()
         {
-            if (manager == null) return;
-            if ((channelId == "clothing" || channelId == "accessories" || channelId == "hair") &&
-                !manager.IsEditingGlobalColor(channelId))
-                manager.ClearSelectedItemColorOverride();
+            if (manager != null && (channelId == "clothing" || channelId == "accessories" || channelId == "hair") &&
+                !manager.IsEditingGlobalColor(channelId)) manager.ClearSelectedItemColorOverride();
         }
 
         public void SetChannel(string newChannelId)
@@ -110,33 +104,24 @@ namespace Project.DollCreatorStandalone
         {
             if (manager == null) return;
             Color color = manager.GetColor(channelId);
-            float refreshedHue;
-            float refreshedSaturation;
-            float refreshedValue;
-            Color.RGBToHSV(color, out refreshedHue, out refreshedSaturation, out refreshedValue);
-            // Pure black has no recoverable hue/saturation. Keep the last selection so the
-            // user can move the value slider back up without losing the chosen colour.
+            float h, s, v;
+            Color.RGBToHSV(color, out h, out s, out v);
             if (color.maxColorComponent > 0.0001f)
             {
-                hue = refreshedHue;
-                saturation = refreshedSaturation;
+                // Preserve the last hue when the selected color is neutral.
+                if (s > 0.0001f || channelId != "skin") hue = h;
+                saturation = s;
             }
-            value = refreshedValue;
-            if (valueSlider != null) valueSlider.SetValueWithoutNotify(Mathf.Clamp(value, valueSlider.minValue, valueSlider.maxValue));
-            UpdateWheelBrightness();
+            value = v;
+            if (hueSlider != null) hueSlider.SetValueWithoutNotify(hue);
+            UpdateSquare();
             UpdateMarker();
             if (channelLabel != null)
             {
                 string label = ChannelDisplayName(channelId);
                 if (channelId == "clothing" || channelId == "accessories")
-                {
-                    string mode = manager.IsEditingGlobalColor(channelId) ? "GLOBAL" : "ASSET";
-                    label += " — " + manager.activeColorZone.ToString().ToUpperInvariant() + " · " + mode;
-                }
-                else if (channelId == "hair")
-                {
-                    label += " · " + (manager.IsEditingGlobalColor("hair") ? "GLOBAL" : "ASSET");
-                }
+                    label += " — " + manager.activeColorZone.ToString().ToUpperInvariant() + " · " + (manager.IsEditingGlobalColor(channelId) ? "GLOBAL" : "ASSET");
+                else if (channelId == "hair") label += " · " + (manager.IsEditingGlobalColor("hair") ? "GLOBAL" : "ASSET");
                 channelLabel.text = label;
             }
         }
@@ -149,89 +134,75 @@ namespace Project.DollCreatorStandalone
             if (wheelRect == null || manager == null) return;
             Vector2 local;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(wheelRect, eventData.position, eventData.pressEventCamera, out local)) return;
-            float radius = Mathf.Min(wheelRect.rect.width, wheelRect.rect.height) * 0.5f;
-            if (radius <= 1f) return;
-            Vector2 normalized = local / radius;
-            saturation = Mathf.Clamp01(normalized.magnitude);
-            if (normalized.sqrMagnitude > 0.00001f)
-                hue = Mathf.Repeat(Mathf.Atan2(normalized.y, normalized.x) / (Mathf.PI * 2f), 1f);
+            Rect rect = wheelRect.rect;
+            saturation = Mathf.Clamp01((local.x - rect.xMin) / Mathf.Max(1f, rect.width));
+            value = Mathf.Clamp01((local.y - rect.yMin) / Mathf.Max(1f, rect.height));
             UpdateMarker();
-            UpdateWheelBrightness();
             ApplyColor();
         }
 
-        private void OnValueChanged(float newValue)
+        private void OnHueChanged(float newHue)
         {
-            value = Mathf.Clamp01(newValue);
-            UpdateWheelBrightness();
+            hue = Mathf.Clamp01(newHue);
+            UpdateSquare();
             ApplyColor();
         }
 
-        private void UpdateWheelBrightness()
+        private void UpdateSquare()
         {
-            if (wheelImage != null)
+            if (wheelImage != null) wheelImage.texture = GetSquareTexture(hue);
+            if (hueSlider != null && hueSlider.fillRect != null)
             {
-                // The generated HSV wheel is authored at V=1. Tinting the RawImage with
-                // the current HSV value makes the visible wheel follow the brightness slider.
-                // Keep its original alpha so the circular transparent edge remains unchanged.
-                wheelImage.color = new Color(baseWheelTint.r * value, baseWheelTint.g * value,
-                    baseWheelTint.b * value, baseWheelTint.a);
-            }
-
-            // The filled part of the value slider previews the selected hue/saturation/value.
-            // This replaces the old permanently-white fill with the actual selected colour.
-            if (valueSlider != null && valueSlider.fillRect != null)
-            {
-                Image fillImage = valueSlider.fillRect.GetComponent<Image>();
-                if (fillImage != null)
-                    fillImage.color = Color.HSVToRGB(hue, saturation, value);
+                Image fill = hueSlider.fillRect.GetComponent<Image>();
+                if (fill != null) fill.color = Color.HSVToRGB(hue, 1f, 1f);
             }
         }
 
         private void ApplyColor()
         {
-            if (manager == null) return;
-            manager.SetColor(channelId, Color.HSVToRGB(hue, saturation, value));
+            if (manager != null) manager.SetColor(channelId, Color.HSVToRGB(hue, saturation, value));
         }
 
         private void UpdateMarker()
         {
             if (marker == null || wheelRect == null) return;
-            float radius = Mathf.Min(wheelRect.rect.width, wheelRect.rect.height) * 0.5f;
-            float angle = hue * Mathf.PI * 2f;
-            marker.anchoredPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (saturation * radius);
+            Rect rect = wheelRect.rect;
+            marker.anchoredPosition = new Vector2(
+                rect.xMin + saturation * rect.width,
+                rect.yMin + value * rect.height);
         }
 
-        private static Texture2D GetWheelTexture()
+        private static Texture2D GetSquareTexture(float selectedHue = -1f)
         {
-            if (sharedWheelTexture != null) return sharedWheelTexture;
+            if (selectedHue < 0f && sharedSquareTexture != null) return sharedSquareTexture;
             Texture2D texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false, true);
-            texture.name = "DollCreator_HSV_Wheel_Runtime";
+            texture.name = "DollCreator_HSV_Square_Runtime";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
             Color[] pixels = new Color[TextureSize * TextureSize];
-            float center = (TextureSize - 1) * 0.5f;
             for (int y = 0; y < TextureSize; y++)
-            {
-                for (int x = 0; x < TextureSize; x++)
-                {
-                    float nx = (x - center) / center;
-                    float ny = (y - center) / center;
-                    float distance = Mathf.Sqrt(nx * nx + ny * ny);
-                    int index = y * TextureSize + x;
-                    if (distance > 1f)
-                    {
-                        pixels[index] = Color.clear;
-                        continue;
-                    }
-                    float hue = Mathf.Repeat(Mathf.Atan2(ny, nx) / (Mathf.PI * 2f), 1f);
-                    pixels[index] = Color.HSVToRGB(hue, Mathf.Clamp01(distance), 1f);
-                }
-            }
+            for (int x = 0; x < TextureSize; x++)
+                pixels[y * TextureSize + x] = Color.HSVToRGB(selectedHue < 0f ? 0.08f : selectedHue,
+                    x / (float)(TextureSize - 1), y / (float)(TextureSize - 1));
             texture.SetPixels(pixels);
             texture.Apply(false, true);
-            sharedWheelTexture = texture;
-            return sharedWheelTexture;
+            if (selectedHue < 0f) sharedSquareTexture = texture;
+            return texture;
+        }
+
+        private static Texture2D GetHueTexture()
+        {
+            if (sharedHueTexture != null) return sharedHueTexture;
+            Texture2D texture = new Texture2D(TextureSize, 1, TextureFormat.RGBA32, false, true);
+            texture.name = "DollCreator_Hue_Gradient_Runtime";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            Color[] pixels = new Color[TextureSize];
+            for (int x = 0; x < TextureSize; x++) pixels[x] = Color.HSVToRGB(x / (float)(TextureSize - 1), 1f, 1f);
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            sharedHueTexture = texture;
+            return texture;
         }
 
         private static string ChannelDisplayName(string id)
