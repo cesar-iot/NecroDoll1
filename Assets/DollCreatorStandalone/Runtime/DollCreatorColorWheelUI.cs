@@ -267,6 +267,33 @@ namespace Project.DollCreatorStandalone
             if (image == null) return null;
 
             image.raycastTarget = false;
+            image.color = Color.white;
+
+            // The stock Unity Slider background/fill is drawn above a first-sibling
+            // track, hiding the HSV texture. Hide those stock graphics and keep the
+            // handle visible so the generated gradient is the actual slider track.
+            Transform background = sliderTransform.Find("Background");
+            if (background != null)
+            {
+                Image backgroundImage = background.GetComponent<Image>();
+                if (backgroundImage != null) backgroundImage.enabled = false;
+            }
+
+            Transform fillArea = sliderTransform.Find("Fill Area");
+            if (fillArea != null)
+            {
+                Image fillImage = fillArea.GetComponentInChildren<Image>(true);
+                if (fillImage != null) fillImage.enabled = false;
+            }
+
+            Transform handleArea = sliderTransform.Find("Handle Slide Area");
+            if (handleArea != null)
+            {
+                Image handleImage = handleArea.GetComponentInChildren<Image>(true);
+                if (handleImage != null) handleImage.color = Color.white;
+            }
+
+            slider.transition = Selectable.Transition.None;
             return image;
         }
 
@@ -394,7 +421,7 @@ namespace Project.DollCreatorStandalone
             if (mode == 0 && hueTrack != null && hueTrack.texture != null) return hueTrack.texture as Texture2D;
             if (texture == null)
             {
-                texture = new Texture2D(GradientWidth, 1, TextureFormat.RGBA32, false, true);
+                texture = new Texture2D(GradientWidth, 1, TextureFormat.RGBA32, false, false);
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
                 if (mode == 1) saturationTexture = texture;
