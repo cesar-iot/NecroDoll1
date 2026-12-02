@@ -508,6 +508,7 @@ namespace Project.DollCreatorStandalone
             else if (tab == DollCreatorMainTab.ClothingAccessories)
             {
                 if (!IsWardrobeCategory(activeInventoryCategory)) activeInventoryCategory = DollCreatorInventoryCategory.Outfit;
+                EnsureDefaultItemEquipped(activeInventoryCategory);
                 UpdateWardrobeColorWheelChannel();
                 RebuildInventoryGrid();
             }
