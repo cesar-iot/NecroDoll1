@@ -253,14 +253,22 @@ namespace Project.DollCreatorStandalone
                 GameObject trackObject = new GameObject("Track", typeof(RectTransform), typeof(RawImage));
                 track = trackObject.transform;
                 track.SetParent(sliderTransform, false);
+            }
 
-                RectTransform trackRect = trackObject.GetComponent<RectTransform>();
-                trackRect.anchorMin = Vector2.zero;
-                trackRect.anchorMax = Vector2.one;
+            // Normalize pre-existing tracks too. Older scene instances may already
+            // contain a Track with stale anchors or an Image that paints over the HSV map.
+            RectTransform trackRect = track.GetComponent<RectTransform>();
+            if (trackRect != null)
+            {
+                trackRect.anchorMin = new Vector2(0f, 0.35f);
+                trackRect.anchorMax = new Vector2(1f, 0.65f);
                 trackRect.offsetMin = Vector2.zero;
                 trackRect.offsetMax = Vector2.zero;
-                track.SetAsFirstSibling();
             }
+            track.SetAsFirstSibling();
+
+            Image legacyTrackImage = track.GetComponent<Image>();
+            if (legacyTrackImage != null) legacyTrackImage.enabled = false;
 
             RawImage image = track.GetComponent<RawImage>();
             if (image == null) image = track.gameObject.AddComponent<RawImage>();
@@ -421,7 +429,7 @@ namespace Project.DollCreatorStandalone
             if (mode == 0 && hueTrack != null && hueTrack.texture != null) return hueTrack.texture as Texture2D;
             if (texture == null)
             {
-                texture = new Texture2D(GradientWidth, 1, TextureFormat.RGBA32, false, false);
+                texture = new Texture2D(GradientWidth, 1, TextureFormat.RGBA32, false, true);
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
                 if (mode == 1) saturationTexture = texture;
