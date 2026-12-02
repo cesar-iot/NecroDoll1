@@ -422,8 +422,12 @@ MonoBehaviour:
   wheelImage: {fileID: 1707584545}
   wheelRect: {fileID: 1707584542}
   marker: {fileID: 1372820000}
-  valueSlider: {fileID: 2115192392}
+  hueSlider: {fileID: 0}
   channelLabel: {fileID: 354507031}
+  saturationSlider: {fileID: 0}
+  valueSlider: {fileID: 2115192392}
+  previewImage: {fileID: 0}
+  controlsPanel: {fileID: 0}
 --- !u!224 &25356183
 RectTransform:
   m_ObjectHideFlags: 0
@@ -13147,8 +13151,12 @@ MonoBehaviour:
   wheelImage: {fileID: 1719675510}
   wheelRect: {fileID: 1719675507}
   marker: {fileID: 1866456854}
-  valueSlider: {fileID: 428466192}
+  hueSlider: {fileID: 0}
   channelLabel: {fileID: 936881235}
+  saturationSlider: {fileID: 0}
+  valueSlider: {fileID: 428466192}
+  previewImage: {fileID: 0}
+  controlsPanel: {fileID: 0}
 --- !u!224 &811548478
 RectTransform:
   m_ObjectHideFlags: 0
@@ -18218,8 +18226,12 @@ MonoBehaviour:
   wheelImage: {fileID: 1671284607}
   wheelRect: {fileID: 1671284604}
   marker: {fileID: 1443946430}
-  valueSlider: {fileID: 1398677414}
+  hueSlider: {fileID: 0}
   channelLabel: {fileID: 1154816647}
+  saturationSlider: {fileID: 0}
+  valueSlider: {fileID: 1398677414}
+  previewImage: {fileID: 0}
+  controlsPanel: {fileID: 0}
 --- !u!224 &1084049301
 RectTransform:
   m_ObjectHideFlags: 0
@@ -21104,7 +21116,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Project.DollCreatorStandalone.DollCreatorOrbitCamera
   targetCamera: {fileID: 1230987062}
-  target: {fileID: 1883969522}
+  target: {fileID: 0}
   distance: 2.6
   minDistance: 0.6182977
   maxDistance: 4.121985
@@ -21119,6 +21131,7 @@ MonoBehaviour:
   pointerZoomInfluence: 1
   minPitch: -10
   maxPitch: 45
+  focusTransitionSpeed: 7
 --- !u!20 &1230987062
 Camera:
   m_ObjectHideFlags: 0
@@ -30741,8 +30754,12 @@ MonoBehaviour:
   wheelImage: {fileID: 1350495423}
   wheelRect: {fileID: 1350495420}
   marker: {fileID: 1038242163}
-  valueSlider: {fileID: 984628207}
+  hueSlider: {fileID: 0}
   channelLabel: {fileID: 1168357893}
+  saturationSlider: {fileID: 0}
+  valueSlider: {fileID: 984628207}
+  previewImage: {fileID: 0}
+  controlsPanel: {fileID: 0}
 --- !u!224 &1797966348
 RectTransform:
   m_ObjectHideFlags: 0
@@ -32705,11 +32722,6 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
---- !u!4 &1883969522 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1303172826775704427, guid: 45fa0c236ff760d47bf278a3b5354598, type: 3}
-  m_PrefabInstance: {fileID: 3247833121984619184}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1886883456
 GameObject:
   m_ObjectHideFlags: 0
