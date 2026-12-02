@@ -258,7 +258,7 @@ namespace Project.DollCreatorStandalone
             {
                 string label = ChannelDisplayName(channelId);
                 if (channelId == "clothing" || channelId == "accessories")
-                    label += " — " + manager.activeColorZone.ToString().ToUpperInvariant() + " · " + (manager.IsEditingGlobalColor(channelId) ? "GLOBAL" : "ASSET");
+                    label += " — " + ColorZoneDisplayName(manager.activeColorZone) + " · " + (manager.IsEditingGlobalColor(channelId) ? "GLOBAL" : "ASSET");
                 else if (channelId == "hair") label += " · " + (manager.IsEditingGlobalColor("hair") ? "GLOBAL" : "ASSET");
                 channelLabel.text = label;
             }
@@ -333,6 +333,16 @@ namespace Project.DollCreatorStandalone
             texture.SetPixels(pixels);
             texture.Apply(false, false);
             return texture;
+        }
+
+        private static string ColorZoneDisplayName(DollCreatorColorZone zone)
+        {
+            switch (zone)
+            {
+                case DollCreatorColorZone.X: return "MAIN COLOR";
+                case DollCreatorColorZone.Y: return "SECONDARY COLOR";
+                default: return "ACCENT COLOR";
+            }
         }
 
         private static string ChannelDisplayName(string id)
