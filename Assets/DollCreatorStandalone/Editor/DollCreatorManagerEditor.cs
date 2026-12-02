@@ -78,7 +78,7 @@ namespace Project.DollCreatorStandalone.Editor
             while (iterator.NextVisible(enterChildren))
             {
                 enterChildren = false;
-                if (iterator.name == "m_Script" || iterator.name == "inventoryItems") continue;
+                if (iterator.name == "m_Script" || iterator.name == "inventoryItems" || iterator.name == "assetCatalog") continue;
                 GUIContent label;
                 if (!FriendlyLabels.TryGetValue(iterator.name, out label)) label = new GUIContent(iterator.displayName, iterator.tooltip);
                 EditorGUILayout.PropertyField(iterator, label, true);
