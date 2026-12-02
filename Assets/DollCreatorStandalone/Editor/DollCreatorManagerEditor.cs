@@ -266,8 +266,18 @@ namespace Project.DollCreatorStandalone.Editor
         private void DrawAssetLibrary()
         {
             EditorGUILayout.LabelField("BIBLIOTHÈQUE D'ASSETS", EditorStyles.boldLabel);
+            SerializedProperty catalog = serializedObject.FindProperty("assetCatalog");
+            if (catalog != null)
+            {
+                EditorGUILayout.PropertyField(catalog, new GUIContent("Catalogue partagé"));
+                if (catalog.objectReferenceValue != null)
+                {
+                    EditorGUILayout.HelpBox("Les éléments sont chargés depuis les définitions posées sur chaque prefab de Assets/Prefab/Armoire. Le même catalogue est utilisé par Doll et DollPlayer. Pour ajouter un vêtement : crée son prefab dans Armoire, ajoute DollCreatorAssetItemDefinition, puis clique sur Rebuild Catalog dans l'asset catalogue.", MessageType.Info);
+                    return;
+                }
+            }
             EditorGUILayout.HelpBox(
-                "Bibliothèque 100 % manuelle : aucun asset n'est détecté ou ajouté automatiquement. Pour chaque entrée, assigne ID, nom, miniature, prefab, mode de rig et profil de matériau. Les assets avec bones secondaires utilisent Follow Doll + Secondary Bones. La physique est provider-agnostic : les adaptateurs optionnels reçoivent les CapsuleColliders Doll via IDollCreatorPhysicsAdapter, sans dépendance à un package particulier.",
+                "Mode manuel de secours : utilisé uniquement si aucun catalogue partagé n'est assigné. Pour le fonctionnement normal, utilise le catalogue commun et les définitions sur les prefabs.",
                 MessageType.Info);
             EditorGUILayout.HelpBox(
                 "Ajoute éventuellement DollCreatorPhysicsRig sur Doll Root et renseigne manuellement les colliders. Tant qu'aucun moteur physique n'est choisi, tu peux laisser ce registre vide : le Character Creator fonctionne normalement. Aucun collider, matériau, prefab ou texture n'est généré automatiquement.",
