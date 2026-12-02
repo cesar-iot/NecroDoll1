@@ -153,8 +153,9 @@ namespace Project.DollCreatorStandalone
         {
             if (slider == null) return;
             RectTransform rect = slider.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.24f, minY);
-            rect.anchorMax = new Vector2(0.98f, maxY);
+            // Reserve a small strip below the slider for endpoint explanations.
+            rect.anchorMin = new Vector2(0.24f, minY + 0.075f);
+            rect.anchorMax = new Vector2(0.98f, maxY - 0.025f);
             rect.offsetMin = new Vector2(0f, 0f);
             rect.offsetMax = new Vector2(0f, 0f);
 
@@ -176,6 +177,59 @@ namespace Project.DollCreatorStandalone
             labelRect.anchorMax = new Vector2(0.23f, maxY);
             labelRect.offsetMin = Vector2.zero;
             labelRect.offsetMax = Vector2.zero;
+
+            string leftCaption;
+            string rightCaption;
+            switch (label)
+            {
+                case "Hue":
+                    leftCaption = "ROUGE";
+                    rightCaption = "ROUGE";
+                    break;
+                case "Saturation":
+                    leftCaption = "GRIS";
+                    rightCaption = "INTENSE";
+                    break;
+                default:
+                    leftCaption = "NOIR";
+                    rightCaption = "BLANC";
+                    break;
+            }
+
+            CreateEndpointCaption(slider.name + "LeftCaption", leftCaption,
+                new Vector2(0.24f, minY), new Vector2(0.60f, minY + 0.075f), TextAnchor.MiddleLeft);
+            CreateEndpointCaption(slider.name + "RightCaption", rightCaption,
+                new Vector2(0.60f, minY), new Vector2(0.98f, minY + 0.075f), TextAnchor.MiddleRight);
+        }
+
+        private void CreateEndpointCaption(string objectName, string caption, Vector2 anchorMin,
+            Vector2 anchorMax, TextAnchor alignment)
+        {
+            Transform existing = controlsPanel.transform.Find(objectName);
+            Text captionText;
+            if (existing != null)
+            {
+                captionText = existing.GetComponent<Text>();
+                if (captionText == null) captionText = existing.gameObject.AddComponent<Text>();
+            }
+            else
+            {
+                GameObject captionObject = new GameObject(objectName, typeof(RectTransform), typeof(Text));
+                captionObject.transform.SetParent(controlsPanel.transform, false);
+                captionText = captionObject.GetComponent<Text>();
+            }
+
+            captionText.text = caption;
+            captionText.font = channelLabel != null ? channelLabel.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            captionText.fontSize = 8;
+            captionText.color = new Color(0.82f, 0.84f, 0.88f, 0.9f);
+            captionText.alignment = alignment;
+            captionText.raycastTarget = false;
+            RectTransform captionRect = captionText.rectTransform;
+            captionRect.anchorMin = anchorMin;
+            captionRect.anchorMax = anchorMax;
+            captionRect.offsetMin = Vector2.zero;
+            captionRect.offsetMax = Vector2.zero;
         }
 
         private static Text FindRowLabel(Transform sliderRoot)
