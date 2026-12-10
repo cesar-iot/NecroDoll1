@@ -96,7 +96,7 @@ namespace Project.DollCreatorStandalone
         public GameObject prefab;
         [Tooltip("Automatic : remappe si tous les bones correspondent au rig Doll, sinon attache le prefab à un bone. Attach To Bone : conserve le rig propre. Remap To Doll Rig : relie directement le SkinnedMeshRenderer aux bones Doll. Follow Doll + Secondary Bones : synchronise les bones Doll du rig de l'asset et conserve ses bones supplémentaires pour la physique/jiggle.")]
         public DollCreatorRigBindingMode rigBindingMode = DollCreatorRigBindingMode.Automatic;
-        [Tooltip("Os d'attache propre à cet asset. Vide = os d'attache statique par défaut du Doll Creator (root.x). Pour un accessoire, indique par exemple l'os de tête ou de main.")]
+        [Tooltip("Os d'attache propre à cet asset. Vide = os d'attache statique par défaut du Doll Creator (root). Pour un accessoire, indique par exemple l'os de tête ou de main.")]
         public string attachBoneName;
         [Tooltip("Emplacement exclusif. Exemples : Hair, Shoes, Necklace, Earrings_L. Deux accessoires avec le même slot se remplacent.")]
         public string equipSlotId;
@@ -184,8 +184,8 @@ namespace Project.DollCreatorStandalone
     {
         [Header("Character & rig")]
         public Transform dollRoot;
-        [Tooltip("Os parent par défaut des assets rigides ou en mode Attach To Bone. root.x est le root principal du rig Doll. Un asset peut remplacer ce choix via son champ Attach Bone Name.")]
-        public string defaultStaticAttachBoneName = "root.x";
+        [Tooltip("Os parent par défaut des assets rigides ou en mode Attach To Bone. root est le root principal du rig Doll. Un asset peut remplacer ce choix via son champ Attach Bone Name.")]
+        public string defaultStaticAttachBoneName = "root";
         [Header("Physics bridge — indépendant du moteur choisi")]
         [Tooltip("Composant DollCreatorPhysicsRig posé manuellement sur Doll Root. Il référence les CapsuleColliders du personnage par IDs stables. Laisse vide si aucun asset n'utilise de physique pour le moment.")]
         public DollCreatorPhysicsRig physicsRig;
@@ -597,7 +597,7 @@ namespace Project.DollCreatorStandalone
         {
             if (previewCamera == null || dollRoot == null) return;
 
-            Transform head = FindUniqueBone("head.x");
+            Transform head = FindUniqueBone("head");
             Transform focus = dollRoot;
             Vector3 localOffset = new Vector3(0f, 0.88f, 0f);
             float targetDistance = 2.8f;

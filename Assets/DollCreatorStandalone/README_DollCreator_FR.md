@@ -16,7 +16,7 @@
 5. Enregistrer la scène (`Ctrl+S`).
 6. Cliquer sur **Contrôler toute la configuration Doll Creator** et consulter le rapport dans la Console.
 
-La migration conserve les valeurs existantes, renseigne les os parents des sliders de déplacement, remplace l'ancien target `spine_03.x` par `neck.x` et convertit les sliders de longueur des jambes en échelle longitudinale Y des os `thigh_stretch` / `leg_stretch`. L'axe Y est l'hypothèse actuelle du profil : contrôle le résultat en Play Mode, car l'orientation réelle des axes locaux doit être confirmée sur le rig importé.
+La migration conserve les valeurs des sliders, puis remplace leurs anciennes cibles par les bones du rig convenu : `root`, `pelvis`, `spine_01`, `spine_02`, `neck`, `head`, les articulations des bras et jambes suffixées `_l` / `_r`, et les bones faciaux listés plus bas. Les contrôles de longueur déduisent l'axe depuis le bone enfant. Les bones du nouveau rig doivent être importés avant que leurs sliders soient disponibles.
 
 Ne pas cliquer sur **Recréer le profil morphologique adapté à Doll.fbx** sauf si tu acceptes de remplacer les paramètres et leurs valeurs actuels.
 
@@ -46,7 +46,7 @@ Les meshes statiques restent adaptés aux accessoires qui s'attachent à un bone
 
 Un sous-onglet **CILS** est créé automatiquement à côté de **RÉGLAGES** dans l’onglet Yeux. Il affiche la catégorie **Cils** de la bibliothèque d'assets ; les réglages de paupières existants restent disponibles dans l'autre sous-onglet.
 
-Ajoute les prefabs de cils dans **DollCreatorManager > Bibliothèque d’assets > Cils**, avec un ID stable, une miniature et un prefab. Pour un asset statique, règle son bone d'attache sur un os du visage adapté (head.x ou eyelid_top.l). Le slot Eyelashes est unique : équiper un nouveau modèle remplace le précédent. Le choix est enregistré dans les sauvegardes et les presets, et donc transmis aux Dolls ragdoll générées.
+Ajoute les prefabs de cils dans **DollCreatorManager > Bibliothèque d’assets > Cils**, avec un ID stable, une miniature et un prefab. Pour un asset statique, règle son bone d'attache sur un os du visage adapté (`head` ou `eyelid_upper_l`). Le slot Eyelashes est unique : équiper un nouveau modèle remplace le précédent. Le choix est enregistré dans les sauvegardes et les presets, et donc transmis aux Dolls ragdoll générées.
 
 ## Matériaux et textures
 
@@ -105,19 +105,37 @@ Sur le titre de la roue cheveux, clic droit bascule entre la palette cheveux glo
 
 Les couleurs sont appliquées avec `MaterialPropertyBlock` : elles ne modifient pas les assets `.mat` partagés. Si un matériau standard est utilisé sans shader Doll, une teinte uniforme de compatibilité reste possible, mais pas trois zones indépendantes.
 
-## Visage par bones
+## Nomenclature cible du rig
 
-Les sliders faciaux sont déjà déclarés dans le profil, mais le fichier `Doll.fbx` fourni ne contient pas encore le rig facial. Ils restent donc désactivés jusqu'à la création et la pondération de ces bones dans Blender.
+Le profil morphologique et le générateur de ragdoll ciblent cette hiérarchie. Les suffixes `_l` et `_r` indiquent gauche et droite ; les noms ne contiennent pas de points.
 
-Créer `DEF_FaceRoot` comme racine faciale sous `head.x`, puis les bones enfants directs suivants (orthographe exacte) :
+```text
+root
+└── pelvis
+    ├── spine_01
+    │   └── spine_02
+    │       ├── neck
+    │       │   └── head
+    │       │       ├── eye_l / eye_r
+    │       │       ├── eyelid_upper_l/r, eyelid_lower_l/r
+    │       │       ├── eyebrow_l/r, ear_l/r
+    │       │       ├── jaw_l, jaw_r
+    │       │       ├── nose
+    │       │       │   └── nose_tip
+    │       │       ├── cheek_l/r
+    │       │       ├── lip_upper_l/r, lip_lower_l/r
+    │       │       ├── mouth_corner_l/r
+    │       │       ├── chin, forehead
+    │       │       └── eye_corner_in_r, eye_corner_out_r
+    │       ├── clavicle_l → shoulder_l → upperarm_l → forearm_l → hand_l
+    │       └── clavicle_r → shoulder_r → upperarm_r → forearm_r → hand_r
+    ├── thigh_l → calf_l → foot_l → toe_l
+    └── thigh_r → calf_r → foot_r → toe_r
+```
 
-- yeux : `DEF_Eye.L`, `DEF_Eye.R` ;
-- paupières : `DEF_EyelidUpper.L`, `DEF_EyelidUpper.R`, `DEF_EyelidLower.L`, `DEF_EyelidLower.R` ;
-- nez : `DEF_NoseRoot`, `DEF_NoseBridge`, `DEF_NoseTip`, `DEF_NoseWing.L`, `DEF_NoseWing.R` ;
-- bouche : `DEF_MouthRoot`, `DEF_MouthUpper`, `DEF_MouthLower`, `DEF_MouthCorner.L`, `DEF_MouthCorner.R` ;
-- autres : `DEF_Forehead`, `DEF_Chin`.
+Les bones des coins d'yeux confirmés dans la conversation sont uniquement `eye_corner_in_r` et `eye_corner_out_r`; aucun coin gauche n'est supposé. Les bones faciaux doivent être pondérés sur les vertices correspondants pour déformer le mesh. Les os de contrôle non pondérés peuvent servir à déplacer une branche mais ne déformeront pas directement la peau.
 
-Les vertices concernés doivent être pondérés sur ces bones. Ajouter uniquement les bones ne suffit pas à déformer le visage.
+Les sliders de volume de l'abdomen et de la poitrine restent désactivés : cette hiérarchie n'ajoute pas les bones auxiliaires `cc_doll_abdomen` / `cc_doll_chest`. Les fichiers FBX/prefab actuels peuvent encore contenir l'ancien rig ; réimporte le Doll avec cette nomenclature pour activer les nouveaux sliders.
 
 ## Sauvegarde / import / export
 

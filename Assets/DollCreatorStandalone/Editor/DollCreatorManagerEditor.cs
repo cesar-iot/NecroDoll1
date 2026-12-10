@@ -44,7 +44,7 @@ namespace Project.DollCreatorStandalone.Editor
         private static readonly Dictionary<string, GUIContent> FriendlyLabels = new Dictionary<string, GUIContent>
         {
             { "dollRoot", new GUIContent("Doll Root", "Racine du personnage à personnaliser.") },
-            { "defaultStaticAttachBoneName", new GUIContent("Bone parent par défaut", "Os utilisé pour les assets statiques ou en mode Attach To Bone lorsque l'entrée ne définit pas son propre bone. Le rig Doll utilise root.x.") },
+            { "defaultStaticAttachBoneName", new GUIContent("Bone parent par défaut", "Os utilisé pour les assets statiques ou en mode Attach To Bone lorsque l'entrée ne définit pas son propre bone. Le rig Doll utilise root.") },
             { "physicsRig", new GUIContent("Physics Collider Registry", "Registre manuel des CapsuleColliders du Doll. Aucun collider n'est créé ou déplacé automatiquement.") },
             { "rigController", new GUIContent("Rig Morph Controller", "Contrôleur des articulations et paramètres de morphologie.") },
             { "previewCamera", new GUIContent("Caméra d'aperçu", "Caméra utilisée pour l'orbit et le zoom.") },
@@ -107,14 +107,14 @@ namespace Project.DollCreatorStandalone.Editor
                     manager.rigController.InitializeRig();
                     Debug.Log(manager.rigController.GetRigReport(), manager.rigController);
                 }
-                if (GUILayout.Button("Adapter le profil au rig Auto-Rig Pro Doll.fbx (conserver les valeurs)"))
+                if (GUILayout.Button("Adapter le profil à la nouvelle nomenclature du rig (conserver les valeurs)"))
                 {
-                    Undo.RecordObject(manager.rigController, "Adapt Doll Morph Profile To Auto-Rig Pro");
+                    Undo.RecordObject(manager.rigController, "Adapt Doll Morph Profile To New Rig");
                     manager.rigController.ConfigureAutoRigProDollProfile(true);
                     EditorUtility.SetDirty(manager.rigController);
                 }
                 EditorGUILayout.HelpBox(
-                    "Le profil cible les bones réellement présents dans Doll.fbx. Le FBX actuel contient jaw, yeux, paupières, sourcils et oreilles, mais aucun bone de déformation du nez, de la bouche ou des lèvres. Dans Auto-Rig Pro, vérifie les options Facial/Mouth et exporte en Humanoid avec Full Facial activé, puis réimporte le FBX ; les contrôleurs c_ seuls ne suffisent pas, il faut les bones de déformation exportés.",
+                    "Le profil cible les noms convenus pour le nouveau rig. Réimporte le Doll.fbx mis à jour pour rendre les morphs disponibles ; les os ciblés doivent être présents dans le squelette et pondérés sur les vertices correspondants.",
                     MessageType.Info);
             }
         }
@@ -349,11 +349,11 @@ namespace Project.DollCreatorStandalone.Editor
             EditorGUILayout.HelpBox("Automatic : remappe directement si tous les bones correspondent à Doll ; sinon conserve le rig du prefab et l'attache à un bone, sans suivre toute la morphologie. Attach To Bone force l'attachement. Remap To Doll Rig force le remappage direct. Follow Doll + Secondary Bones conserve le rig du prefab, synchronise ses bones de base avec Doll et garde ses bones supplémentaires pour la physique/jiggle.", MessageType.None);
             EditorGUILayout.HelpBox("Vêtement standard : exporte le mesh avec l'armature Doll, mêmes noms et même pose de repos, puis choisis Remap To Doll Rig. Vêtement/accessoire avec bones secondaires : exporte la copie de l'armature Doll et les bones secondaires ensemble, puis choisis Follow Doll + Secondary Bones. Les scripts de physique pourront être connectés plus tard via IDollCreatorPhysicsAdapter ; aucun package n'est imposé.", MessageType.Info);
             DrawRelative(item, "equipSlotId", "Slot d'équipement (optionnel)");
-            DrawRelative(item, "attachBoneName", "Bone d'attache (vide = root.x)");
+            DrawRelative(item, "attachBoneName", "Bone d'attache (vide = root)");
             DrawRelative(item, "colorChannelId", "Canal couleur override (clothing / accessories / hair / accessories pour les cils)");
             SerializedProperty itemCategory = item.FindPropertyRelative("category");
             if (itemCategory != null && itemCategory.enumValueIndex == (int)DollCreatorInventoryCategory.Eyelashes)
-                EditorGUILayout.HelpBox("Cils : ajoute un prefab complet (ou une paire) dans cette catégorie. Pour un mesh statique, indique un bone d'attache comme head.x ou eyelid_top.l. Un slot unique 'Eyelashes' garantit qu'un seul style est équipé à la fois.", MessageType.Info);
+                EditorGUILayout.HelpBox("Cils : ajoute un prefab complet (ou une paire) dans cette catégorie. Pour un mesh statique, indique un bone d'attache comme head ou eyelid_upper_l. Un slot unique 'Eyelashes' garantit qu'un seul style est équipé à la fois.", MessageType.Info);
             SerializedProperty physicsProfile = item.FindPropertyRelative("physicsProfile");
             if (physicsProfile != null)
             {

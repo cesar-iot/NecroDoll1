@@ -38,7 +38,7 @@ namespace Project.DollCreatorStandalone
         [Tooltip("Multiplicateur de scale local quand le slider est à 100. Laisser (1,1,1) pour ne pas changer le scale.")]
         public Vector3 scaleMultiplierAtMax = Vector3.one;
 
-        [Tooltip("Région faciale utilisée par les limites anatomiques. Les cibles faciales utilisent leur bone parent exporté Auto-Rig Pro (généralement head.x).")]
+        [Tooltip("Région faciale utilisée par les limites anatomiques. Les bones faciaux ciblés sont rattachés à head selon la hiérarchie attendue.")]
         public DollFaceRegion faceRegion = DollFaceRegion.None;
 
         [Tooltip("Allonge/raccourcit ce bone le long de son axe réel, déduit de la position locale du bone enfant. Plus propre qu'un déplacement artificiel du joint.")]
@@ -91,16 +91,16 @@ namespace Project.DollCreatorStandalone
         [SerializeField, HideInInspector] private int rigProfileVersion;
 
         [Header("Face constraints")]
-        [SerializeField] private string faceRootBoneName = "head.x";
+        [SerializeField] private string faceRootBoneName = "head";
         [SerializeField] private bool enforceFaceLandmarkOrder = false;
         [SerializeField, Min(0f)] private float faceLandmarkGap = 0.004f;
 
         [Header("Pieds au sol / compensation de hauteur")]
-        [Tooltip("Quand les jambes changent de longueur, root.x compense la hauteur du bassin/torse puis les chevilles sont verrouillées à leur hauteur monde de référence. L'échelle des pieds reste indépendante.")]
+        [Tooltip("Quand les jambes changent de longueur, root compense la hauteur du bassin/torse puis les chevilles sont verrouillées à leur hauteur monde de référence. L'échelle des pieds reste indépendante.")]
         [SerializeField] private bool keepFeetAtReferenceHeight = true;
-        [SerializeField] private string rootMotionBoneName = "root.x";
-        [SerializeField] private string leftFootBoneName = "foot.l";
-        [SerializeField] private string rightFootBoneName = "foot.r";
+        [SerializeField] private string rootMotionBoneName = "root";
+        [SerializeField] private string leftFootBoneName = "foot_l";
+        [SerializeField] private string rightFootBoneName = "foot_r";
 
         [Header("Rig parameters")]
         [SerializeField] private List<DollRigMorphParameter> parameters = new List<DollRigMorphParameter>();
@@ -132,7 +132,7 @@ namespace Project.DollCreatorStandalone
             dollRoot = transform;
         }
 
-        private const int CurrentRigProfileVersion = 6;
+        private const int CurrentRigProfileVersion = 7;
 
         private void Awake()
         {
@@ -149,10 +149,10 @@ namespace Project.DollCreatorStandalone
         {
             if (string.IsNullOrWhiteSpace(saveFolderName)) saveFolderName = "DollCreatorStandalone";
             if (string.IsNullOrWhiteSpace(saveFileName)) saveFileName = "doll_rig_appearance_v1.json";
-            if (string.IsNullOrWhiteSpace(faceRootBoneName)) faceRootBoneName = "head.x";
-            if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root.x";
-            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "foot.l";
-            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "foot.r";
+            if (string.IsNullOrWhiteSpace(faceRootBoneName)) faceRootBoneName = "head";
+            if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root";
+            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "foot_l";
+            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "foot_r";
             if (!IsFinite(faceLandmarkGap) || faceLandmarkGap < 0f) faceLandmarkGap = 0.004f;
 
             if (parameters == null) return;
@@ -194,8 +194,8 @@ namespace Project.DollCreatorStandalone
         }
 
         /// <summary>
-        /// Configures the sliders for the Auto-Rig Pro Doll.fbx supplied with this project.
-        /// Names are the exported deformation-bone names in the FBX, not the c_* controller widgets.
+        /// Configures the sliders for the agreed Doll rig naming scheme.
+        /// Bone names are deform targets that must exist in the imported skeleton and have appropriate skin weights.
         /// Existing values are preserved by parameter ID.
         /// </summary>
         public void ConfigureAutoRigProDollProfile(bool preserveValues = true)
@@ -223,7 +223,10 @@ namespace Project.DollCreatorStandalone
                     parameter.value = Mathf.Clamp(oldValue, 0f, 100f);
             }
 
-            faceRootBoneName = "head.x";
+            faceRootBoneName = "head";
+            rootMotionBoneName = "root";
+            leftFootBoneName = "foot_l";
+            rightFootBoneName = "foot_r";
             rigProfileVersion = CurrentRigProfileVersion;
             initialized = false;
             InitializeRig(forceRecapture: true);
@@ -259,7 +262,7 @@ namespace Project.DollCreatorStandalone
         public void UpgradeTargetsToEndpointJointModel()
         {
             ConfigureAutoRigProDollProfile(true);
-            Debug.Log("[Doll Creator] Profil migré vers le rig Auto-Rig Pro Doll.fbx. Valeurs des sliders conservées.", this);
+            Debug.Log("[Doll Creator] Profil migré vers la nouvelle nomenclature du rig Doll. Valeurs des sliders conservées.", this);
         }
 
         public void InitializeRig()
@@ -280,9 +283,9 @@ namespace Project.DollCreatorStandalone
             if (initialized && !forceRecapture) return;
 
             Transform root = DollRoot;
-            if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root.x";
-            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "foot.l";
-            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "foot.r";
+            if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root";
+            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "foot_l";
+            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "foot_r";
             if (root == null)
             {
                 Debug.LogError("[Doll Creator] Doll Root est manquant.", this);
@@ -354,7 +357,7 @@ namespace Project.DollCreatorStandalone
                 }
             }
 
-            // root.x is the shared parent of the leg chains and the torso. It is the
+            // root is the shared parent of the leg chains and the torso. It is the
             // correct transform to move when leg length changes: the whole upper body
             // rises/falls while both feet remain planted. Capture it as part of the neutral
             // pose so each slider update starts from the same baseline (no accumulation).
@@ -400,7 +403,7 @@ namespace Project.DollCreatorStandalone
             return string.IsNullOrEmpty(GetParameterAvailabilityMessage(id));
         }
 
-        /// <summary>True when a slider definition exists, even if its required bone is not in this FBX yet.</summary>
+        /// <summary>True when a slider definition exists, even if its required bone is not in the imported rig yet.</summary>
         public bool ContainsParameter(string id)
         {
             InitializeRig();
@@ -414,10 +417,12 @@ namespace Project.DollCreatorStandalone
             if (!parameterById.TryGetValue(id, out parameter)) return "Paramètre introuvable";
             if (parameter.targets == null || parameter.targets.Count == 0)
             {
+                if (parameter.id == "body.abdomenVolume" || parameter.id == "body.chestVolume")
+                    return "Désactivé : le rig retenu n'utilise pas de bones auxiliaires pour le volume du torse.";
                 if (parameter.id != null && (parameter.id.StartsWith("face.nose", StringComparison.Ordinal) ||
                     parameter.id.StartsWith("face.mouth", StringComparison.Ordinal) ||
                     parameter.id == "face.upperLipVolume" || parameter.id == "face.lowerLipVolume"))
-                    return "Aucun bone de déformation nez/bouche/lèvres détecté dans Doll.fbx. Active les options Facial/Mouth d'Auto-Rig Pro, exporte en Humanoid avec Full Facial, puis vérifie les vrais noms dans le rapport du rig.";
+                    return "Bones cibles nez/bouche/lèvres non configurés. Ajoute les bones de la nomenclature du rig, pondère les vertices concernés et réimporte Doll.fbx.";
                 return "Non disponible sur ce rig : bones dédiés absents de Doll.fbx. À ajouter et pondérer dans Blender.";
             }
 
@@ -429,8 +434,6 @@ namespace Project.DollCreatorStandalone
                 Transform bone = FindUniqueBoneInternal(target.boneName);
                 if (bone == null)
                 {
-                    if (target.boneName == "cc_doll_abdomen") return "Ajoute le bone auxiliaire cc_doll_abdomen sous spine_01.x, pondère uniquement les vertices du ventre et réexporte le rig Doll.";
-                    if (target.boneName == "cc_doll_chest") return "Ajoute le bone auxiliaire cc_doll_chest sous spine_02.x, pondère uniquement les vertices de la poitrine et réexporte le rig Doll.";
                     return "Bone absent : " + target.boneName;
                 }
 
@@ -459,7 +462,7 @@ namespace Project.DollCreatorStandalone
                 }
 
                 // Facial targets are validated against their explicit exported parent bone above.
-                // Auto-Rig Pro facial controls are not all children of a single synthetic DEF_FaceRoot.
+                // Facial bones are resolved by their exact transform names in the imported hierarchy.
             }
             return string.Empty;
         }
@@ -671,12 +674,12 @@ namespace Project.DollCreatorStandalone
             Transform faceRoot = FindUniqueBoneInternal(faceRootBoneName);
             if (faceRoot == null) return;
 
-            // Auto-Rig Pro Doll uses head.x as the facial parent. Keep upper/lower lid
+            // The agreed Doll face rig uses head as the facial parent. Keep upper/lower lid
             // landmarks ordered to avoid obvious intersections when their sliders move.
-            Transform upperLidLeft = FindUniqueBoneInternal("eyelid_top.l");
-            Transform upperLidRight = FindUniqueBoneInternal("eyelid_top.r");
-            Transform lowerLidLeft = FindUniqueBoneInternal("eyelid_bot.l");
-            Transform lowerLidRight = FindUniqueBoneInternal("eyelid_bot.r");
+            Transform upperLidLeft = FindUniqueBoneInternal("eyelid_upper_l");
+            Transform upperLidRight = FindUniqueBoneInternal("eyelid_upper_r");
+            Transform lowerLidLeft = FindUniqueBoneInternal("eyelid_lower_l");
+            Transform lowerLidRight = FindUniqueBoneInternal("eyelid_lower_r");
             EnforceEyelidSeparation(upperLidLeft, lowerLidLeft, faceRoot, desiredPositions);
             EnforceEyelidSeparation(upperLidRight, lowerLidRight, faceRoot, desiredPositions);
         }
@@ -769,7 +772,7 @@ namespace Project.DollCreatorStandalone
             builder.AppendLine("Ambiguous transform names: " + ambiguousBoneNames.Count);
             SkinnedMeshRenderer[] renderers = GetDollSkinnedMeshRenderers();
             builder.AppendLine("Facial bone check:");
-            string[] facialChecks = { "head.x", "c_jawbone.x", "c_eye_offset.l", "c_eye_offset.r", "eyelid_top.l", "eyelid_bot.l", "eyelid_top.r", "eyelid_bot.r", "nose_root.x", "nose_tip.x" };
+            string[] facialChecks = { "head", "jaw_l", "jaw_r", "eye_l", "eye_r", "eyelid_upper_l", "eyelid_lower_l", "eyelid_upper_r", "eyelid_lower_r", "eye_corner_in_r", "eye_corner_out_r", "nose", "nose_tip", "lip_upper_l", "lip_upper_r", "lip_lower_l", "lip_lower_r", "mouth_corner_l", "mouth_corner_r", "cheek_l", "cheek_r", "chin", "forehead" };
             for (int i = 0; i < facialChecks.Length; i++)
                 builder.AppendLine("    " + (FindUniqueBoneInternal(facialChecks[i]) != null ? "[FOUND] " : "[MISSING] ") + facialChecks[i]);
             builder.AppendLine("    Bones faciaux détectés par nom :");
@@ -781,15 +784,7 @@ namespace Project.DollCreatorStandalone
                     builder.AppendLine("      - " + pair.Key + " (weighted: " + IsBoneUsedBySkinnedMesh(pair.Value, renderers) + ")");
             }
             builder.AppendLine("    Vérifier les poids de skinning : un contrôleur c_* ou un bone *_ref ne déforme pas nécessairement le mesh.");
-            builder.AppendLine("Torse (bones auxiliaires pour les sliders de volume) :");
-            string[] torsoChecks = { "cc_doll_abdomen", "cc_doll_chest" };
-            for (int i = 0; i < torsoChecks.Length; i++)
-            {
-                Transform torsoBone = FindUniqueBoneInternal(torsoChecks[i]);
-                builder.AppendLine("    " + (torsoBone != null ? "[FOUND] " : "[MISSING] ") + torsoChecks[i] +
-                    (torsoBone != null ? " (weighted: " + IsBoneUsedBySkinnedMesh(torsoBone, renderers) + ")" : string.Empty));
-            }
-            builder.AppendLine("    Ces bones doivent être des enfants auxiliaires de spine_01.x / spine_02.x, pas insérés dans la chaîne du spine.");
+            builder.AppendLine("Volume du torse : désactivé dans ce profil (aucun bone auxiliaire de corps prévu).");
 
             builder.AppendLine("SkinnedMeshRenderers: " + renderers.Length);
             if (ambiguousBoneNames.Count > 0)
@@ -804,9 +799,9 @@ namespace Project.DollCreatorStandalone
             bool anchorsValid = reportLeftFoot != null && reportRightFoot != null && reportLeftFoot != reportRightFoot;
             Transform reportRootMotion = FindUniqueBoneInternal(rootMotionBoneName);
             builder.AppendLine("Grounded feet / height compensation: " + (anchorsValid && reportRootMotion != null
-                ? "found; root.x lifts/lowers pelvis + torso; left/right ankle world positions locked independently"
+                ? "found; root lifts/lowers pelvis + torso; left/right foot world positions locked independently"
                 : "unavailable; check root-motion and foot bone names"));
-            builder.AppendLine("Face root (Auto-Rig Pro): " + (faceRoot != null ? "found" : "missing (facial controls disabled)"));
+            builder.AppendLine("Face root: " + (faceRoot != null ? "found" : "missing (facial controls disabled)"));
             if (faceRoot != null) builder.AppendLine("Face root path: " + GetHierarchyPath(faceRoot));
             builder.AppendLine();
 
@@ -855,133 +850,160 @@ namespace Project.DollCreatorStandalone
         {
             List<DollRigMorphParameter> list = new List<DollRigMorphParameter>();
 
-            // Auto-Rig Pro exported deformation bones in Doll.fbx. In this rig local Y is
-            // the main bone axis; X/Z are used for thickness. Values at 50 are neutral.
+            // Length controls derive each segment's local axis from its child bone.
+            // Thickness controls use the rig's local X/Z axes. Values at 50 are neutral.
             AddParameter(list, "body.thighLength", "Longueur des cuisses", "Corps",
-                SegmentLengthTarget("thigh_stretch.l", "leg_stretch.l", 0.88f, 1.12f),
-                SegmentLengthTarget("thigh_stretch.r", "leg_stretch.r", 0.88f, 1.12f));
+                SegmentLengthTarget("thigh_l", "calf_l", 0.88f, 1.12f),
+                SegmentLengthTarget("thigh_r", "calf_r", 0.88f, 1.12f));
             AddParameter(list, "body.calfLength", "Longueur des mollets", "Corps",
-                SegmentLengthTarget("leg_stretch.l", "foot.l", 0.88f, 1.12f),
-                SegmentLengthTarget("leg_stretch.r", "foot.r", 0.88f, 1.12f));
+                SegmentLengthTarget("calf_l", "foot_l", 0.88f, 1.12f),
+                SegmentLengthTarget("calf_r", "foot_r", 0.88f, 1.12f));
 
             // Lengthen each actual stretch bone along the axis indicated by its child
             // joint. This scales the forearm/upper-arm segment itself instead of pushing
             // the elbow or wrist joint by an arbitrary local-Y offset.
             AddParameter(list, "body.upperArmLength", "Longueur des bras", "Corps",
-                SegmentLengthTarget("arm_stretch.l", "forearm_stretch.l", 0.90f, 1.10f),
-                SegmentLengthTarget("arm_stretch.r", "forearm_stretch.r", 0.90f, 1.10f));
+                SegmentLengthTarget("upperarm_l", "forearm_l", 0.90f, 1.10f),
+                SegmentLengthTarget("upperarm_r", "forearm_r", 0.90f, 1.10f));
             AddParameter(list, "body.forearmLength", "Longueur des avant-bras", "Corps",
-                SegmentLengthTarget("forearm_stretch.l", "hand.l", 0.90f, 1.10f),
-                SegmentLengthTarget("forearm_stretch.r", "hand.r", 0.90f, 1.10f));
+                SegmentLengthTarget("forearm_l", "hand_l", 0.90f, 1.10f),
+                SegmentLengthTarget("forearm_r", "hand_r", 0.90f, 1.10f));
 
             AddParameter(list, "body.shoulderWidth", "Largeur des épaules", "Corps",
-                EndpointTarget("spine_02.x", "shoulder.l", new Vector3(-0.015f, 0f, 0f), new Vector3(0.015f, 0f, 0f)),
-                EndpointTarget("spine_02.x", "shoulder.r", new Vector3(0.015f, 0f, 0f), new Vector3(-0.015f, 0f, 0f)));
+                EndpointTarget("spine_02", "clavicle_l", new Vector3(-0.015f, 0f, 0f), new Vector3(0.015f, 0f, 0f)),
+                EndpointTarget("spine_02", "clavicle_r", new Vector3(0.015f, 0f, 0f), new Vector3(-0.015f, 0f, 0f)));
             AddParameter(list, "body.hipWidth", "Largeur du bassin", "Corps",
-                EndpointTarget("root.x", "thigh_stretch.l", new Vector3(-0.015f, 0f, 0f), new Vector3(0.015f, 0f, 0f)),
-                EndpointTarget("root.x", "thigh_stretch.r", new Vector3(0.015f, 0f, 0f), new Vector3(-0.015f, 0f, 0f)));
+                EndpointTarget("pelvis", "thigh_l", new Vector3(-0.015f, 0f, 0f), new Vector3(0.015f, 0f, 0f)),
+                EndpointTarget("pelvis", "thigh_r", new Vector3(0.015f, 0f, 0f), new Vector3(-0.015f, 0f, 0f)));
 
             AddParameter(list, "body.lowerTorsoLength", "Longueur du bas du torse", "Corps",
-                EndpointTarget("spine_01.x", "spine_02.x", new Vector3(0f, -0.012f, 0f), new Vector3(0f, 0.012f, 0f)));
+                EndpointTarget("spine_01", "spine_02", new Vector3(0f, -0.012f, 0f), new Vector3(0f, 0.012f, 0f)));
             AddParameter(list, "body.upperTorsoLength", "Longueur du haut du torse", "Corps",
-                EndpointTarget("spine_02.x", "neck.x", new Vector3(0f, -0.012f, 0f), new Vector3(0f, 0.012f, 0f)));
+                EndpointTarget("spine_02", "neck", new Vector3(0f, -0.012f, 0f), new Vector3(0f, 0.012f, 0f)));
             AddParameter(list, "body.neckLength", "Longueur du cou", "Corps",
-                EndpointTarget("neck.x", "head.x", new Vector3(0f, -0.010f, 0f), new Vector3(0f, 0.010f, 0f)));
+                EndpointTarget("neck", "head", new Vector3(0f, -0.010f, 0f), new Vector3(0f, 0.010f, 0f)));
             AddParameter(list, "body.headSize", "Taille de la tête", "Corps",
-                ScaleTarget("head.x", Vector3.one * 0.90f, Vector3.one * 1.10f));
+                ScaleTarget("head", Vector3.one * 0.90f, Vector3.one * 1.10f));
 
-            // Torso volume uses independent auxiliary deform bones. Never scale spine_01.x or
-            // spine_02.x directly: those bones are ancestors of shoulders, neck and head.
-            // The two cc_ bones are user-authored and weight-painted in Blender.
-            AddParameter(list, "body.abdomenVolume", "Volume de l'abdomen", "Corps",
-                ScaleTarget("cc_doll_abdomen", new Vector3(0.65f, 1f, 0.65f), new Vector3(1.45f, 1f, 1.45f)));
-            AddParameter(list, "body.chestVolume", "Volume de la poitrine", "Corps",
-                ScaleTarget("cc_doll_chest", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.40f, 1f, 1.40f)));
+            // Preserve these parameter IDs for saved appearances, but leave volume sliders disabled:
+            // the agreed rig has no auxiliary abdomen/chest bones.
+            AddParameter(list, "body.abdomenVolume", "Volume de l'abdomen", "Corps");
+            AddParameter(list, "body.chestVolume", "Volume de la poitrine", "Corps");
 
             // Wider ranges than the former +/-6% so the character can visibly gain or lose mass.
             AddParameter(list, "body.upperArmThickness", "Épaisseur des bras", "Corps",
-                ScaleTarget("arm_stretch.l", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)),
-                ScaleTarget("arm_stretch.r", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)));
+                ScaleTarget("upperarm_l", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)),
+                ScaleTarget("upperarm_r", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)));
             AddParameter(list, "body.forearmThickness", "Épaisseur des avant-bras", "Corps",
-                ScaleTarget("forearm_stretch.l", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)),
-                ScaleTarget("forearm_stretch.r", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)));
+                ScaleTarget("forearm_l", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)),
+                ScaleTarget("forearm_r", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)));
             AddParameter(list, "body.thighThickness", "Épaisseur des cuisses", "Corps",
-                ScaleTarget("thigh_stretch.l", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.30f, 1f, 1.30f)),
-                ScaleTarget("thigh_stretch.r", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.30f, 1f, 1.30f)));
+                ScaleTarget("thigh_l", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.30f, 1f, 1.30f)),
+                ScaleTarget("thigh_r", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.30f, 1f, 1.30f)));
             AddParameter(list, "body.calfThickness", "Épaisseur des mollets", "Corps",
-                ScaleTarget("leg_stretch.l", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)),
-                ScaleTarget("leg_stretch.r", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)));
+                ScaleTarget("calf_l", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)),
+                ScaleTarget("calf_r", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)));
             AddParameter(list, "body.handSize", "Taille des mains", "Corps",
-                ScaleTarget("hand.l", Vector3.one * 0.85f, Vector3.one * 1.15f),
-                ScaleTarget("hand.r", Vector3.one * 0.85f, Vector3.one * 1.15f));
+                ScaleTarget("hand_l", Vector3.one * 0.85f, Vector3.one * 1.15f),
+                ScaleTarget("hand_r", Vector3.one * 0.85f, Vector3.one * 1.15f));
             AddParameter(list, "body.footSize", "Taille des pieds", "Corps",
-                ScaleTarget("foot.l", Vector3.one * 0.85f, Vector3.one * 1.15f),
-                ScaleTarget("foot.r", Vector3.one * 0.85f, Vector3.one * 1.15f));
+                ScaleTarget("foot_l", Vector3.one * 0.85f, Vector3.one * 1.15f),
+                ScaleTarget("foot_r", Vector3.one * 0.85f, Vector3.one * 1.15f));
 
-            // Torso-volume scaling sliders were intentionally removed. spine_01.x and spine_02.x
+            // Torso-volume scaling sliders were intentionally removed. spine_01 and spine_02
             // are parent bones for the neck/head/shoulder chains, so scaling them also scales
             // unrelated descendants. Torso volume needs dedicated deform bones or mesh morphs.
 
-            // Facial bones available and actually present in the supplied Auto-Rig Pro FBX.
+            // Facial deform targets expected by the agreed Doll naming scheme.
             AddParameter(list, "face.eyeSpacing", "Écartement des yeux", "Yeux",
-                FaceTarget("c_eye_offset.l", "head.x", new Vector3(-0.010f, 0f, 0f), new Vector3(0.010f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("c_eye_offset.r", "head.x", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eyelid_top.l", "head.x", new Vector3(-0.010f, 0f, 0f), new Vector3(0.010f, 0f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_bot.l", "head.x", new Vector3(-0.010f, 0f, 0f), new Vector3(0.010f, 0f, 0f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_top.r", "head.x", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_bot.r", "head.x", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eye_l", "head", new Vector3(-0.010f, 0f, 0f), new Vector3(0.010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_r", "head", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_r", "head", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_r", "head", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eyelid_upper_l", "head", new Vector3(-0.010f, 0f, 0f), new Vector3(0.010f, 0f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_l", "head", new Vector3(-0.010f, 0f, 0f), new Vector3(0.010f, 0f, 0f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0.010f, 0f, 0f), new Vector3(-0.010f, 0f, 0f), DollFaceRegion.LowerEyelids));
             AddParameter(list, "face.eyeHeight", "Hauteur des yeux", "Yeux",
-                FaceTarget("c_eye_offset.l", "head.x", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("c_eye_offset.r", "head.x", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eyelid_top.l", "head.x", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_bot.l", "head.x", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_top.r", "head.x", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_bot.r", "head.x", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eye_l", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_r", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_r", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_r", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.LowerEyelids));
             AddParameter(list, "face.eyeDepth", "Profondeur des yeux", "Yeux",
-                FaceTarget("c_eye_offset.l", "head.x", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Eyes),
-                FaceTarget("c_eye_offset.r", "head.x", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Eyes),
-                FaceTarget("eyelid_top.l", "head.x", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_bot.l", "head.x", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_top.r", "head.x", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_bot.r", "head.x", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.LowerEyelids));
-            // c_eye.l/r are present as ARP pivots but have zero skin weights in this FBX.
-            // c_eye_offset.l/r carry the weighted eye-area vertices and are the deform targets.
+                FaceTarget("eye_l", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_r", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_r", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_r", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Eyes),
+                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.LowerEyelids));
+            // eye_l/r are direct deform targets in the agreed naming scheme.
+            // Confirm their skin weights in the imported mesh before relying on these morphs.
             AddParameter(list, "face.eyeSize", "Taille des yeux", "Yeux",
-                FaceScaleTarget("c_eye_offset.l", "head.x", new Vector3(0.85f, 0.85f, 0.85f), new Vector3(1.15f, 1.15f, 1.15f), DollFaceRegion.Eyes),
-                FaceScaleTarget("c_eye_offset.r", "head.x", new Vector3(0.85f, 0.85f, 0.85f), new Vector3(1.15f, 1.15f, 1.15f), DollFaceRegion.Eyes));
+                FaceScaleTarget("eye_l", "head", new Vector3(0.85f, 0.85f, 0.85f), new Vector3(1.15f, 1.15f, 1.15f), DollFaceRegion.Eyes),
+                FaceScaleTarget("eye_r", "head", new Vector3(0.85f, 0.85f, 0.85f), new Vector3(1.15f, 1.15f, 1.15f), DollFaceRegion.Eyes));
             AddParameter(list, "eyes.upperEyelidHeight", "Hauteur des paupières supérieures", "Yeux",
-                FaceTarget("eyelid_top.l", "head.x", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_top.r", "head.x", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.UpperEyelids));
+                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.UpperEyelids));
             AddParameter(list, "eyes.lowerEyelidHeight", "Hauteur des paupières inférieures", "Yeux",
-                FaceTarget("eyelid_bot.l", "head.x", new Vector3(0f, -0.003f, 0f), new Vector3(0f, 0.003f, 0f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_bot.r", "head.x", new Vector3(0f, -0.003f, 0f), new Vector3(0f, 0.003f, 0f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, -0.003f, 0f), new Vector3(0f, 0.003f, 0f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, -0.003f, 0f), new Vector3(0f, 0.003f, 0f), DollFaceRegion.LowerEyelids));
 
             AddParameter(list, "face.jawWidth", "Largeur de la mâchoire", "Visage",
-                FaceScaleTarget("c_jawbone.x", "head.x", new Vector3(0.80f, 1f, 0.80f), new Vector3(1.20f, 1f, 1.20f), DollFaceRegion.Chin));
+                FaceScaleTarget("jaw_l", "head", new Vector3(0.80f, 1f, 0.80f), new Vector3(1.20f, 1f, 1.20f), DollFaceRegion.Chin),
+                FaceScaleTarget("jaw_r", "head", new Vector3(0.80f, 1f, 0.80f), new Vector3(1.20f, 1f, 1.20f), DollFaceRegion.Chin));
             AddParameter(list, "face.jawProjection", "Projection de la mâchoire", "Visage",
-                FaceTarget("c_jawbone.x", "head.x", new Vector3(0f, 0f, -0.007f), new Vector3(0f, 0f, 0.007f), DollFaceRegion.Chin));
+                FaceTarget("jaw_l", "head", new Vector3(0f, 0f, -0.007f), new Vector3(0f, 0f, 0.007f), DollFaceRegion.Chin),
+                FaceTarget("jaw_r", "head", new Vector3(0f, 0f, -0.007f), new Vector3(0f, 0f, 0.007f), DollFaceRegion.Chin));
             AddParameter(list, "face.browHeight", "Hauteur des sourcils", "Visage",
-                FaceTarget("c_eyebrow_full.l", "head.x", new Vector3(0f, -0.005f, 0f), new Vector3(0f, 0.005f, 0f), DollFaceRegion.Forehead),
-                FaceTarget("c_eyebrow_full.r", "head.x", new Vector3(0f, -0.005f, 0f), new Vector3(0f, 0.005f, 0f), DollFaceRegion.Forehead));
+                FaceTarget("eyebrow_l", "head", new Vector3(0f, -0.005f, 0f), new Vector3(0f, 0.005f, 0f), DollFaceRegion.Forehead),
+                FaceTarget("eyebrow_r", "head", new Vector3(0f, -0.005f, 0f), new Vector3(0f, 0.005f, 0f), DollFaceRegion.Forehead));
             AddParameter(list, "face.earSize", "Taille des oreilles", "Visage",
-                FaceScaleTarget("c_ear_01.l", "head.x", Vector3.one * 0.80f, Vector3.one * 1.20f, DollFaceRegion.None),
-                FaceScaleTarget("c_ear_01.r", "head.x", Vector3.one * 0.80f, Vector3.one * 1.20f, DollFaceRegion.None));
+                FaceScaleTarget("ear_l", "head", Vector3.one * 0.80f, Vector3.one * 1.20f, DollFaceRegion.None),
+                FaceScaleTarget("ear_r", "head", Vector3.one * 0.80f, Vector3.one * 1.20f, DollFaceRegion.None));
 
-            // The supplied FBX has no dedicated deform bones for nose, lips, cheeks, chin or forehead.
-            // Keep the IDs so existing UI/saves remain compatible; these controls stay disabled
-            // with a clear reason until the user adds and weights those bones in Blender.
-            AddParameter(list, "face.noseHeight", "Hauteur du nez", "Visage");
-            AddParameter(list, "face.noseProjection", "Projection du nez", "Visage");
-            AddParameter(list, "face.noseWidth", "Largeur du nez", "Visage");
-            AddParameter(list, "face.noseBridgeWidth", "Largeur de l'arête du nez", "Visage");
-            AddParameter(list, "face.mouthHeight", "Hauteur de la bouche", "Visage");
-            AddParameter(list, "face.mouthWidth", "Largeur de la bouche", "Visage");
-            AddParameter(list, "face.mouthProjection", "Projection de la bouche", "Visage");
-            AddParameter(list, "face.upperLipVolume", "Volume de la lèvre supérieure", "Visage");
-            AddParameter(list, "face.lowerLipVolume", "Volume de la lèvre inférieure", "Visage");
-            AddParameter(list, "face.foreheadHeight", "Hauteur du front", "Visage");
-            AddParameter(list, "face.chinHeight", "Hauteur du menton", "Visage");
-            AddParameter(list, "face.chinProjection", "Projection du menton", "Visage");
+            // Dedicated facial targets use the agreed names; skin weights remain required
+            // on the corresponding mesh vertices for these transforms to deform visible geometry.
+            AddParameter(list, "face.noseHeight", "Hauteur du nez", "Visage",
+                FaceTarget("nose", "head", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.None),
+                FaceTarget("nose_tip", "nose", new Vector3(0f, -0.006f, 0f), new Vector3(0f, 0.006f, 0f), DollFaceRegion.None));
+            AddParameter(list, "face.noseProjection", "Projection du nez", "Visage",
+                FaceTarget("nose_tip", "nose", new Vector3(0f, 0f, -0.007f), new Vector3(0f, 0f, 0.007f), DollFaceRegion.None));
+            AddParameter(list, "face.noseWidth", "Largeur du nez", "Visage",
+                FaceScaleTarget("nose", "head", new Vector3(0.80f, 1f, 1f), new Vector3(1.20f, 1f, 1f), DollFaceRegion.None),
+                FaceScaleTarget("nose_tip", "nose", new Vector3(0.80f, 1f, 1f), new Vector3(1.20f, 1f, 1f), DollFaceRegion.None));
+            AddParameter(list, "face.noseBridgeWidth", "Largeur de l'arête du nez", "Visage",
+                FaceScaleTarget("nose", "head", new Vector3(0.80f, 1f, 1f), new Vector3(1.20f, 1f, 1f), DollFaceRegion.None));
+            AddParameter(list, "face.mouthHeight", "Hauteur de la bouche", "Visage",
+                FaceTarget("lip_upper_l", "head", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.None),
+                FaceTarget("lip_upper_r", "head", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.None),
+                FaceTarget("lip_lower_l", "head", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.None),
+                FaceTarget("lip_lower_r", "head", new Vector3(0f, -0.004f, 0f), new Vector3(0f, 0.004f, 0f), DollFaceRegion.None));
+            AddParameter(list, "face.mouthWidth", "Largeur de la bouche", "Visage",
+                FaceScaleTarget("mouth_corner_l", "head", new Vector3(0.80f, 1f, 1f), new Vector3(1.20f, 1f, 1f), DollFaceRegion.None),
+                FaceScaleTarget("mouth_corner_r", "head", new Vector3(0.80f, 1f, 1f), new Vector3(1.20f, 1f, 1f), DollFaceRegion.None));
+            AddParameter(list, "face.mouthProjection", "Projection de la bouche", "Visage",
+                FaceTarget("lip_upper_l", "head", new Vector3(0f, 0f, -0.005f), new Vector3(0f, 0f, 0.005f), DollFaceRegion.None),
+                FaceTarget("lip_upper_r", "head", new Vector3(0f, 0f, -0.005f), new Vector3(0f, 0f, 0.005f), DollFaceRegion.None),
+                FaceTarget("lip_lower_l", "head", new Vector3(0f, 0f, -0.005f), new Vector3(0f, 0f, 0.005f), DollFaceRegion.None),
+                FaceTarget("lip_lower_r", "head", new Vector3(0f, 0f, -0.005f), new Vector3(0f, 0f, 0.005f), DollFaceRegion.None));
+            AddParameter(list, "face.upperLipVolume", "Volume de la lèvre supérieure", "Visage",
+                FaceScaleTarget("lip_upper_l", "head", new Vector3(1f, 1f, 0.75f), new Vector3(1f, 1f, 1.25f), DollFaceRegion.None),
+                FaceScaleTarget("lip_upper_r", "head", new Vector3(1f, 1f, 0.75f), new Vector3(1f, 1f, 1.25f), DollFaceRegion.None));
+            AddParameter(list, "face.lowerLipVolume", "Volume de la lèvre inférieure", "Visage",
+                FaceScaleTarget("lip_lower_l", "head", new Vector3(1f, 1f, 0.75f), new Vector3(1f, 1f, 1.25f), DollFaceRegion.None),
+                FaceScaleTarget("lip_lower_r", "head", new Vector3(1f, 1f, 0.75f), new Vector3(1f, 1f, 1.25f), DollFaceRegion.None));
+            AddParameter(list, "face.foreheadHeight", "Hauteur du front", "Visage",
+                FaceTarget("forehead", "head", new Vector3(0f, -0.005f, 0f), new Vector3(0f, 0.005f, 0f), DollFaceRegion.None));
+            AddParameter(list, "face.chinHeight", "Hauteur du menton", "Visage",
+                FaceTarget("chin", "head", new Vector3(0f, -0.005f, 0f), new Vector3(0f, 0.005f, 0f), DollFaceRegion.Chin));
+            AddParameter(list, "face.chinProjection", "Projection du menton", "Visage",
+                FaceTarget("chin", "head", new Vector3(0f, 0f, -0.006f), new Vector3(0f, 0f, 0.006f), DollFaceRegion.Chin));
 
             return list;
         }

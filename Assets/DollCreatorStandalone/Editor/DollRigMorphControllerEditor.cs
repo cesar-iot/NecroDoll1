@@ -15,9 +15,9 @@ namespace Project.DollCreatorStandalone.Editor
             DollRigMorphController controller = (DollRigMorphController)target;
 
             EditorGUILayout.LabelField("Outils Doll Rig", EditorStyles.boldLabel);
-            if (GUILayout.Button("Adapter au rig Auto-Rig Pro (conserver les valeurs)"))
+            if (GUILayout.Button("Adapter à la nouvelle nomenclature du rig (conserver les valeurs)"))
             {
-                Undo.RecordObject(controller, "Adapt Doll Rig To Auto-Rig Pro");
+                Undo.RecordObject(controller, "Adapt Doll Rig To New Naming");
                 controller.ConfigureAutoRigProDollProfile(true);
                 EditorUtility.SetDirty(controller);
             }
@@ -42,9 +42,9 @@ namespace Project.DollCreatorStandalone.Editor
                 EditorUtility.SetDirty(controller);
             }
 
-            EditorGUILayout.HelpBox("Longueurs des cuisses, mollets, bras et avant-bras : le script scale le bone stretch sur l'axe longitudinal déduit de son bone enfant. Il ne pousse plus directement le coude, le poignet ou la cheville. Les deux chevilles sont ensuite verrouillées à leur hauteur de référence ; root.x compense pour faire monter/descendre le bassin et le buste.", MessageType.Info);
+            EditorGUILayout.HelpBox("Longueurs des cuisses, mollets, bras et avant-bras : le script ajuste chaque segment selon l'axe déduit de l'os enfant. Il ne pousse plus directement le coude, le poignet ou la cheville. Les deux pieds sont ensuite verrouillés à leur hauteur de référence ; root compense pour faire monter/descendre le bassin et le buste.", MessageType.Info);
             EditorGUILayout.HelpBox("Le slider Poids général reste supprimé. Les volumes abdomen/poitrine ciblent cc_doll_abdomen et cc_doll_chest, bones auxiliaires à créer et pondérer dans Blender : ils ne scaleront ainsi ni les épaules, ni le cou, ni la tête.", MessageType.None);
-            EditorGUILayout.HelpBox("Bones faciaux présents dans ce FBX : c_eye_offset.l/r, eyelid_top/bot.l/r, c_jawbone.x, c_eyebrow_full.l/r, c_ear_01/02.l/r. Aucun bone de déformation nose/lips/mouth n'a été exporté. Vérifie Facial et Mouth dans Auto-Rig Pro puis Game Engine Export > Humanoid > Full Facial. Le rapport liste les bones faciaux réellement détectés. Aucun os, mesh ou texture n'est créé automatiquement.", MessageType.Warning);
+            EditorGUILayout.HelpBox("Bones attendus par le profil : eye_l/r, eyelid_upper/lower_l/r, jaw_l/r, eyebrow_l/r, ear_l/r, eye_corner_in_r et eye_corner_out_r, nose/nose_tip, lip_upper/lower_l/r, mouth_corner_l/r, cheek_l/r, chin et forehead. Les bones absents ou sans poids de skin ne déformeront pas le mesh ; le rapport liste leur présence et leur usage par les SkinnedMeshRenderer. Aucun os, mesh ou texture n'est créé automatiquement.", MessageType.Warning);
         }
     }
 }

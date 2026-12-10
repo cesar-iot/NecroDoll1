@@ -65,12 +65,12 @@ namespace Project.DollCreatorStandalone
 
         private static readonly string[] BodyBoneNames =
         {
-            "root.x",
-            "spine_01.x", "spine_02.x", "neck.x", "head.x",
-            "shoulder.l", "arm_stretch.l",
-            "shoulder.r", "arm_stretch.r",
-            "thigh_stretch.l", "leg_stretch.l", "foot.l",
-            "thigh_stretch.r", "leg_stretch.r", "foot.r"
+            "root",
+            "pelvis", "spine_01", "spine_02", "neck", "head",
+            "clavicle_l", "shoulder_l", "upperarm_l", "forearm_l",
+            "clavicle_r", "shoulder_r", "upperarm_r", "forearm_r",
+            "thigh_l", "calf_l", "foot_l",
+            "thigh_r", "calf_r", "foot_r"
         };
 
         private sealed class WallSample
@@ -343,8 +343,8 @@ namespace Project.DollCreatorStandalone
 
             BuildRagdoll(copy);
 
-            Rigidbody chest = FindBody(copy.transform, "spine_02.x");
-            if (chest == null) chest = FindBody(copy.transform, "root.x");
+            Rigidbody chest = FindBody(copy.transform, "spine_02");
+            if (chest == null) chest = FindBody(copy.transform, "pelvis");
             if (chest != null)
             {
                 Vector3 side = Vector3.Cross(Vector3.up, sample.wallNormal).normalized;
@@ -435,7 +435,7 @@ namespace Project.DollCreatorStandalone
             foreach (KeyValuePair<Transform, Rigidbody> pair in bodies)
             {
                 Transform bone = pair.Key;
-                if (bone.name.Equals("root.x", StringComparison.OrdinalIgnoreCase)) continue;
+                if (bone.name.Equals("root", StringComparison.OrdinalIgnoreCase)) continue;
 
                 Transform ancestor = bone.parent;
                 while (ancestor != null && !bodies.ContainsKey(ancestor))
@@ -476,14 +476,21 @@ namespace Project.DollCreatorStandalone
             colliderRoot.layer = bone.gameObject.layer;
             colliderRoot.transform.SetParent(bone, false);
 
-            if (boneName.Equals("root.x", StringComparison.OrdinalIgnoreCase))
+            if (boneName.Equals("root", StringComparison.OrdinalIgnoreCase))
+            {
+                SphereCollider rootCollider = colliderRoot.AddComponent<SphereCollider>();
+                rootCollider.radius = 0.06f;
+                return;
+            }
+
+            if (boneName.Equals("pelvis", StringComparison.OrdinalIgnoreCase))
             {
                 SphereCollider pelvis = colliderRoot.AddComponent<SphereCollider>();
                 pelvis.radius = 0.16f;
                 return;
             }
 
-            if (boneName.Equals("head.x", StringComparison.OrdinalIgnoreCase))
+            if (boneName.Equals("head", StringComparison.OrdinalIgnoreCase))
             {
                 SphereCollider head = colliderRoot.AddComponent<SphereCollider>();
                 head.radius = 0.125f;
@@ -531,32 +538,40 @@ namespace Project.DollCreatorStandalone
         {
             switch (boneName)
             {
-                case "spine_01.x": return "spine_02.x";
-                case "spine_02.x": return "neck.x";
-                case "neck.x": return "head.x";
-                case "shoulder.l": return "arm_stretch.l";
-                case "shoulder.r": return "arm_stretch.r";
-                case "thigh_stretch.l": return "leg_stretch.l";
-                case "thigh_stretch.r": return "leg_stretch.r";
-                case "leg_stretch.l": return "foot.l";
-                case "leg_stretch.r": return "foot.r";
-                case "foot.l": return "toes_01.l";
-                case "foot.r": return "toes_01.r";
+                case "pelvis": return "spine_01";
+                case "spine_01": return "spine_02";
+                case "spine_02": return "neck";
+                case "neck": return "head";
+                case "clavicle_l": return "shoulder_l";
+                case "clavicle_r": return "shoulder_r";
+                case "shoulder_l": return "upperarm_l";
+                case "shoulder_r": return "upperarm_r";
+                case "upperarm_l": return "forearm_l";
+                case "upperarm_r": return "forearm_r";
+                case "forearm_l": return "hand_l";
+                case "forearm_r": return "hand_r";
+                case "thigh_l": return "calf_l";
+                case "thigh_r": return "calf_r";
+                case "calf_l": return "foot_l";
+                case "calf_r": return "foot_r";
+                case "foot_l": return "toe_l";
+                case "foot_r": return "toe_r";
                 default: return null;
             }
         }
 
         private static float GetBoneMass(string boneName)
         {
-            if (boneName == "root.x") return 2.8f;
-            if (boneName == "spine_01.x") return 2.1f;
-            if (boneName == "spine_02.x") return 1.7f;
-            if (boneName == "head.x") return 1.1f;
+            if (boneName == "root") return 0.5f;
+            if (boneName == "pelvis") return 2.8f;
+            if (boneName == "spine_01") return 2.1f;
+            if (boneName == "spine_02") return 1.7f;
+            if (boneName == "head") return 1.1f;
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 1.15f;
-            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase)) return 0.75f;
+            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 0.75f;
             if (boneName.StartsWith("foot", StringComparison.OrdinalIgnoreCase)) return 0.25f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase)) return 0.65f;
-            if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase)) return 0.25f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 0.65f;
+            if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("clavicle", StringComparison.OrdinalIgnoreCase)) return 0.25f;
             return 0.25f;
         }
 
@@ -564,31 +579,31 @@ namespace Project.DollCreatorStandalone
         {
             if (boneName.StartsWith("spine", StringComparison.OrdinalIgnoreCase)) return 0.105f;
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 0.085f;
-            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase)) return 0.065f;
+            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 0.065f;
             if (boneName.StartsWith("foot", StringComparison.OrdinalIgnoreCase)) return 0.065f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase)) return 0.06f;
-            if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase)) return 0.065f;
-            if (boneName == "neck.x") return 0.055f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 0.06f;
+            if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("clavicle", StringComparison.OrdinalIgnoreCase)) return 0.065f;
+            if (boneName == "neck") return 0.055f;
             return 0.08f;
         }
 
         private static float GetJointTwistLimit(string boneName)
         {
-            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase)) return 68f;
+            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 68f;
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 52f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase)) return 58f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 58f;
             if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase)) return 36f;
-            if (boneName == "head.x" || boneName == "neck.x") return 30f;
+            if (boneName == "head" || boneName == "neck") return 30f;
             return 24f;
         }
 
         private static float GetJointSwingLimit(string boneName)
         {
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 48f;
-            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase)) return 42f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase)) return 58f;
-            if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase)) return 38f;
-            if (boneName == "head.x") return 32f;
+            if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 42f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 58f;
+            if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("clavicle", StringComparison.OrdinalIgnoreCase)) return 38f;
+            if (boneName == "head") return 32f;
             return 28f;
         }
 
