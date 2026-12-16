@@ -46,6 +46,8 @@ public class WaveManager : MonoBehaviour
     [Tooltip("Radius around the Core (or Doll if the Core is unavailable) used to compare local attackers against defenders.")]
     [SerializeField, Min(1f)] private float retreatPerimeterRadius = 22f;
     [SerializeField, Min(0.1f)] private float retreatEvaluationInterval = 0.75f;
+    [SerializeField, Min(0f)] private float minimumRetreatDuration = 5f;
+    [SerializeField, Min(1)] private int retreatReleaseAdvantage = 1;
 
     private int currentWave;
     private bool waveInProgress;
@@ -440,7 +442,7 @@ public class WaveManager : MonoBehaviour
             Debug.LogError("WaveManager : le prefab ennemi doit avoir EnemyHealth sur son objet racine.", enemy);
         else
         {
-            enemyHealth.ConfigureWaveSpawn(this, currentWave, basePosition);
+            enemyHealth.ConfigureWaveSpawn(this, currentWave, GetSpawnStagingPosition(basePosition, spawnedEnemiesThisWave));
             spawnedEnemiesThisWave++;
         }
 
@@ -464,76 +466,56 @@ public class WaveManager : MonoBehaviour
     {
         if (Time.time < retreatEvaluationTimer || !waveInProgress) return;
         retreatEvaluationTimer = Time.time + Mathf.Max(0.1f, retreatEvaluationInterval);
-
-        // Do not retreat single early spawns while the wave is still assembling. Their group
-        // requirement is deliberately wave-scaled and increases over time.
         if (ShouldEnemyWaitForGroup(currentWave)) return;
 
         CathedralCore core = FindAnyObjectByType<CathedralCore>();
         DollController doll = FindAnyObjectByType<DollController>();
-        Vector3 perimeterCenter;
-        if (core != null && !core.IsDestroyed()) perimeterCenter = core.transform.position;
-        else if (doll != null) perimeterCenter = doll.transform.position;
+        Vector3 center;
+        if (core != null && !core.IsDestroyed()) center = core.transform.position;
+        else if (doll != null) center = doll.transform.position;
         else return;
 
-        float radius = Mathf.Max(1f, retreatPerimeterRadius);
-        float radiusSquared = radius * radius;
+        float radiusSquared = Mathf.Max(1f, retreatPerimeterRadius);
+        radiusSquared *= radiusSquared;
         EnemyHealth[] allEnemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
-        List<EnemyHealth> enemiesInPerimeter = new List<EnemyHealth>();
+        List<EnemyHealth> waveEnemies = new List<EnemyHealth>();
         foreach (EnemyHealth enemy in allEnemies)
-        {
-            if (enemy == null || enemy.IsDead()) continue;
-            if (PlanarDistanceSquared(enemy.transform.position, perimeterCenter) <= radiusSquared)
-                enemiesInPerimeter.Add(enemy);
-        }
-        if (enemiesInPerimeter.Count == 0) return;
+            if (enemy != null && !enemy.IsDead() && enemy.HasWaveSpawnContext() &&
+                enemy.GetSpawnWaveNumber() == currentWave) waveEnemies.Add(enemy);
+        if (waveEnemies.Count == 0) return;
 
-        int servantsInPerimeter = 0;
+        int defenders = 0;
         ServantController[] servants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
         foreach (ServantController servant in servants)
-        {
-            if (servant == null || servant.IsDead()) continue;
-            if (PlanarDistanceSquared(servant.transform.position, perimeterCenter) <= radiusSquared)
-                servantsInPerimeter++;
-        }
-
-        int dollInPerimeter = 0;
+            if (servant != null && !servant.IsDead() &&
+                PlanarDistanceSquared(servant.transform.position, center) <= radiusSquared) defenders++;
         DollHealth dollHealth = doll != null ? doll.GetComponent<DollHealth>() : null;
         if (doll != null && (dollHealth == null || !dollHealth.IsDead()) &&
-            PlanarDistanceSquared(doll.transform.position, perimeterCenter) <= radiusSquared)
-            dollInPerimeter = 1;
+            PlanarDistanceSquared(doll.transform.position, center) <= radiusSquared) defenders++;
 
-        int defenders = servantsInPerimeter + dollInPerimeter;
-        // The defenders are considered stronger only when their local count is strictly greater
-        // than the enemy count, matching the requested "servants + Doll" comparison.
-        if (defenders <= enemiesInPerimeter.Count) return;
-
-        foreach (EnemyHealth enemy in enemiesInPerimeter)
+        bool defendersHaveAdvantage = defenders > waveEnemies.Count;
+        bool waveHasAdvantage = waveEnemies.Count >= defenders + Mathf.Max(1, retreatReleaseAdvantage);
+        foreach (EnemyHealth enemy in waveEnemies)
         {
             if (enemy == null || enemy.IsDead()) continue;
-            // Scene-authored/legacy enemies may not have come through SpawnEnemy. Give them a
-            // sensible anchor before issuing the retreat order so they do not stay in combat.
-            if (!enemy.HasWaveSpawnContext())
-                enemy.ConfigureWaveSpawn(this, currentWave, GetClosestSpawnAnchor(enemy.transform.position));
-            enemy.OrderRetreatToSpawn();
+            if (defendersHaveAdvantage && !enemy.IsRetreatingToSpawn())
+            {
+                if (!enemy.HasWaveSpawnContext())
+                    enemy.ConfigureWaveSpawn(this, currentWave, GetClosestSpawnAnchor(enemy.transform.position));
+                Debug.Log("Retraite ordonnée : défenseurs " + defenders + ", ennemis de la vague " + waveEnemies.Count + ".", enemy);
+                enemy.OrderRetreatToSpawn();
+            }
+            else if (waveHasAdvantage && enemy.TryReleaseRetreatToCombat(minimumRetreatDuration))
+                Debug.Log("Retraite annulée : la vague reprend l’avantage (" + waveEnemies.Count + " contre " + defenders + ").", enemy);
         }
     }
 
-    private bool AreAllLivingEnemiesRetreating(out int livingEnemyCount)
+    private Vector3 GetSpawnStagingPosition(Vector3 anchor, int groupIndex)
     {
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
-        livingEnemyCount = 0;
-        bool allRetreating = true;
-
-        foreach (EnemyHealth enemy in enemies)
-        {
-            if (enemy == null || enemy.IsDead()) continue;
-            livingEnemyCount++;
-            if (!enemy.IsRetreatingToSpawn())
-                allRetreating = false;
-        }
-
-        return livingEnemyCount > 0 && allRetreating;
+        const float goldenAngle = 2.39996323f;
+        float radius = Mathf.Max(2.5f, spawnScatterRadius * 2f);
+        float angle = Mathf.Max(0, groupIndex) * goldenAngle;
+        return anchor + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
     }
 
     private static float PlanarDistanceSquared(Vector3 a, Vector3 b)
