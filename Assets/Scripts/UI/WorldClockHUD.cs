@@ -13,8 +13,6 @@ public sealed class WorldClockHUD : MonoBehaviour
     private DayNightCycle cycle;
     private CanvasGroup canvasGroup;
     private TMP_Text dayText;
-    private TMP_Text timeText;
-    private TMP_Text phaseText;
     private Image accentLine;
     private Image nightSector;
     private RectTransform currentTimeMarkerRect;
@@ -24,10 +22,7 @@ public sealed class WorldClockHUD : MonoBehaviour
     private readonly Vector3[] minimapCorners = new Vector3[4];
     private bool searchedForMapOverlay;
     private const float MinimapClockGap = 12f;
-    private int displayedMinute = -1;
     private int displayedDay = -1;
-    private bool displayedNight;
-    private bool hasDisplayedPhase;
 
     public static void Attach(DayNightCycle dayNightCycle)
     {
@@ -120,14 +115,6 @@ public sealed class WorldClockHUD : MonoBehaviour
         dayText = CreateText("World Clock Title", panel, "JOUR 01", font,
             14f, FontStyles.Bold, TextAlignmentOptions.MidlineLeft,
             new Vector2(88f, -8f), new Vector2(76f, 22f));
-        timeText = CreateText("World Clock Time", panel, "08:24", font,
-            30f, FontStyles.Bold, TextAlignmentOptions.MidlineLeft,
-            new Vector2(88f, -31f), new Vector2(145f, 42f));
-        phaseText = CreateText("World Clock Phase", panel, "JOUR", font,
-            13f, FontStyles.Bold, TextAlignmentOptions.MidlineRight,
-            new Vector2(-12f, -9f), new Vector2(82f, 22f),
-            new Vector2(1f, 1f), new Vector2(1f, 1f));
-
         RefreshReadout();
         AlignBelowMinimap();
     }
@@ -174,19 +161,10 @@ public sealed class WorldClockHUD : MonoBehaviour
 
     private void RefreshReadout()
     {
-        if (cycle == null || dayText == null || timeText == null || phaseText == null) return;
+        if (cycle == null || dayText == null) return;
 
-        int totalMinutes = Mathf.FloorToInt(Mathf.Repeat(cycle.GetTimeOfDay(), 1f) * 1440f);
         int day = Mathf.Max(1, cycle.CurrentDay);
         bool night = cycle.IsNight();
-
-        if (displayedMinute != totalMinutes)
-        {
-            displayedMinute = totalMinutes;
-            int hour = totalMinutes / 60;
-            int minute = totalMinutes % 60;
-            timeText.text = $"{hour:00}:{minute:00}";
-        }
 
         if (displayedDay != day)
         {
@@ -199,15 +177,8 @@ public sealed class WorldClockHUD : MonoBehaviour
         currentTimeMarkerRect.anchoredPosition =
             new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 26f;
 
-        if (!hasDisplayedPhase || displayedNight != night)
-        {
-            phaseText.text = night ? "NUIT" : "JOUR";
-            Color phaseColor = night ? UIThemeRuntime.AccentLavender : UIThemeRuntime.AccentRose;
-            phaseText.color = phaseColor;
-            accentLine.color = phaseColor;
-            displayedNight = night;
-            hasDisplayedPhase = true;
-        }
+        Color phaseColor = night ? UIThemeRuntime.AccentLavender : UIThemeRuntime.AccentRose;
+        accentLine.color = phaseColor;
     }
 
     private static Sprite clockCircleSprite;
