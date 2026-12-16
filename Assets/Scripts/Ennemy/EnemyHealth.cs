@@ -151,6 +151,7 @@ public class EnemyHealth : MonoBehaviour
     private int spawnWaveNumber;
     private bool hasWaveSpawnContext;
     private bool isRetreatingToSpawn;
+    private float retreatStartedAt;
 
     private void Awake()
     {
@@ -579,6 +580,7 @@ public class EnemyHealth : MonoBehaviour
     {
         if (isDead || isRetreatingToSpawn || isKnockedUp) return;
         isRetreatingToSpawn = true;
+        retreatStartedAt = Time.time;
         isAttacking = false;
         currentTarget = null;
         currentServantTarget = null;
@@ -590,10 +592,24 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
+    public bool TryReleaseRetreatToCombat(float minimumDuration)
+    {
+        if (!isRetreatingToSpawn || Time.time - retreatStartedAt < Mathf.Max(0f, minimumDuration))
+            return false;
+        isRetreatingToSpawn = false;
+        retreatStartedAt = 0f;
+        currentTarget = null;
+        currentServantTarget = null;
+        destinationRefreshTimer = 0f;
+        if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+        return true;
+    }
+
     public void ReleaseForNextWave(int newWaveNumber)
     {
         if (!isRetreatingToSpawn || newWaveNumber <= spawnWaveNumber) return;
         isRetreatingToSpawn = false;
+        retreatStartedAt = 0f;
         spawnWaveNumber = newWaveNumber;
         hasWaveSpawnContext = waveManager != null;
         currentTarget = null;
