@@ -429,7 +429,7 @@ namespace Project.DollCreatorStandalone
             if (mode == 0 && hueTrack != null && hueTrack.texture != null) return hueTrack.texture as Texture2D;
             if (texture == null)
             {
-                texture = new Texture2D(GradientWidth, 1, TextureFormat.RGBA32, false, true);
+                texture = new Texture2D(GradientWidth, 1, TextureFormat.RGBA32, false, false);
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
                 if (mode == 1) saturationTexture = texture;

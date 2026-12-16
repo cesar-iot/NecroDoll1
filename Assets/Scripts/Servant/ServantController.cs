@@ -1823,7 +1823,7 @@ public class ServantController : MonoBehaviour
         currentState = AIState.Guarding;
         hasAgentDestination = false;
         if (guardZoneIndicator != null) guardZoneIndicator.ShowAssignedZone(guardPosition, GetEffectiveGuardZoneRadius());
-        SaveManager.Instance?.SaveGame();
+        SaveManager.Instance?.RequestSave();
     }
 
     public void SetFollowMode()

@@ -85,7 +85,7 @@ public class DayNightCycle : MonoBehaviour
         UpdateSun();
         if (wasNight) BeginNewDay();
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
-            SaveManager.Instance.SaveGame();
+            SaveManager.Instance.RequestSave();
     }
 
     private void BeginNewDay()

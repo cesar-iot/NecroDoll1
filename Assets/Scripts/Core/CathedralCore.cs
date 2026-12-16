@@ -835,6 +835,23 @@ public class CathedralCore : MonoBehaviour
             GameOverManager.TriggerGameOver("Le noyau de la cathédrale a été détruit.");
     }
 
+    [ContextMenu("Diagnostics/Log Core State")]
+    private void LogCoreDiagnostics()
+    {
+        Debug.Log(
+            "[CathedralCore Diagnostics] " + name +
+            " | destroyed=" + destroyed +
+            " | health=" + currentHealth.ToString("0.0") + "/" + GetEffectiveMaxHealth().ToString("0.0") +
+            " | flesh=" + storedFlesh.ToString("0.0") + "/" + GetStorageCapacity().ToString("0.0") +
+            " | production/s=" + GetProductionPerSecond().ToString("0.00") +
+            " | farmLevel=" + farmLevel +
+            " | stock(Axe/Shovel/Umbrella)=" + storedTeddyMaterials + "/" + storedShovelMaterials + "/" + storedUmbrellaMaterials +
+            " | loaded(core/stock)=" + coreStateLoaded + "/" + materialStockLoaded +
+            " | prefabs(Axe/Shovel/Umbrella)=" + (teddyServantPrefab != null) + "/" + (shovelServantPrefab != null) + "/" + (umbrellaServantPrefab != null) +
+            " | bodies(Axe/Shovel/Umbrella)=" + (corruptibleAxePrefab != null) + "/" + (corruptibleRangePrefab != null) + "/" + (corruptibleHealPrefab != null),
+            this);
+    }
+
     public float GetCurrentHealth() => currentHealth;
     public float GetMaxHealth() => maxHealth;
     public bool IsDestroyed() => destroyed;
