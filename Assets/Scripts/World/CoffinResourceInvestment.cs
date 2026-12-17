@@ -439,10 +439,13 @@ public class CoffinResourceInvestment : MonoBehaviour
         int shovelAmount = inventory != null ? inventory.GetShovelMaterial() : 0;
         int umbrellaAmount = inventory != null ? inventory.GetUmbrellaMaterial() : 0;
 
-        SetButtonText(fleshButton, "CHAIR\nOFFRIR " + fleshCost + "  →  +" + fleshReturnNextDay + " DEMAIN");
-        SetButtonText(axeButton, "MATÉRIAU AXE\nOFFRIR " + axeMaterialCost + "  →  +" + axeMaterialReturnNextDay + " DEMAIN");
-        SetButtonText(shovelButton, "MATÉRIAU SHOVEL\nOFFRIR " + shovelMaterialCost + "  →  +" + shovelMaterialReturnNextDay + " DEMAIN");
-        SetButtonText(umbrellaButton, "MATÉRIAU UMBRELLA\nOFFRIR " + umbrellaMaterialCost + "  →  +" + umbrellaMaterialReturnNextDay + " DEMAIN");
+        if (updateButtonLabelsWithInvestmentDetails)
+        {
+            SetButtonText(fleshButton, "CHAIR\nOFFRIR " + fleshCost + "  →  +" + fleshReturnNextDay + " DEMAIN");
+            SetButtonText(axeButton, "MATÉRIAU AXE\nOFFRIR " + axeMaterialCost + "  →  +" + axeMaterialReturnNextDay + " DEMAIN");
+            SetButtonText(shovelButton, "MATÉRIAU SHOVEL\nOFFRIR " + shovelMaterialCost + "  →  +" + shovelMaterialReturnNextDay + " DEMAIN");
+            SetButtonText(umbrellaButton, "MATÉRIAU UMBRELLA\nOFFRIR " + umbrellaMaterialCost + "  →  +" + umbrellaMaterialReturnNextDay + " DEMAIN");
+        }
 
         if (resourceSummaryTmp != null)
             resourceSummaryTmp.text = "EN POSSESSION  •  CHAIR " + fleshAmount +
