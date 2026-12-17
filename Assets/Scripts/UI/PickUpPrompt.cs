@@ -212,7 +212,7 @@ public class PickupPrompt : MonoBehaviour
             Instance = null;
         }
 
-        PickupPrompt[] existing = FindObjectsByType<PickupPrompt>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        PickupPrompt[] existing = FindObjectsByType<PickupPrompt>(FindObjectsInactive.Include);
         foreach (PickupPrompt candidate in existing)
         {
             if (candidate == null || !candidate.gameObject.scene.IsValid() || !candidate.gameObject.scene.isLoaded)
