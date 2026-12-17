@@ -10,7 +10,7 @@ namespace Project.DollCreatorStandalone.Editor
         {
             DrawDefaultInspector();
             EditorGUILayout.Space(8f);
-            EditorGUILayout.HelpBox("Chaque prefab de l'Armoire doit porter DollCreatorAssetItemDefinition. Le catalogue est partagé par Doll et DollPlayer.", MessageType.Info);
+            EditorGUILayout.HelpBox("Chaque prefab de l'Armoire doit porter DollCreatorAssetItemDefinition. Le catalogue est utilisé par le prefab Doll unique.", MessageType.Info);
             if (GUILayout.Button("Rebuild Catalog depuis Assets/Prefab/Armoire"))
                 Rebuild((DollCreatorAssetCatalog)target);
         }
