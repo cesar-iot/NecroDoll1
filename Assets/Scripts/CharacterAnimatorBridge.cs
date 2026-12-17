@@ -96,7 +96,35 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
 
     private void ResolveAnimator()
     {
-        // Never replace an explicitly assigned Animator. Automatic discovery is a fallback only.
+        // The legacy Doll prefab has an explicitly assigned Animator on an empty sibling object.
+        // Such an Animator cannot animate the FBX rig. Prefer the Animator that owns the
+        // SkinnedMeshRenderer hierarchy, transferring the gameplay controller if needed.
+        if (targetAnimator != null && !HasSkinnedMeshRendererInHierarchy(targetAnimator))
+        {
+            Animator[] modelCandidates = GetComponentsInChildren<Animator>(true);
+            for (int i = 0; i < modelCandidates.Length; i++)
+            {
+                Animator candidate = modelCandidates[i];
+                if (candidate == null || candidate == targetAnimator ||
+                    !HasSkinnedMeshRendererInHierarchy(candidate))
+                    continue;
+
+                if (candidate.runtimeAnimatorController == null)
+                    candidate.runtimeAnimatorController = targetAnimator.runtimeAnimatorController;
+
+                if ((candidate.avatar == null || !candidate.avatar.isValid) &&
+                    targetAnimator.avatar != null && targetAnimator.avatar.isValid)
+                    candidate.avatar = targetAnimator.avatar;
+
+                targetAnimator = candidate;
+                Debug.Log("[CharacterAnimatorBridge] Animator cible redirigé vers le rig du modèle : " +
+                    targetAnimator.name, targetAnimator);
+                break;
+            }
+        }
+
+        // Never replace an explicitly assigned Animator unless it cannot control the visible model.
+        // Automatic discovery is a fallback only.
         if (targetAnimator == null)
         {
             Animator rootAnimator = GetComponent<Animator>();
@@ -181,6 +209,12 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
 
         if (forceRootMotionOff && targetAnimator.applyRootMotion)
             targetAnimator.applyRootMotion = false;
+    }
+
+    private static bool HasSkinnedMeshRendererInHierarchy(Animator animator)
+    {
+        return animator != null &&
+               animator.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length > 0;
     }
 
     private void CacheParameters()
