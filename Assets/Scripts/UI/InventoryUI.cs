@@ -76,7 +76,7 @@ public class InventoryUI : MonoBehaviour
         targetCanvas = inventoryPanel.GetComponentInParent<Canvas>(true);
         if (targetCanvas == null)
         {
-            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
             if (canvases.Length > 0)
             {
                 targetCanvas = canvases[0];
