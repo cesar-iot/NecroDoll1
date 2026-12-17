@@ -184,6 +184,8 @@ namespace Project.DollCreatorStandalone
     {
         [Header("Character & rig")]
         public Transform dollRoot;
+        [Tooltip("Active uniquement sur les instances utilisées en gameplay. Le Character Creator laisse cette option désactivée.")]
+        public bool isGameplayCharacter;
         [Tooltip("Os parent par défaut des assets rigides ou en mode Attach To Bone. root est le root principal du rig Doll. Un asset peut remplacer ce choix via son champ Attach Bone Name.")]
         public string defaultStaticAttachBoneName = "root";
         [Header("Physics bridge — indépendant du moteur choisi")]
@@ -222,7 +224,7 @@ namespace Project.DollCreatorStandalone
         [NonSerialized] internal Text eyelashesEmptyState;
 
         [Header("BIBLIOTHÈQUE D’ASSETS — catalogue partagé")]
-        [Tooltip("Catalogue commun utilisé par Doll et DollPlayer. Lorsqu'il est assigné, les entrées sont chargées depuis les définitions de chaque prefab.")]
+        [Tooltip("Catalogue commun utilisé par le prefab Doll unique. Lorsqu'il est assigné, les entrées sont chargées depuis les définitions de chaque prefab.")]
         public DollCreatorAssetCatalog assetCatalog;
         [Tooltip("Liste de secours utilisée uniquement si aucun catalogue partagé n'est assigné.")]
         public List<DollCreatorInventoryItem> inventoryItems = new List<DollCreatorInventoryItem>();
@@ -324,28 +326,32 @@ namespace Project.DollCreatorStandalone
 
         private void Start()
         {
-            // The rig controller migrates its profile in Awake. All Awake calls are complete
-            // by Start, so these cloned rows can bind to the final Auto-Rig Pro parameter set.
-            // Global weight is intentionally omitted. Abdomen/chest rows target dedicated
-            // cc_doll_* deform bones and remain disabled until those bones are present.
+            // The rig controller migrates its profile in Awake. Rebind the existing scene
+            // rows before ensuring any newly introduced controls exist.
+            MigrateLegacyMorphSliderRows();
             EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.jawWidth", facePage,
                 "face.jawWidth", "Largeur de la mâchoire", false);
-            EnsureRuntimeMorphSlider("SliderRow_body.thighThickness", "SliderRow_body.abdomenVolume", bodyPage,
-                "body.abdomenVolume", "Volume de l'abdomen", false);
-            EnsureRuntimeMorphSlider("SliderRow_body.thighThickness", "SliderRow_body.chestVolume", bodyPage,
-                "body.chestVolume", "Volume de la poitrine", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.legThickness", "SliderRow_body.armLength", bodyPage,
+                "body.armLength", "Longueur des bras", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.legThickness", "SliderRow_body.legLength", bodyPage,
+                "body.legLength", "Longueur des jambes", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.legThickness", "SliderRow_body.armThickness", bodyPage,
+                "body.armThickness", "Épaisseur des bras", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.legThickness", "SliderRow_body.legThickness", bodyPage,
+                "body.legThickness", "Épaisseur des jambes", false);
+            EnsureRuntimeMorphSlider("SliderRow_body.legThickness", "SliderRow_body.overallVolume", bodyPage,
+                "body.overallVolume", "Gabarit du corps entier", false);
             EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.jawProjection", facePage,
                 "face.jawProjection", "Projection de la mâchoire", false);
             EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.browHeight", facePage,
                 "face.browHeight", "Hauteur des sourcils", false);
             EnsureRuntimeMorphSlider("SliderRow_face.noseHeight", "SliderRow_face.earSize", facePage,
                 "face.earSize", "Taille des oreilles", false);
+
             if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
             if (uiTheme != null) uiTheme.ApplyThemeNow();
 
-            // In gameplay the manager lives on the DollPlayer root; in the creator scene
-            // it lives beside the preview Doll. Only the gameplay instance loads the active save.
-            if (dollRoot == transform)
+            if (isGameplayCharacter)
             {
                 LoadActiveAppearance();
                 EnsureDefaultItemsEquipped();
@@ -353,8 +359,7 @@ namespace Project.DollCreatorStandalone
             }
             else if (dollRoot != null)
             {
-                // Start each new-game creator session from the confirmed look, then resume
-                // only a newer unconfirmed draft. World reset never touches these files.
+                // A creator preview always loads the confirmed look and then a newer draft.
                 LoadActiveAppearance();
                 EnsureStarterPoolPreset();
                 LoadAppearanceDraft();
@@ -364,6 +369,74 @@ namespace Project.DollCreatorStandalone
                 UpdateCameraFocusForTab(activeTab);
                 lastAppearanceDraftFingerprint = BuildAppearanceDraftFingerprint();
             }
+        }
+
+        private void MigrateLegacyMorphSliderRows()
+        {
+            if (bodyPage == null || rigController == null) return;
+            DollCreatorSliderBinding[] bindings = bodyPage.GetComponentsInChildren<DollCreatorSliderBinding>(true);
+            HashSet<string> migratedIds = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                DollCreatorSliderBinding binding = bindings[i];
+                if (binding == null || string.IsNullOrWhiteSpace(binding.parameterId)) continue;
+
+                string newId = null;
+                string newLabel = null;
+                switch (binding.parameterId)
+                {
+                    case "body.upperArmLength": newId = "body.armLength"; newLabel = "Longueur des bras"; break;
+                    case "body.thighLength": newId = "body.legLength"; newLabel = "Longueur des jambes"; break;
+                    case "body.upperArmThickness": newId = "body.armThickness"; newLabel = "Épaisseur des bras"; break;
+                    case "body.thighThickness": newId = "body.legThickness"; newLabel = "Épaisseur des jambes"; break;
+                    case "body.abdomenVolume": newId = "body.overallVolume"; newLabel = "Gabarit du corps entier"; break;
+                    case "body.forearmLength":
+                    case "body.calfLength":
+                    case "body.forearmThickness":
+                    case "body.calfThickness":
+                    case "body.chestVolume":
+                        SetMorphSliderRowActive(binding, false);
+                        continue;
+                    default:
+                        continue;
+                }
+
+                if (!rigController.ContainsParameter(newId) || !migratedIds.Add(newId))
+                {
+                    SetMorphSliderRowActive(binding, false);
+                    continue;
+                }
+
+                Transform row = binding.transform;
+                while (row != null && !row.name.StartsWith("SliderRow_", StringComparison.Ordinal))
+                    row = row.parent;
+                if (row != null) row.name = "SliderRow_" + newId;
+
+                if (row != null)
+                {
+                    Text[] texts = row.GetComponentsInChildren<Text>(true);
+                    for (int t = 0; t < texts.Length; t++)
+                    {
+                        if (texts[t] != null && texts[t].gameObject.name == "Label")
+                        {
+                            texts[t].text = newLabel;
+                            break;
+                        }
+                    }
+                }
+
+                binding.Bind(rigController, newId);
+            }
+        }
+
+        private static void SetMorphSliderRowActive(DollCreatorSliderBinding binding, bool active)
+        {
+            if (binding == null) return;
+            Transform row = binding.transform;
+            while (row != null && !row.name.StartsWith("SliderRow_", StringComparison.Ordinal))
+                row = row.parent;
+            if (row != null) row.gameObject.SetActive(active);
         }
 
         private void EnsureGameplayBodyRendererVisible()
@@ -665,7 +738,7 @@ namespace Project.DollCreatorStandalone
 
         /// <summary>
         /// Equips one explicitly marked default per category when no item from that
-        /// category is already equipped. Doll and DollPlayer use the same inventory data.
+        /// category is already equipped. Creator and gameplay use the same Doll inventory data.
         /// </summary>
         private void EnsureDefaultItemsEquipped()
         {
@@ -913,7 +986,7 @@ namespace Project.DollCreatorStandalone
             }
         }
 
-        /// <summary>Copies the last saved character into a stable file read by DollPlayer.</summary>
+        /// <summary>Copies the last saved character into a stable file read by the gameplay Doll instance.</summary>
         public bool SaveActiveAppearance()
         {
             if (string.IsNullOrWhiteSpace(LastSavedPath) || !File.Exists(LastSavedPath))
@@ -935,7 +1008,7 @@ namespace Project.DollCreatorStandalone
             }
         }
 
-        /// <summary>Loads the active character snapshot on the gameplay DollPlayer.</summary>
+        /// <summary>Loads the active character snapshot on the gameplay Doll instance.</summary>
         public bool LoadActiveAppearance()
         {
             string path = GetActiveAppearancePath();
