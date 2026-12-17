@@ -830,8 +830,8 @@ public class ServantController : MonoBehaviour
 
     private ServantController FindFrontlineAxe()
     {
-        ServantController[] allServants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
-        EnemyHealth[] allEnemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        ServantController[] allServants = FindObjectsByType<ServantController>();
+        EnemyHealth[] allEnemies = FindObjectsByType<EnemyHealth>();
         ServantController best = null;
         float bestScore = float.MaxValue;
 
@@ -869,7 +869,7 @@ public class ServantController : MonoBehaviour
 
     private EnemyHealth FindNearestLivingEnemy(Vector3 fromPosition)
     {
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         EnemyHealth nearest = null;
         float bestDistance = float.MaxValue;
         foreach (EnemyHealth enemy in enemies)
@@ -892,9 +892,7 @@ public class ServantController : MonoBehaviour
         enemySearchTimer = Mathf.Max(0.05f, enemySearchInterval);
 
         EnemyHealth[] enemies =
-            FindObjectsByType<EnemyHealth>(
-                FindObjectsSortMode.None
-            );
+            FindObjectsByType<EnemyHealth>();
 
         EnemyHealth closest = null;
 
@@ -1163,9 +1161,7 @@ public class ServantController : MonoBehaviour
     private EnemyHealth FindNearestCorpse()
     {
         EnemyHealth[] enemies =
-            FindObjectsByType<EnemyHealth>(
-                FindObjectsSortMode.None
-            );
+            FindObjectsByType<EnemyHealth>();
 
         EnemyHealth closest = null;
 
@@ -1262,7 +1258,7 @@ public class ServantController : MonoBehaviour
         if (amount <= 0f) return;
         float radius = Mathf.Max(0.5f, umbrellaHealRadius);
         float radiusSquared = radius * radius;
-        ServantController[] servants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] servants = FindObjectsByType<ServantController>();
         foreach (ServantController servant in servants)
         {
             if (servant == null || servant.IsDead()) continue;
