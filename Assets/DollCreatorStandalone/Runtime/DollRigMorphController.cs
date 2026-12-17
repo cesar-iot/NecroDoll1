@@ -228,8 +228,6 @@ namespace Project.DollCreatorStandalone
                     return TryGetAverageLegacyMorphValue(values, out value, "body.upperArmThickness", "body.forearmThickness");
                 case "body.legThickness":
                     return TryGetAverageLegacyMorphValue(values, out value, "body.thighThickness", "body.calfThickness");
-                case "body.overallVolume":
-                    return TryGetAverageLegacyMorphValue(values, out value, "body.abdomenVolume", "body.chestVolume");
                 default:
                     value = 50f;
                     return false;
@@ -249,8 +247,19 @@ namespace Project.DollCreatorStandalone
                 }
             }
 
-            // Capture the imported neutral pose before replacing any old Doll/DEF targets.
-            InitializeRig();
+            // Old profiles may contain bone names that no longer exist. Capture only
+            // the neutral transforms that are still resolvable, without flooding the Console
+            // with expected migration warnings for every removed legacy target.
+            bool previousLogMissingBones = logMissingBones;
+            logMissingBones = false;
+            try
+            {
+                InitializeRig();
+            }
+            finally
+            {
+                logMissingBones = previousLogMissingBones;
+            }
             RestoreCachedNeutralPose();
             parameters = CreateDefaultParameters();
             for (int i = 0; i < parameters.Count; i++)
