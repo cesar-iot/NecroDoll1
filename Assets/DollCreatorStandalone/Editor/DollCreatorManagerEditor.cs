@@ -107,14 +107,8 @@ namespace Project.DollCreatorStandalone.Editor
                     manager.rigController.InitializeRig();
                     Debug.Log(manager.rigController.GetRigReport(), manager.rigController);
                 }
-                if (GUILayout.Button("Adapter le profil à la nouvelle nomenclature du rig (conserver les valeurs)"))
-                {
-                    Undo.RecordObject(manager.rigController, "Adapt Doll Morph Profile To New Rig");
-                    manager.rigController.ConfigureAutoRigProDollProfile(true);
-                    EditorUtility.SetDirty(manager.rigController);
-                }
                 EditorGUILayout.HelpBox(
-                    "Le profil cible les noms convenus pour le nouveau rig. Réimporte le Doll.fbx mis à jour pour rendre les morphs disponibles ; les os ciblés doivent être présents dans le squelette et pondérés sur les vertices correspondants.",
+                    "Le profil de morphologie est migré automatiquement au démarrage lorsque sa version est ancienne. Ce bouton sert uniquement au diagnostic du rig.",
                     MessageType.Info);
             }
         }
