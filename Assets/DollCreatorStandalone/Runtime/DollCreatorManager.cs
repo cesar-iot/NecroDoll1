@@ -1994,7 +1994,17 @@ namespace Project.DollCreatorStandalone
                     continue;
                 }
                 Transform target = FindUniqueBone(source.name);
-                if (target != null) map[source] = target;
+                if (target != null)
+                {
+                    map[source] = target;
+                }
+                else if (sourceBones.Contains(source) &&
+                         !string.Equals(GetCanonicalBoneName(source.name), source.name, StringComparison.Ordinal))
+                {
+                    error = "L'ancien bone '" + source.name + "' n'a pas d'équivalent unique dans le rig Doll actuel ('" +
+                        GetCanonicalBoneName(source.name) + "').";
+                    return false;
+                }
             }
 
             foreach (Transform sourceBone in sourceBones)
@@ -2740,6 +2750,35 @@ namespace Project.DollCreatorStandalone
                 case "forearm_r": return "lowerarm_r";
                 case "hand.l": return "hand_l";
                 case "hand.r": return "hand_r";
+
+                case "c_thumb1.l": return "thumb1_l";
+                case "c_thumb1.r": return "thumb1_r";
+                case "c_thumb2.l": return "thumb2_l";
+                case "c_thumb2.r": return "thumb2_r";
+                case "c_index1.l": return "index1_l";
+                case "c_index1.r": return "index1_r";
+                case "c_index2.l": return "index2_l";
+                case "c_index2.r": return "index2_r";
+                case "c_index3.l": return "index3_l";
+                case "c_index3.r": return "index3_r";
+                case "c_middle1.l": return "middle1_l";
+                case "c_middle1.r": return "middle1_r";
+                case "c_middle2.l": return "middle2_l";
+                case "c_middle2.r": return "middle2_r";
+                case "c_middle3.l": return "middle3_l";
+                case "c_middle3.r": return "middle3_r";
+                case "c_ring1.l": return "ring1_l";
+                case "c_ring1.r": return "ring1_r";
+                case "c_ring2.l": return "ring2_l";
+                case "c_ring2.r": return "ring2_r";
+                case "c_ring3.l": return "ring3_l";
+                case "c_ring3.r": return "ring3_r";
+                case "c_pinky1.l": return "pinky1_l";
+                case "c_pinky1.r": return "pinky1_r";
+                case "c_pinky2.l": return "pinky2_l";
+                case "c_pinky2.r": return "pinky2_r";
+                case "c_pinky3.l": return "pinky3_l";
+                case "c_pinky3.r": return "pinky3_r";
                 default: return boneName.Trim();
             }
         }
