@@ -449,6 +449,21 @@ namespace Project.DollCreatorStandalone
                                root.InverseTransformPoint(rightFootAnchor.position).y) * 0.5f;
                 neutralRigHeight = headY - feetY;
             }
+
+            // Capture the authored capsule before the first saved appearance is applied.
+            if (!hasCharacterControllerBaseline)
+            {
+                CharacterController controller = root.GetComponent<CharacterController>();
+                if (controller == null) controller = root.GetComponentInParent<CharacterController>();
+                if (controller == null) controller = root.GetComponentInChildren<CharacterController>(true);
+                if (controller != null)
+                {
+                    baseCharacterControllerHeight = controller.height;
+                    baseCharacterControllerCenter = controller.center;
+                    hasCharacterControllerBaseline = true;
+                }
+            }
+
             if (keepFeetAtReferenceHeight && rootMotionBone != null && feetValid && IsFinite(leftFootAnchor.position) && IsFinite(rightFootAnchor.position))
             {
                 neutralLeftFootWorldPosition = leftFootAnchor.position;
