@@ -14,6 +14,8 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
     [Header("ANIMATOR CIBLE")]
     [Tooltip("Assignez ici l'Animator principal du rig animé. Important si le personnage possède aussi un Animator secondaire/jiggle.")]
     [SerializeField] private Animator targetAnimator;
+    [Tooltip("Controller utilisé si le prefab FBX ne définit pas lui-même de RuntimeAnimatorController.")]
+    [SerializeField] private RuntimeAnimatorController fallbackAnimatorController;
     [Tooltip("Le déplacement est contrôlé par les scripts : désactive uniquement Apply Root Motion sur Target Animator.")]
     [SerializeField] private bool forceRootMotionOff = true;
     [Tooltip("À activer uniquement si une restauration de scène exige un Rebind complet de l'Animator.")]
@@ -96,55 +98,62 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
 
     private void ResolveAnimator()
     {
-        // Never replace an explicitly assigned Animator. Automatic discovery is a fallback only.
+        // The legacy Doll prefab has an explicitly assigned Animator on an empty sibling object.
+        // Such an Animator cannot animate the FBX rig. Prefer the Animator that owns the
+        // SkinnedMeshRenderer hierarchy, transferring the gameplay controller if needed.
+        if (targetAnimator != null && !HasSkinnedMeshRendererInHierarchy(targetAnimator))
+        {
+            Animator[] modelCandidates = GetComponentsInChildren<Animator>(true);
+            for (int i = 0; i < modelCandidates.Length; i++)
+            {
+                Animator candidate = modelCandidates[i];
+                if (candidate == null || candidate == targetAnimator ||
+                    !HasSkinnedMeshRendererInHierarchy(candidate))
+                    continue;
+
+                if (candidate.runtimeAnimatorController == null)
+                    candidate.runtimeAnimatorController = targetAnimator.runtimeAnimatorController;
+
+                if ((candidate.avatar == null || !candidate.avatar.isValid) &&
+                    targetAnimator.avatar != null && targetAnimator.avatar.isValid)
+                    candidate.avatar = targetAnimator.avatar;
+
+                targetAnimator = candidate;
+                Debug.Log("[CharacterAnimatorBridge] Animator cible redirigé vers le rig du modèle : " +
+                    targetAnimator.name, targetAnimator);
+                break;
+            }
+        }
+
+        // If no explicit target is usable, prefer the Animator that owns the visible FBX rig.
         if (targetAnimator == null)
         {
-            Animator rootAnimator = GetComponent<Animator>();
-            if (rootAnimator != null && rootAnimator.runtimeAnimatorController != null)
+            Animator[] candidates = GetComponentsInChildren<Animator>(true);
+            Animator best = null;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < candidates.Length; i++)
             {
-                targetAnimator = rootAnimator;
-            }
-            else
-            {
-                Animator[] candidates = GetComponentsInChildren<Animator>(true);
-                Animator best = null;
-                int bestScore = int.MinValue;
-                int controlledCount = 0;
+                Animator candidate = candidates[i];
+                if (candidate == null || !HasSkinnedMeshRendererInHierarchy(candidate))
+                    continue;
 
-                for (int i = 0; i < candidates.Length; i++)
+                int score = 100;
+                if (candidate.avatar != null && candidate.avatar.isValid) score += 30;
+                if (candidate.isHuman) score += 100;
+                if (candidate.enabled) score += 5;
+                if (candidate.gameObject.activeInHierarchy) score += 5;
+                if (candidate.runtimeAnimatorController != null) score += 20;
+                if (score > bestScore)
                 {
-                    Animator candidate = candidates[i];
-                    if (candidate == null || candidate.runtimeAnimatorController == null)
-                        continue;
-
-                    controlledCount++;
-                    int score = 0;
-                    if (candidate.avatar != null && candidate.avatar.isValid) score += 30;
-                    if (candidate.isHuman) score += 100; // Prefer the main Humanoid rig over generic jiggle rigs.
-                    if (candidate.enabled) score += 5;
-                    if (candidate.gameObject.activeInHierarchy) score += 5;
-
-                    string candidateName = candidate.name.ToLowerInvariant();
-                    if (candidateName.Contains("jiggle") || candidateName.Contains("secondary") ||
-                        candidateName.Contains("physics") || candidateName.Contains("spring"))
-                        score -= 100;
-
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        best = candidate;
-                    }
-                }
-
-                targetAnimator = best;
-                if (controlledCount > 1 && targetAnimator != null)
-                {
-                    Debug.LogWarning(
-                        "CharacterAnimatorBridge sur '" + name + "' a trouvé plusieurs Animators avec un Controller. " +
-                        "Il a choisi '" + targetAnimator.name + "' comme candidat le plus probable, mais assigne Target Animator " +
-                        "manuellement sur le prefab pour un résultat fiable.", this);
+                    bestScore = score;
+                    best = candidate;
                 }
             }
+
+            targetAnimator = best;
+            if (targetAnimator != null && targetAnimator.runtimeAnimatorController == null &&
+                fallbackAnimatorController != null)
+                targetAnimator.runtimeAnimatorController = fallbackAnimatorController;
         }
 
         if (targetAnimator == null)
@@ -181,6 +190,12 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
 
         if (forceRootMotionOff && targetAnimator.applyRootMotion)
             targetAnimator.applyRootMotion = false;
+    }
+
+    private static bool HasSkinnedMeshRendererInHierarchy(Animator animator)
+    {
+        return animator != null &&
+               animator.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length > 0;
     }
 
     private void CacheParameters()
