@@ -2800,6 +2800,17 @@ namespace Project.DollCreatorStandalone
                 case "c_pinky2.r": return "pinky2_r";
                 case "c_pinky3.l": return "pinky3_l";
                 case "c_pinky3.r": return "pinky3_r";
+
+                case "c_eye.l": return "eye_l";
+                case "c_eye.r": return "eye_r";
+                case "c_eyebrow_01.l": return "eyebrow_l";
+                case "c_eyebrow_01.r": return "eyebrow_r";
+                case "c_ear_01.l": return "ear_l";
+                case "c_ear_01.r": return "ear_r";
+                case "eyelid_top.l": return "eyelid_upper_l";
+                case "eyelid_top.r": return "eyelid_upper_r";
+                case "eyelid_bot.l": return "eyelid_lower_l";
+                case "eyelid_bot.r": return "eyelid_lower_r";
                 default: return boneName.Trim();
             }
         }
