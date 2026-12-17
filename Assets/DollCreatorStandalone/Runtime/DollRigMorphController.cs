@@ -827,29 +827,6 @@ namespace Project.DollCreatorStandalone
             EnforceEyelidSeparation(upperLidRight, lowerLidRight, faceRoot, desiredPositions);
         }
 
-        private void ClampFaceLandmarkRegion(
-            DollFaceRegion region,
-            Transform faceRoot,
-            Vector3 maximumNeutralDelta,
-            Dictionary<Transform, Vector3> desiredPositions)
-        {
-            foreach (KeyValuePair<Transform, DollFaceRegion> pair in faceRegionByTransform)
-            {
-                Transform landmark = pair.Key;
-                if (pair.Value != region || landmark == null || landmark.parent != faceRoot) continue;
-
-                Vector3 neutral;
-                Vector3 desired;
-                if (!neutralPositions.TryGetValue(landmark, out neutral) ||
-                    !desiredPositions.TryGetValue(landmark, out desired)) continue;
-
-                desired.x = Mathf.Clamp(desired.x, neutral.x - maximumNeutralDelta.x, neutral.x + maximumNeutralDelta.x);
-                desired.y = Mathf.Clamp(desired.y, neutral.y - maximumNeutralDelta.y, neutral.y + maximumNeutralDelta.y);
-                desired.z = Mathf.Clamp(desired.z, neutral.z - maximumNeutralDelta.z, neutral.z + maximumNeutralDelta.z);
-                desiredPositions[landmark] = desired;
-            }
-        }
-
         private void EnforceEyelidSeparation(Transform upperLid, Transform lowerLid, Transform faceRoot, Dictionary<Transform, Vector3> desiredPositions)
         {
             if (upperLid == null || lowerLid == null || faceRoot == null) return;
