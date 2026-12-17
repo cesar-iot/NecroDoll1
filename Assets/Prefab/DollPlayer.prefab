@@ -577,14 +577,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Project.DollCreatorStandalone.DollRigMorphController
   dollRoot: {fileID: 5385422657446074138}
   logMissingBones: 1
-  rigProfileVersion: 6
-  faceRootBoneName: head.x
+  rigProfileVersion: 7
+  faceRootBoneName: head
   enforceFaceLandmarkOrder: 0
   faceLandmarkGap: 0.004
   keepFeetAtReferenceHeight: 1
-  rootMotionBoneName: root.x
-  leftFootBoneName: foot.l
-  rightFootBoneName: foot.r
+  rootMotionBoneName: root
+  leftFootBoneName: foot_l
+  rightFootBoneName: foot_r
   parameters:
   - id: body.thighLength
     label: Longueur des cuisses
@@ -592,7 +592,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: thigh_stretch.l
+    - boneName: thigh_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -600,10 +600,10 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: leg_stretch.l
+      segmentEndBoneName: calf_l
       segmentLengthMultiplierAtMin: 0.88
       segmentLengthMultiplierAtMax: 1.12
-    - boneName: thigh_stretch.r
+    - boneName: thigh_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -611,7 +611,7 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: leg_stretch.r
+      segmentEndBoneName: calf_r
       segmentLengthMultiplierAtMin: 0.88
       segmentLengthMultiplierAtMax: 1.12
   - id: body.calfLength
@@ -620,7 +620,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: leg_stretch.l
+    - boneName: calf_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -628,10 +628,10 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: foot.l
+      segmentEndBoneName: foot_l
       segmentLengthMultiplierAtMin: 0.88
       segmentLengthMultiplierAtMax: 1.12
-    - boneName: leg_stretch.r
+    - boneName: calf_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -639,7 +639,7 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: foot.r
+      segmentEndBoneName: foot_r
       segmentLengthMultiplierAtMin: 0.88
       segmentLengthMultiplierAtMax: 1.12
   - id: body.upperArmLength
@@ -648,7 +648,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: arm_stretch.l
+    - boneName: upperarm_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -656,10 +656,10 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: forearm_stretch.l
+      segmentEndBoneName: forearm_l
       segmentLengthMultiplierAtMin: 0.9
       segmentLengthMultiplierAtMax: 1.1
-    - boneName: arm_stretch.r
+    - boneName: upperarm_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -667,7 +667,7 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: forearm_stretch.r
+      segmentEndBoneName: forearm_r
       segmentLengthMultiplierAtMin: 0.9
       segmentLengthMultiplierAtMax: 1.1
   - id: body.forearmLength
@@ -676,7 +676,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: forearm_stretch.l
+    - boneName: forearm_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -684,10 +684,10 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: hand.l
+      segmentEndBoneName: hand_l
       segmentLengthMultiplierAtMin: 0.9
       segmentLengthMultiplierAtMax: 1.1
-    - boneName: forearm_stretch.r
+    - boneName: forearm_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -695,7 +695,7 @@ MonoBehaviour:
       scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
       faceRegion: 0
       useSegmentLengthScale: 1
-      segmentEndBoneName: hand.r
+      segmentEndBoneName: hand_r
       segmentLengthMultiplierAtMin: 0.9
       segmentLengthMultiplierAtMax: 1.1
   - id: body.shoulderWidth
@@ -704,8 +704,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: shoulder.l
-      segmentBoneName: spine_02.x
+    - boneName: clavicle_l
+      segmentBoneName: spine_02
       positionOffsetAtMin: {x: -0.015, y: 0, z: 0}
       positionOffsetAtMax: {x: 0.015, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -715,8 +715,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: shoulder.r
-      segmentBoneName: spine_02.x
+    - boneName: clavicle_r
+      segmentBoneName: spine_02
       positionOffsetAtMin: {x: 0.015, y: 0, z: 0}
       positionOffsetAtMax: {x: -0.015, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -732,8 +732,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: thigh_stretch.l
-      segmentBoneName: root.x
+    - boneName: thigh_l
+      segmentBoneName: pelvis
       positionOffsetAtMin: {x: -0.015, y: 0, z: 0}
       positionOffsetAtMax: {x: 0.015, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -743,8 +743,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: thigh_stretch.r
-      segmentBoneName: root.x
+    - boneName: thigh_r
+      segmentBoneName: pelvis
       positionOffsetAtMin: {x: 0.015, y: 0, z: 0}
       positionOffsetAtMax: {x: -0.015, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -760,8 +760,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: spine_02.x
-      segmentBoneName: spine_01.x
+    - boneName: spine_02
+      segmentBoneName: spine_01
       positionOffsetAtMin: {x: 0, y: -0.012, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.012, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -777,8 +777,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: neck.x
-      segmentBoneName: spine_02.x
+    - boneName: neck
+      segmentBoneName: spine_02
       positionOffsetAtMin: {x: 0, y: -0.012, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.012, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -794,8 +794,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: head.x
-      segmentBoneName: neck.x
+    - boneName: head
+      segmentBoneName: neck
       positionOffsetAtMin: {x: 0, y: -0.01, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.01, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -811,7 +811,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: head.x
+    - boneName: head
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -827,42 +827,20 @@ MonoBehaviour:
     category: Corps
     value: 50
     defaultValue: 50
-    targets:
-    - boneName: cc_doll_abdomen
-      segmentBoneName: 
-      positionOffsetAtMin: {x: 0, y: 0, z: 0}
-      positionOffsetAtMax: {x: 0, y: 0, z: 0}
-      scaleMultiplierAtMin: {x: 0.65, y: 1, z: 0.65}
-      scaleMultiplierAtMax: {x: 1.45, y: 1, z: 1.45}
-      faceRegion: 0
-      useSegmentLengthScale: 0
-      segmentEndBoneName: 
-      segmentLengthMultiplierAtMin: 1
-      segmentLengthMultiplierAtMax: 1
+    targets: []
   - id: body.chestVolume
     label: Volume de la poitrine
     category: Corps
     value: 50
     defaultValue: 50
-    targets:
-    - boneName: cc_doll_chest
-      segmentBoneName: 
-      positionOffsetAtMin: {x: 0, y: 0, z: 0}
-      positionOffsetAtMax: {x: 0, y: 0, z: 0}
-      scaleMultiplierAtMin: {x: 0.7, y: 1, z: 0.7}
-      scaleMultiplierAtMax: {x: 1.4, y: 1, z: 1.4}
-      faceRegion: 0
-      useSegmentLengthScale: 0
-      segmentEndBoneName: 
-      segmentLengthMultiplierAtMin: 1
-      segmentLengthMultiplierAtMax: 1
+    targets: []
   - id: body.upperArmThickness
     label: "\xC9paisseur des bras"
     category: Corps
     value: 50
     defaultValue: 50
     targets:
-    - boneName: arm_stretch.l
+    - boneName: upperarm_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -873,7 +851,7 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: arm_stretch.r
+    - boneName: upperarm_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -890,7 +868,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: forearm_stretch.l
+    - boneName: forearm_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -901,7 +879,7 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: forearm_stretch.r
+    - boneName: forearm_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -918,7 +896,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: thigh_stretch.l
+    - boneName: thigh_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -929,7 +907,7 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: thigh_stretch.r
+    - boneName: thigh_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -946,7 +924,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: leg_stretch.l
+    - boneName: calf_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -957,7 +935,7 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: leg_stretch.r
+    - boneName: calf_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -974,7 +952,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: hand.l
+    - boneName: hand_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -985,7 +963,7 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: hand.r
+    - boneName: hand_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -1002,7 +980,7 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: foot.l
+    - boneName: foot_l
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -1013,7 +991,7 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: foot.r
+    - boneName: foot_r
       segmentBoneName: 
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
@@ -1030,8 +1008,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_eye_offset.l
-      segmentBoneName: head.x
+    - boneName: eye_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: -0.01, y: 0, z: 0}
       positionOffsetAtMax: {x: 0.01, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1041,8 +1019,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: c_eye_offset.r
-      segmentBoneName: head.x
+    - boneName: eye_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0.01, y: 0, z: 0}
       positionOffsetAtMax: {x: -0.01, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1052,8 +1030,30 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.l
-      segmentBoneName: head.x
+    - boneName: eye_corner_in_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0.01, y: 0, z: 0}
+      positionOffsetAtMax: {x: -0.01, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 1
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: eye_corner_out_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0.01, y: 0, z: 0}
+      positionOffsetAtMax: {x: -0.01, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 1
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: eyelid_upper_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: -0.01, y: 0, z: 0}
       positionOffsetAtMax: {x: 0.01, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1063,8 +1063,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.l
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: -0.01, y: 0, z: 0}
       positionOffsetAtMax: {x: 0.01, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1074,8 +1074,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.r
-      segmentBoneName: head.x
+    - boneName: eyelid_upper_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0.01, y: 0, z: 0}
       positionOffsetAtMax: {x: -0.01, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1085,8 +1085,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.r
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0.01, y: 0, z: 0}
       positionOffsetAtMax: {x: -0.01, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1102,8 +1102,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_eye_offset.l
-      segmentBoneName: head.x
+    - boneName: eye_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1113,8 +1113,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: c_eye_offset.r
-      segmentBoneName: head.x
+    - boneName: eye_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1124,8 +1124,30 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.l
-      segmentBoneName: head.x
+    - boneName: eye_corner_in_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 1
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: eye_corner_out_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 1
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: eyelid_upper_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1135,8 +1157,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.l
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1146,8 +1168,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.r
-      segmentBoneName: head.x
+    - boneName: eyelid_upper_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1157,8 +1179,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.r
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1174,8 +1196,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_eye_offset.l
-      segmentBoneName: head.x
+    - boneName: eye_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1185,8 +1207,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: c_eye_offset.r
-      segmentBoneName: head.x
+    - boneName: eye_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1196,8 +1218,30 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.l
-      segmentBoneName: head.x
+    - boneName: eye_corner_in_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 1
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: eye_corner_out_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 1
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: eyelid_upper_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1207,8 +1251,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.l
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1218,8 +1262,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.r
-      segmentBoneName: head.x
+    - boneName: eyelid_upper_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1229,8 +1273,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.r
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1246,8 +1290,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_eye_offset.l
-      segmentBoneName: head.x
+    - boneName: eye_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 0.85, y: 0.85, z: 0.85}
@@ -1257,8 +1301,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: c_eye_offset.r
-      segmentBoneName: head.x
+    - boneName: eye_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 0.85, y: 0.85, z: 0.85}
@@ -1274,8 +1318,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: eyelid_top.l
-      segmentBoneName: head.x
+    - boneName: eyelid_upper_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.004, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.004, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1285,8 +1329,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_top.r
-      segmentBoneName: head.x
+    - boneName: eyelid_upper_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.004, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.004, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1302,8 +1346,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: eyelid_bot.l
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.003, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.003, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1313,8 +1357,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: eyelid_bot.r
-      segmentBoneName: head.x
+    - boneName: eyelid_lower_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.003, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.003, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1330,8 +1374,19 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_jawbone.x
-      segmentBoneName: head.x
+    - boneName: jaw_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 0.8, y: 1, z: 0.8}
+      scaleMultiplierAtMax: {x: 1.2, y: 1, z: 1.2}
+      faceRegion: 7
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: jaw_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 0.8, y: 1, z: 0.8}
@@ -1347,8 +1402,19 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_jawbone.x
-      segmentBoneName: head.x
+    - boneName: jaw_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.007}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.007}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 7
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: jaw_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: -0.007}
       positionOffsetAtMax: {x: 0, y: 0, z: 0.007}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1364,8 +1430,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_eyebrow_full.l
-      segmentBoneName: head.x
+    - boneName: eyebrow_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.005, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.005, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1375,8 +1441,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: c_eyebrow_full.r
-      segmentBoneName: head.x
+    - boneName: eyebrow_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: -0.005, z: 0}
       positionOffsetAtMax: {x: 0, y: 0.005, z: 0}
       scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
@@ -1392,8 +1458,8 @@ MonoBehaviour:
     value: 50
     defaultValue: 50
     targets:
-    - boneName: c_ear_01.l
-      segmentBoneName: head.x
+    - boneName: ear_l
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 0.8, y: 0.8, z: 0.8}
@@ -1403,8 +1469,8 @@ MonoBehaviour:
       segmentEndBoneName: 
       segmentLengthMultiplierAtMin: 1
       segmentLengthMultiplierAtMax: 1
-    - boneName: c_ear_01.r
-      segmentBoneName: head.x
+    - boneName: ear_r
+      segmentBoneName: head
       positionOffsetAtMin: {x: 0, y: 0, z: 0}
       positionOffsetAtMax: {x: 0, y: 0, z: 0}
       scaleMultiplierAtMin: {x: 0.8, y: 0.8, z: 0.8}
@@ -1419,73 +1485,326 @@ MonoBehaviour:
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: nose
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: nose_tip
+      segmentBoneName: nose
+      positionOffsetAtMin: {x: 0, y: -0.006, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.006, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.noseProjection
     label: Projection du nez
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: nose_tip
+      segmentBoneName: nose
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.007}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.007}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.noseWidth
     label: Largeur du nez
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: nose
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 0.8, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1.2, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: nose_tip
+      segmentBoneName: nose
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 0.8, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1.2, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.noseBridgeWidth
     label: "Largeur de l'ar\xEAte du nez"
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: nose
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 0.8, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1.2, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.mouthHeight
     label: Hauteur de la bouche
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: lip_upper_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.004, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.004, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_upper_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.004, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.004, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_lower_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.004, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.004, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_lower_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.004, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.004, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.mouthWidth
     label: Largeur de la bouche
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: mouth_corner_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 0.8, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1.2, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: mouth_corner_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 0.8, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1.2, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.mouthProjection
     label: Projection de la bouche
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: lip_upper_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.005}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.005}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_upper_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.005}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.005}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_lower_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.005}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.005}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_lower_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.005}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.005}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.upperLipVolume
     label: "Volume de la l\xE8vre sup\xE9rieure"
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: lip_upper_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 0.75}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1.25}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_upper_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 0.75}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1.25}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.lowerLipVolume
     label: "Volume de la l\xE8vre inf\xE9rieure"
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: lip_lower_l
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 0.75}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1.25}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
+    - boneName: lip_lower_r
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 0.75}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1.25}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.foreheadHeight
     label: Hauteur du front
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: forehead
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.005, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.005, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 0
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.chinHeight
     label: Hauteur du menton
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: chin
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: -0.005, z: 0}
+      positionOffsetAtMax: {x: 0, y: 0.005, z: 0}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 7
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   - id: face.chinProjection
     label: Projection du menton
     category: Visage
     value: 50
     defaultValue: 50
-    targets: []
+    targets:
+    - boneName: chin
+      segmentBoneName: head
+      positionOffsetAtMin: {x: 0, y: 0, z: -0.006}
+      positionOffsetAtMax: {x: 0, y: 0, z: 0.006}
+      scaleMultiplierAtMin: {x: 1, y: 1, z: 1}
+      scaleMultiplierAtMax: {x: 1, y: 1, z: 1}
+      faceRegion: 7
+      useSegmentLengthScale: 0
+      segmentEndBoneName: 
+      segmentLengthMultiplierAtMin: 1
+      segmentLengthMultiplierAtMax: 1
   saveFolderName: DollCreatorStandalone
   saveFileName: doll_rig_appearance_v1.json
 --- !u!114 &4748340406995774095
@@ -1542,6 +1861,250 @@ MonoBehaviour:
   saveFileName: doll_appearance_v2.json
   characterName: Doll
   characterId: 047b6903c8b9478083b242318371a4f0
+  appearanceDraftAutoSaveIntervalSeconds: 10
+--- !u!143 &908120030000000001
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.27
+  m_Radius: 0.39
+  m_SlopeLimit: 49.2
+  m_StepOffset: 0.55
+  m_SkinWidth: 0.3
+  m_MinMoveDistance: 0
+  m_Center: {x: 0, y: 0.8, z: 0}
+--- !u!114 &908120030000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d826faa57574eb247b127e809689b45b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DollController
+  moveSpeed: 5
+  rotationSpeed: 10
+  gravity: -20
+  movementAcceleration: 28
+  movementBraking: 34
+  movementTurnAcceleration: 42
+  jumpForce: 10
+  maxJumps: 10
+  enableLedgeGrab: 1
+  ledgeLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  ledgeForwardCheckDistance: 0.75
+  ledgeMinimumHeight: 0.45
+  ledgeMaximumHeight: 2.6
+  ledgeHangDrop: 1
+  ledgeMantleDuration: 0.32
+  ledgeLandingClearance: 0.04
+  allowLedgeDropWithBackward: 1
+  cameraTransform: {fileID: 0}
+  mouseSensitivity: 0.98
+  cameraDistance: 5.98
+  cameraHeight: 1.92
+  cameraFollowSmoothTime: 0.12
+  cameraFocusOffset: {x: 0, y: 0.25, z: 0}
+  cameraLookAheadDistance: 0.85
+  cameraLookAheadSmoothTime: 0.18
+  adaptCameraForLockedTarget: 1
+  lockedTargetCameraDistanceBonus: 1.1
+  lockedTargetFocusShift: 0.9
+  cameraContextBlendSpeed: 4.5
+  enableOptionalTargetLock: 1
+  targetLockMaximumDistance: 18
+  targetLockLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  targetLockVisualPrefab: {fileID: 0}
+  targetLockVisualLocalOffset: {x: 0, y: 0.1, z: 0}
+  crosshairPrefab: {fileID: 2299509983160675808, guid: 470894386594ca64d8737ebebdcb6c27, type: 3}
+  crosshairCanvas: {fileID: 0}
+  crosshairSortingOrder: 1000
+  commandZoomMinDistance: 3
+  commandZoomMaxDistance: 15.5
+  commandZoomSpeed: 0.35
+  commandModeVisualPrefab: {fileID: 0}
+  commandModeVisualLocalOffset: {x: 0, y: 0, z: 0}
+  limitVerticalCameraRotation: 1
+  minPitch: -51.9
+  maxPitch: 78.7
+  preventCameraClipping: 1
+  cameraCollisionMask:
+    serializedVersion: 2
+    m_Bits: 119
+  cameraCollisionRadius: 0.18
+  cameraCollisionPadding: 0.12
+  cameraCollisionReturnSpeed: 12
+  combatCameraShakeDuration: 0.12
+  lightHitCameraShake: 0.04
+  heavyHitCameraShake: 0.085
+  criticalHitCameraShakeBonus: 0.035
+  dashDistance: 5
+  dashDuration: 0.15
+  dashCooldown: 0.5
+  dodgeInvulnerabilityDuration: 0.12
+  perfectDodgeWindow: 0.1
+  perfectDodgeFeedbackColor: {r: 0.25, g: 0.9, b: 1, a: 1}
+  perfectDodgeVfxPrefab: {fileID: 0}
+  perfectDodgeSound: {fileID: 0}
+  gameplayAudioSource: {fileID: 0}
+  footstepClips: []
+  footstepInterval: 0.34
+  footstepVolume: 0.65
+  lightAttackSound: {fileID: 0}
+  heavyAttackSound: {fileID: 0}
+  dashSound: {fileID: 0}
+  combatSoundVolume: 0.8
+  comboWindow: 0.8
+  attack1Move: 0.5
+  attack1Duration: 0.15
+  attack1Cooldown: 0.18
+  attack1Damage: 10
+  attack1Range: 1.5
+  attack2Move: 0.7
+  attack2Duration: 0.15
+  attack2Cooldown: 0.2
+  attack2Damage: 12
+  attack2Range: 1.6
+  attack3Move: 1.2
+  attack3Duration: 0.2
+  attack3Cooldown: 0.55
+  attack3Damage: 25
+  attack3Range: 1.9
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 8
+  attackHeight: 1
+  attackRadius: 0.8
+  hitboxVisualDuration: 0.12
+  meleeHitVerticalTolerance: 0.95
+  strictGroundCombatVerticalTolerance: 0.65
+  hitKnockbackForce: 3.8
+  hitKnockbackUpwardForce: 1
+  hitStunDuration: 0.32
+  hitKnockbackFriction: 12
+  diveHorizontalSpeed: 9
+  diveVerticalSpeed: 14
+  diveMaxDuration: 3
+  diveCooldown: 1.25
+  diveImpactDamage: 35
+  diveImpactRadius: 4.5
+  diveImpactHitboxHeight: 0.7
+  diveHorizontalKnockback: 6.5
+  diveVerticalKnockback: 8.5
+  diveStunDuration: 0.9
+  diveLandingRecovery: 0.25
+  groundVImpactDamage: 22
+  groundVImpactRadius: 2.2
+  groundVForwardOffset: 1.45
+  groundVHorizontalKnockback: 4.5
+  groundVVerticalKnockback: 11
+  groundVStunDuration: 0.35
+  groundVStartup: 0.08
+  groundVRecovery: 0.22
+  groundVVerticalTolerance: 1.1
+  diveImpactVerticalTolerance: 1.25
+  attack1CombatProfile: {fileID: 11400000, guid: d9b7f9bcd45e05543a4cc9f66c233242, type: 2}
+  attack2CombatProfile: {fileID: 11400000, guid: d9b7f9bcd45e05543a4cc9f66c233242, type: 2}
+  attack3CombatProfile: {fileID: 11400000, guid: 4fa10601ad7a4ab4c855b222f93103ed, type: 2}
+  groundSpecialCombatProfile: {fileID: 11400000, guid: 4fa10601ad7a4ab4c855b222f93103ed, type: 2}
+  diveCombatProfile: {fileID: 11400000, guid: 4fa10601ad7a4ab4c855b222f93103ed, type: 2}
+  lifeStealPercent: 0.15
+  startingMoveset: 0
+  baseMovesetProfile: {fileID: 0}
+  axeMovesetProfile: {fileID: 0}
+  shovelMovesetProfile: {fileID: 0}
+  umbrellaMovesetProfile: {fileID: 0}
+  groundProbeDistance: 2
+  autoAddAnimatorBridge: 0
+--- !u!114 &908120030000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5339c6a3a5e4ba94d8dfe5ffbdc10d4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DollHealth
+  baseMaxHealth: 200
+--- !u!114 &908120030000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f2c4ed6f21d3694da0cdd2237976ed6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DollExperience
+  startingLevel: 1
+  startingRequiredXP: 100
+  xpGrowth: 1.35
+--- !u!95 &908120030000000005
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: 74296874f53d29c4fbeaf124f8fd29f7, type: 3}
+  m_Controller: {fileID: 9100000, guid: 1a551a701bb72d2449e9c22d739739d6, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &908120030000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427037638760568457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf98f803cb9c44c4aa5e2c0a7f98da32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimatorBridge
+  targetAnimator: {fileID: 908120030000000005}
+  forceRootMotionOff: 0
+  rebindAnimatorOnSceneRestore: 0
+  warnOnMissingParameters: 1
+  debugParameterChanges: 0
+  useMinimalParameterSetForDoll: 0
 --- !u!1 &1636008402452289399
 GameObject:
   m_ObjectHideFlags: 0
@@ -4077,200 +4640,3 @@ Transform:
   - {fileID: 361964990276146127}
   m_Father: {fileID: 5855946028564846480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!143 &908120030000000001
-CharacterController:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427037638760568457}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Height: 1.27
-  m_Radius: 0.39
-  m_SlopeLimit: 49.2
-  m_StepOffset: 0.55
-  m_SkinWidth: 0.3
-  m_MinMoveDistance: 0
-  m_Center: {x: 0, y: 0.8, z: 0}
---- !u!114 &908120030000000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427037638760568457}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d826faa57574eb247b127e809689b45b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DollController
-  moveSpeed: 5
-  rotationSpeed: 10
-  gravity: -20
-  jumpForce: 10
-  maxJumps: 10
-  cameraTransform: {fileID: 0}
-  mouseSensitivity: 0.98
-  cameraDistance: 5.98
-  cameraHeight: 1.92
-  crosshairPrefab: {fileID: 2299509983160675808, guid: 470894386594ca64d8737ebebdcb6c27, type: 3}
-  crosshairCanvas: {fileID: 0}
-  crosshairSortingOrder: 1000
-  commandZoomMinDistance: 3
-  commandZoomMaxDistance: 15.5
-  commandZoomSpeed: 0.35
-  commandModeVisualPrefab: {fileID: 0}
-  commandModeVisualLocalOffset: {x: 0, y: 0, z: 0}
-  limitVerticalCameraRotation: 1
-  minPitch: -51.9
-  maxPitch: 78.7
-  preventCameraClipping: 1
-  cameraCollisionMask:
-    serializedVersion: 2
-    m_Bits: 119
-  cameraCollisionRadius: 0.18
-  cameraCollisionPadding: 0.12
-  cameraCollisionReturnSpeed: 12
-  dashDistance: 5
-  dashDuration: 0.15
-  dashCooldown: 0.5
-  comboWindow: 0.8
-  attack1Move: 0.5
-  attack1Duration: 0.15
-  attack1Cooldown: 0.18
-  attack1Damage: 10
-  attack1Range: 1.5
-  attack2Move: 0.7
-  attack2Duration: 0.15
-  attack2Cooldown: 0.2
-  attack2Damage: 12
-  attack2Range: 1.6
-  attack3Move: 1.2
-  attack3Duration: 0.2
-  attack3Cooldown: 0.55
-  attack3Damage: 25
-  attack3Range: 1.9
-  enemyLayer:
-    serializedVersion: 2
-    m_Bits: 8
-  attackHeight: 1
-  attackRadius: 0.8
-  hitboxVisualDuration: 0.12
-  meleeHitVerticalTolerance: 0.95
-  strictGroundCombatVerticalTolerance: 0.65
-  hitKnockbackForce: 3.8
-  hitKnockbackUpwardForce: 1
-  hitStunDuration: 0.32
-  hitKnockbackFriction: 12
-  diveHorizontalSpeed: 9
-  diveVerticalSpeed: 14
-  diveMaxDuration: 3
-  diveCooldown: 1.25
-  diveImpactDamage: 35
-  diveImpactRadius: 4.5
-  diveImpactHitboxHeight: 0.7
-  diveHorizontalKnockback: 6.5
-  diveVerticalKnockback: 8.5
-  diveStunDuration: 0.9
-  diveLandingRecovery: 0.25
-  groundVImpactDamage: 22
-  groundVImpactRadius: 2.2
-  groundVForwardOffset: 1.45
-  groundVHorizontalKnockback: 4.5
-  groundVVerticalKnockback: 11
-  groundVStunDuration: 0.35
-  groundVStartup: 0.08
-  groundVRecovery: 0.22
-  groundVVerticalTolerance: 1.1
-  diveImpactVerticalTolerance: 1.25
-  attack1CombatProfile: {fileID: 11400000, guid: d9b7f9bcd45e05543a4cc9f66c233242, type: 2}
-  attack2CombatProfile: {fileID: 11400000, guid: d9b7f9bcd45e05543a4cc9f66c233242, type: 2}
-  attack3CombatProfile: {fileID: 11400000, guid: 4fa10601ad7a4ab4c855b222f93103ed, type: 2}
-  groundSpecialCombatProfile: {fileID: 11400000, guid: 4fa10601ad7a4ab4c855b222f93103ed, type: 2}
-  diveCombatProfile: {fileID: 11400000, guid: 4fa10601ad7a4ab4c855b222f93103ed, type: 2}
-  lifeStealPercent: 0.15
-  startingMoveset: 0
-  baseMovesetProfile: {fileID: 0}
-  axeMovesetProfile: {fileID: 0}
-  shovelMovesetProfile: {fileID: 0}
-  umbrellaMovesetProfile: {fileID: 0}
-  groundProbeDistance: 2
-  autoAddAnimatorBridge: 0
---- !u!114 &908120030000000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427037638760568457}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5339c6a3a5e4ba94d8dfe5ffbdc10d4c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DollHealth
-  baseMaxHealth: 200
---- !u!114 &908120030000000004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427037638760568457}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f2c4ed6f21d3694da0cdd2237976ed6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DollExperience
-  startingLevel: 1
-  startingRequiredXP: 100
-  xpGrowth: 1.35
---- !u!95 &908120030000000005
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427037638760568457}
-  m_Enabled: 1
-  m_Avatar: {fileID: 9000000, guid: 74296874f53d29c4fbeaf124f8fd29f7, type: 3}
-  m_Controller: {fileID: 9100000, guid: 1a551a701bb72d2449e9c22d739739d6, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
---- !u!114 &908120030000000006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1427037638760568457}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cf98f803cb9c44c4aa5e2c0a7f98da32, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimatorBridge
-  targetAnimator: {fileID: 908120030000000005}
-  forceRootMotionOff: 0
-  rebindAnimatorOnSceneRestore: 0
-  warnOnMissingParameters: 1
-  debugParameterChanges: 0
-  useMinimalParameterSetForDoll: 0
