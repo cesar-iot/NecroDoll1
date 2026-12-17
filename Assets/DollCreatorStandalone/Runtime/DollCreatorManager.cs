@@ -1811,6 +1811,9 @@ namespace Project.DollCreatorStandalone
         private bool TryAttachAndRemap(GameObject instance, DollCreatorInventoryItem item, out string error)
         {
             error = string.Empty;
+            // Rebuild immediately before binding so equipment always targets the current Doll
+            // skeleton, including when a rig prefab was replaced after this manager was created.
+            RebuildBoneLookup();
             SkinnedMeshRenderer[] skinned = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             DollCreatorRigBindingMode mode = item.rigBindingMode;
             if (mode == DollCreatorRigBindingMode.Automatic)
@@ -1842,6 +1845,10 @@ namespace Project.DollCreatorStandalone
                         mode = canDirectRemap
                             ? DollCreatorRigBindingMode.RemapToDollRig
                             : DollCreatorRigBindingMode.AttachToBone;
+                        if (!canDirectRemap)
+                            Debug.LogWarning("[Doll Creator] '" + item.displayName +
+                                "' ne peut pas suivre automatiquement le rig Doll (" + hybridReason +
+                                "). L'asset sera attaché à un seul os ; vérifie son rig/skinning ou utilise Follow Doll + Secondary Bones.", instance);
                     }
                 }
             }
