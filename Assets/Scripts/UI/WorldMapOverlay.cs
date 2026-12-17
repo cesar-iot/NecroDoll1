@@ -394,7 +394,7 @@ public class WorldMapOverlay : MonoBehaviour
         }
         else if (dollMarker != null) dollMarker.gameObject.SetActive(false);
 
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         HashSet<EntityId> liveEnemyIds = new HashSet<EntityId>();
         foreach (EnemyHealth enemy in enemies)
         {
@@ -413,7 +413,7 @@ public class WorldMapOverlay : MonoBehaviour
         }
         RemoveMissingMarkers(enemyMarkers, liveEnemyIds);
 
-        ServantController[] servants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] servants = FindObjectsByType<ServantController>();
         HashSet<EntityId> liveServantIds = new HashSet<EntityId>();
         foreach (ServantController servant in servants)
         {
