@@ -2751,6 +2751,27 @@ namespace Project.DollCreatorStandalone
                 case "hand.l": return "hand_l";
                 case "hand.r": return "hand_r";
 
+                // Facial names retained by older Auto-Rig Pro clothing/eyelash assets.
+                case "c_eye.l":
+                case "c_eye_offset.l": return "eye_l";
+                case "c_eye.r":
+                case "c_eye_offset.r": return "eye_r";
+                case "eyelid_top.l": return "eyelid_upper_l";
+                case "eyelid_top.r": return "eyelid_upper_r";
+                case "eyelid_bot.l": return "eyelid_lower_l";
+                case "eyelid_bot.r": return "eyelid_lower_r";
+                case "c_eyebrow_01.l":
+                case "c_eyebrow_full.l": return "eyebrow_l";
+                case "c_eyebrow_01.r":
+                case "c_eyebrow_full.r": return "eyebrow_r";
+                case "c_ear_01.l": return "ear_l";
+                case "c_ear_01.r": return "ear_r";
+                case "c_cheek.l": return "cheek_l";
+                case "c_cheek.r": return "cheek_r";
+                case "c_jawbone.x": return "chin";
+                case "c_nose.x": return "nose";
+                case "c_nose_tip.x": return "nose_tip";
+
                 case "c_thumb1.l": return "thumb1_l";
                 case "c_thumb1.r": return "thumb1_r";
                 case "c_thumb2.l": return "thumb2_l";
@@ -2861,21 +2882,6 @@ namespace Project.DollCreatorStandalone
             }
             report.AppendLine();
 
-            Dictionary<string, int> dollBoneNameCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            if (dollRoot != null)
-            {
-                Transform[] dollTransforms = dollRoot.GetComponentsInChildren<Transform>(true);
-                for (int i = 0; i < dollTransforms.Length; i++)
-                {
-                    if (dollTransforms[i] == null || IsInsideEquippedAsset(dollTransforms[i])) continue;
-                    string boneName = dollTransforms[i].name;
-                    if (string.IsNullOrEmpty(boneName)) continue;
-                    int count;
-                    dollBoneNameCounts.TryGetValue(boneName, out count);
-                    dollBoneNameCounts[boneName] = count + 1;
-                }
-            }
-
             if (inventoryItems == null || inventoryItems.Count == 0)
                 report.AppendLine("[INFO] La bibliothèque est vide. Les assets sont à ajouter manuellement dans l'Inspector.");
 
@@ -2979,15 +2985,19 @@ namespace Project.DollCreatorStandalone
                                 for (int b = 0; b < sourceBones.Length; b++)
                                 {
                                     if (sourceBones[b] == null) continue;
-                                    int matchCount;
-                                    if (!dollBoneNameCounts.TryGetValue(sourceBones[b].name, out matchCount)) missingBones.Add(sourceBones[b].name);
-                                    else if (matchCount > 1) ambiguousNames.Add(sourceBones[b].name);
+                                    if (FindUniqueBone(sourceBones[b].name) == null)
+                                    {
+                                        if (IsAmbiguousDollBoneName(sourceBones[b].name)) ambiguousNames.Add(sourceBones[b].name);
+                                        else missingBones.Add(sourceBones[b].name);
+                                    }
                                 }
                                 if (skinnedRenderer.rootBone != null)
                                 {
-                                    int rootMatches;
-                                    if (!dollBoneNameCounts.TryGetValue(skinnedRenderer.rootBone.name, out rootMatches)) missingBones.Add(skinnedRenderer.rootBone.name);
-                                    else if (rootMatches > 1) ambiguousNames.Add(skinnedRenderer.rootBone.name);
+                                    if (FindUniqueBone(skinnedRenderer.rootBone.name) == null)
+                                    {
+                                        if (IsAmbiguousDollBoneName(skinnedRenderer.rootBone.name)) ambiguousNames.Add(skinnedRenderer.rootBone.name);
+                                        else missingBones.Add(skinnedRenderer.rootBone.name);
+                                    }
                                 }
                             }
                             if (missingBones.Count > 0) report.AppendLine("[ERROR] " + itemName + " : bones absents du rig Doll : " + string.Join(", ", new List<string>(missingBones).ToArray()));
@@ -3009,13 +3019,13 @@ namespace Project.DollCreatorStandalone
                             string targetBone = !string.IsNullOrWhiteSpace(item.attachBoneName) ? item.attachBoneName.Trim() : defaultStaticAttachBoneName;
                             if (!string.IsNullOrWhiteSpace(targetBone))
                             {
-                                int attachMatches;
-                                if (!dollBoneNameCounts.TryGetValue(targetBone, out attachMatches))
-                                    report.AppendLine("[ERROR] " + itemName + " : os d'attache absent du rig Doll : " + targetBone);
-                                else if (attachMatches > 1)
+                                Transform resolvedAttachBone = FindUniqueBone(targetBone);
+                                if (resolvedAttachBone == null && IsAmbiguousDollBoneName(targetBone))
                                     report.AppendLine("[WARN] " + itemName + " : nom d'os d'attache ambigu : " + targetBone);
+                                else if (resolvedAttachBone == null)
+                                    report.AppendLine("[ERROR] " + itemName + " : os d'attache absent du rig Doll : " + targetBone);
                                 else
-                                    report.AppendLine("[OK] " + itemName + " : attaché au bone Doll '" + targetBone + "'.");
+                                    report.AppendLine("[OK] " + itemName + " : attaché au bone Doll '" + resolvedAttachBone.name + "'.");
                             }
                             else report.AppendLine("[WARN] " + itemName + " : aucun bone d'attache configuré ; l'asset restera sous Doll Root.");
                         }
