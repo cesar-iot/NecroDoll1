@@ -143,7 +143,7 @@ public class PauseManager : MonoBehaviour
     private void CacheLoosePauseControlsOutsidePanels()
     {
         autoDetectedLoosePauseControls.Clear();
-        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
 
         foreach (Transform item in all)
         {
@@ -232,7 +232,7 @@ public class PauseManager : MonoBehaviour
 
         // Also manage common, separately-parented pause title/text objects. Do not toggle arbitrary
         // generic Text objects because the game scene can contain HUD labels.
-        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
         foreach (Transform item in all)
         {
             if (item == null || item.gameObject == gameObject || item.gameObject == pausePanel || item.gameObject == settingsPanel) continue;
