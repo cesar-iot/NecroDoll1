@@ -80,8 +80,7 @@ public sealed class PostProcessingCameraSetup : MonoBehaviour
             ResolveVolumeLayer();
 
         Camera[] cameras = FindObjectsByType<Camera>(
-            FindObjectsInactive.Include,
-            FindObjectsSortMode.None);
+            FindObjectsInactive.Include);
 
         foreach (Camera camera in cameras)
             ConfigureCamera(camera);
