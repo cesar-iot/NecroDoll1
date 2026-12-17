@@ -45,6 +45,7 @@ public class WorldMapOverlay : MonoBehaviour
     private Canvas mapCanvas;
     private bool originalOverrideSorting;
     private int originalSortingOrder;
+    private readonly Dictionary<Canvas, bool> canvasEnabledStatesBeforeMap = new Dictionary<Canvas, bool>();
 
     private Image dollMarker;
     private Image coreMarker;
@@ -138,6 +139,7 @@ public class WorldMapOverlay : MonoBehaviour
     private void OnDisable()
     {
         IsOpen = false;
+        RestoreOtherCanvasesAfterMap();
         if (mapCanvas != null)
         {
             mapCanvas.overrideSorting = originalOverrideSorting;
@@ -160,6 +162,9 @@ public class WorldMapOverlay : MonoBehaviour
             mapCanvas.overrideSorting = open || originalOverrideSorting;
             mapCanvas.sortingOrder = open ? 32767 : originalSortingOrder;
         }
+        if (open) HideOtherCanvasesForMap();
+        else RestoreOtherCanvasesAfterMap();
+
         if (mapPanelCanvasGroup != null)
         {
             mapPanelCanvasGroup.alpha = 1f;
@@ -169,6 +174,39 @@ public class WorldMapOverlay : MonoBehaviour
 
         if (open) refreshTimer = 0f;
         MenuInputController.RefreshCursorPolicy();
+    }
+
+    private void HideOtherCanvasesForMap()
+    {
+        if (mapPanel == null) return;
+
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
+        for (int i = 0; i < canvases.Length; i++)
+        {
+            Canvas canvas = canvases[i];
+            if (canvas == null || canvas == mapCanvas) continue;
+
+            Transform canvasTransform = canvas.transform;
+            Transform mapTransform = mapPanel.transform;
+            bool belongsToMap = canvasTransform == mapTransform ||
+                                canvasTransform.IsChildOf(mapTransform) ||
+                                mapTransform.IsChildOf(canvasTransform);
+            if (belongsToMap) continue;
+
+            if (!canvasEnabledStatesBeforeMap.ContainsKey(canvas))
+                canvasEnabledStatesBeforeMap.Add(canvas, canvas.enabled);
+
+            canvas.enabled = false;
+        }
+    }
+
+    private void RestoreOtherCanvasesAfterMap()
+    {
+        foreach (KeyValuePair<Canvas, bool> pair in canvasEnabledStatesBeforeMap)
+            if (pair.Key != null)
+                pair.Key.enabled = pair.Value;
+
+        canvasEnabledStatesBeforeMap.Clear();
     }
 
     private void CacheFullMapLayout()
