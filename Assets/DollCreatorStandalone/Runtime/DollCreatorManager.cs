@@ -2850,6 +2850,9 @@ namespace Project.DollCreatorStandalone
             report.AppendLine("Preview Camera: " + (previewCamera != null ? "assigned" : "MISSING"));
             report.AppendLine("UI Theme Settings: " + (uiTheme != null ? "assigned" : "MISSING — add DollCreatorUITheme to DollCreator_UI_Settings"));
             report.AppendLine("Physics collider registry: " + (physicsRig != null ? (physicsRig.ColliderCount + " exposed collider(s)") : "not assigned (optional)"));
+            report.AppendLine("Asset catalog: " + (assetCatalog != null
+                ? "assigned (" + (assetCatalog.itemPrefabs != null ? assetCatalog.itemPrefabs.Count : 0) + " prefab(s))"
+                : "MISSING"));
             report.AppendLine("Inventory entries: " + (inventoryItems != null ? inventoryItems.Count : 0));
             if (physicsRig != null)
             {
@@ -2922,6 +2925,17 @@ namespace Project.DollCreatorStandalone
                                        item.category == DollCreatorInventoryCategory.Bottom || item.category == DollCreatorInventoryCategory.Shoes;
                         if (garment && !hasSkinned)
                             report.AppendLine("[WARN] " + itemName + " : aucun SkinnedMeshRenderer. Un vêtement statique ne suivra pas la morphologie Doll.");
+
+                        if (!hasSkinned)
+                        {
+                            string attachName = !string.IsNullOrWhiteSpace(item.attachBoneName)
+                                ? item.attachBoneName.Trim()
+                                : defaultStaticAttachBoneName;
+                            Transform attachBone = FindUniqueBone(attachName);
+                            report.AppendLine((attachBone != null ? "[OK] " : "[ERROR] ") + itemName +
+                                " : mesh statique, attache sur '" + attachName + "'" +
+                                (attachBone != null ? "." : " introuvable ou ambigu."));
+                        }
                         // Automatic mode prefers the hybrid copy when EZSoftBone is present,
                         // preserving the exact transforms serialized in its Root Bones list.
                         string autoRemapReason = "remappage automatique non évalué";
