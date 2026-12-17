@@ -118,7 +118,7 @@ public class ServantSystem : MonoBehaviour
             yield break;
         }
 
-        ServantController[] existing = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] existing = FindObjectsByType<ServantController>();
         foreach (ServantController servant in existing)
             if (servant != null) Destroy(servant.gameObject);
         servants.Clear();
@@ -164,7 +164,7 @@ public class ServantSystem : MonoBehaviour
     public void WriteToSave(SaveData data)
     {
         if (data == null) return;
-        ServantController[] all = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] all = FindObjectsByType<ServantController>();
         List<ServantSaveState> states = new List<ServantSaveState>();
         foreach (ServantController servant in all)
         {
@@ -286,7 +286,7 @@ public class ServantSystem : MonoBehaviour
     {
         servants.RemoveAll(servant => servant == null || servant.IsDead());
 
-        ServantController[] found = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] found = FindObjectsByType<ServantController>();
         foreach (ServantController servant in found)
         {
             if (servant != null && !servant.IsDead() && !servants.Contains(servant))
@@ -326,7 +326,7 @@ public class ServantSystem : MonoBehaviour
     /// </summary>
     private void HideAllGuardPreviews()
     {
-        ServantController[] allServants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] allServants = FindObjectsByType<ServantController>();
         for (int i = 0; i < allServants.Length; i++)
         {
             if (allServants[i] != null)
