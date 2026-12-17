@@ -4,7 +4,7 @@ namespace Project.DollCreatorStandalone
 {
     /// <summary>
     /// Attach this component to each clothing/accessory prefab in Assets/Prefab/Armoire.
-    /// The shared catalog reads these settings so Doll and DollPlayer use the same item data.
+    /// The shared catalog feeds the one Doll prefab in both creator and gameplay.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DollCreatorAssetItemDefinition : MonoBehaviour
