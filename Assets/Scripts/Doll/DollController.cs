@@ -356,6 +356,11 @@ public class DollController : MonoBehaviour
         if (animatorBridge == null && autoAddAnimatorBridge)
             animatorBridge = gameObject.AddComponent<CharacterAnimatorBridge>();
 
+        // The gameplay prefab may contain a preconfigured but disabled bridge.
+        // Re-enable it so its OnEnable can resolve the Animator on the visible FBX rig.
+        if (animatorBridge != null && !animatorBridge.enabled)
+            animatorBridge.enabled = true;
+
         inspectorCombatTuning = CaptureCombatTuning();
         hasCapturedInspectorCombatTuning = true;
         currentMoveset = startingMoveset;
