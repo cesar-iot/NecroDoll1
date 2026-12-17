@@ -142,9 +142,7 @@ public class CrowController : MonoBehaviour
     private void FindEnemy()
     {
         EnemyHealth[] enemies =
-            FindObjectsByType<EnemyHealth>(
-                FindObjectsSortMode.None
-            );
+            FindObjectsByType<EnemyHealth>();
 
         EnemyHealth closestEnemy = null;
 
