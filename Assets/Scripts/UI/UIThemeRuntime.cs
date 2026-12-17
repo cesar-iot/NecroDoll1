@@ -76,7 +76,7 @@ public sealed class UIThemeRuntime : MonoBehaviour
 
     private void ApplyToLoadedGraphics()
     {
-        Graphic[] graphics = FindObjectsByType<Graphic>(FindObjectsSortMode.None);
+        Graphic[] graphics = FindObjectsByType<Graphic>();
         foreach (Graphic graphic in graphics)
         {
             if (graphic == null || !styledGraphics.Add(graphic)) continue;
