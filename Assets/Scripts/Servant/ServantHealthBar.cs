@@ -17,11 +17,13 @@ public class ServantHealthBar : MonoBehaviour
     [SerializeField] private bool hideWhenDead = true;
 
     private Camera mainCamera;
+    private Canvas healthBarCanvas;
     private bool hasReportedMissingReference;
 
     private void Awake()
     {
         mainCamera = Camera.main;
+        healthBarCanvas = GetComponent<Canvas>();
 
         if (servantController == null)
             servantController = GetComponentInParent<ServantController>();
@@ -54,6 +56,10 @@ public class ServantHealthBar : MonoBehaviour
 
     private void Update()
     {
+        // World-space servant health canvases can otherwise remain visible over the full-screen map.
+        if (healthBarCanvas != null)
+            healthBarCanvas.enabled = !WorldMapOverlay.IsOpen;
+
         if (servantController == null || fillImage == null)
             return;
 
