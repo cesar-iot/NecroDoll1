@@ -133,7 +133,10 @@ public class ServantController : MonoBehaviour
     [SerializeField] private bool enableOffMeshLinkJumping = true;
     [SerializeField, Min(1f)] private float groundProbeHeight = 3f;
     [SerializeField, Min(2f)] private float groundProbeDistance = 10f;
-    [SerializeField, Min(0f)] private float gravity = 24f;
+    // Legacy serialized value retained for existing servant prefabs; vertical movement is now ground-probed.
+#pragma warning disable CS0414
+    [SerializeField, HideInInspector, Min(0f)] private float gravity = 24f;
+#pragma warning restore CS0414
 
     [Header("SHOVEL — RAMASSAGE DES CORPS")]
     [SerializeField] private float corpseSearchRange = 10f;
