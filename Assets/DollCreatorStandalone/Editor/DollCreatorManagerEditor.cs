@@ -266,7 +266,7 @@ namespace Project.DollCreatorStandalone.Editor
                 EditorGUILayout.PropertyField(catalog, new GUIContent("Catalogue partagé"));
                 if (catalog.objectReferenceValue != null)
                 {
-                    EditorGUILayout.HelpBox("Les éléments sont chargés depuis les définitions posées sur chaque prefab de Assets/Prefab/Armoire. Le même catalogue est utilisé par Doll et DollPlayer. Pour ajouter un vêtement : crée son prefab dans Armoire, ajoute DollCreatorAssetItemDefinition, puis clique sur Rebuild Catalog dans l'asset catalogue.", MessageType.Info);
+                    EditorGUILayout.HelpBox("Les éléments sont chargés depuis les définitions posées sur chaque prefab de Assets/Prefab/Armoire. Le catalogue partagé alimente l'unique prefab Doll dans le créateur et en gameplay. Pour ajouter un vêtement : crée son prefab dans Armoire, ajoute DollCreatorAssetItemDefinition, puis clique sur Rebuild Catalog dans l'asset catalogue.", MessageType.Info);
                     return;
                 }
             }
