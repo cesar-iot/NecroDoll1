@@ -5,7 +5,7 @@ namespace Project.DollCreatorStandalone
 {
     /// <summary>
     /// Shared runtime catalog. The editor tool fills itemPrefabs from Assets/Prefab/Armoire.
-    /// Both Doll and DollPlayer reference the same asset.
+    /// The single Doll prefab uses this shared asset catalog.
     /// </summary>
     [CreateAssetMenu(menuName = "Doll Creator/Asset Catalog", fileName = "DollCreatorAssetCatalog")]
     public sealed class DollCreatorAssetCatalog : ScriptableObject
