@@ -14,6 +14,8 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
     [Header("ANIMATOR CIBLE")]
     [Tooltip("Assignez ici l'Animator principal du rig animé. Important si le personnage possède aussi un Animator secondaire/jiggle.")]
     [SerializeField] private Animator targetAnimator;
+    [Tooltip("Controller utilisé si le prefab FBX ne définit pas lui-même de RuntimeAnimatorController.")]
+    [SerializeField] private RuntimeAnimatorController fallbackAnimatorController;
     [Tooltip("Le déplacement est contrôlé par les scripts : désactive uniquement Apply Root Motion sur Target Animator.")]
     [SerializeField] private bool forceRootMotionOff = true;
     [Tooltip("À activer uniquement si une restauration de scène exige un Rebind complet de l'Animator.")]
@@ -123,56 +125,35 @@ public sealed class CharacterAnimatorBridge : MonoBehaviour
             }
         }
 
-        // Never replace an explicitly assigned Animator unless it cannot control the visible model.
-        // Automatic discovery is a fallback only.
+        // If no explicit target is usable, prefer the Animator that owns the visible FBX rig.
         if (targetAnimator == null)
         {
-            Animator rootAnimator = GetComponent<Animator>();
-            if (rootAnimator != null && rootAnimator.runtimeAnimatorController != null)
+            Animator[] candidates = GetComponentsInChildren<Animator>(true);
+            Animator best = null;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < candidates.Length; i++)
             {
-                targetAnimator = rootAnimator;
-            }
-            else
-            {
-                Animator[] candidates = GetComponentsInChildren<Animator>(true);
-                Animator best = null;
-                int bestScore = int.MinValue;
-                int controlledCount = 0;
+                Animator candidate = candidates[i];
+                if (candidate == null || !HasSkinnedMeshRendererInHierarchy(candidate))
+                    continue;
 
-                for (int i = 0; i < candidates.Length; i++)
+                int score = 100;
+                if (candidate.avatar != null && candidate.avatar.isValid) score += 30;
+                if (candidate.isHuman) score += 100;
+                if (candidate.enabled) score += 5;
+                if (candidate.gameObject.activeInHierarchy) score += 5;
+                if (candidate.runtimeAnimatorController != null) score += 20;
+                if (score > bestScore)
                 {
-                    Animator candidate = candidates[i];
-                    if (candidate == null || candidate.runtimeAnimatorController == null)
-                        continue;
-
-                    controlledCount++;
-                    int score = 0;
-                    if (candidate.avatar != null && candidate.avatar.isValid) score += 30;
-                    if (candidate.isHuman) score += 100; // Prefer the main Humanoid rig over generic jiggle rigs.
-                    if (candidate.enabled) score += 5;
-                    if (candidate.gameObject.activeInHierarchy) score += 5;
-
-                    string candidateName = candidate.name.ToLowerInvariant();
-                    if (candidateName.Contains("jiggle") || candidateName.Contains("secondary") ||
-                        candidateName.Contains("physics") || candidateName.Contains("spring"))
-                        score -= 100;
-
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        best = candidate;
-                    }
-                }
-
-                targetAnimator = best;
-                if (controlledCount > 1 && targetAnimator != null)
-                {
-                    Debug.LogWarning(
-                        "CharacterAnimatorBridge sur '" + name + "' a trouvé plusieurs Animators avec un Controller. " +
-                        "Il a choisi '" + targetAnimator.name + "' comme candidat le plus probable, mais assigne Target Animator " +
-                        "manuellement sur le prefab pour un résultat fiable.", this);
+                    bestScore = score;
+                    best = candidate;
                 }
             }
+
+            targetAnimator = best;
+            if (targetAnimator != null && targetAnimator.runtimeAnimatorController == null &&
+                fallbackAnimatorController != null)
+                targetAnimator.runtimeAnimatorController = fallbackAnimatorController;
         }
 
         if (targetAnimator == null)
