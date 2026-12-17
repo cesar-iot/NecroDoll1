@@ -42,6 +42,10 @@ public class WorldMapOverlay : MonoBehaviour
 
     [SerializeField] private CanvasGroup mapPanelCanvasGroup;
 
+    private Canvas mapCanvas;
+    private bool originalOverrideSorting;
+    private int originalSortingOrder;
+
     private Image dollMarker;
     private Image coreMarker;
     private Image fullMapBackdrop;
