@@ -93,7 +93,7 @@ namespace Project.DollCreatorStandalone
         [Header("Face constraints")]
         [SerializeField] private string faceRootBoneName = "head";
         [SerializeField] private bool enforceFaceLandmarkOrder = true;
-        [SerializeField, Min(0f)] private float faceLandmarkGap = 0.00004f;
+        [SerializeField, Min(0f)] private float faceLandmarkGap = 0.00001f;
 
         [Header("Pieds au sol / compensation de hauteur")]
         [Tooltip("Quand les jambes changent de longueur, root compense la hauteur du bassin/torse puis les chevilles sont verrouillées à leur hauteur monde de référence. L'échelle des pieds reste indépendante.")]
@@ -153,7 +153,7 @@ namespace Project.DollCreatorStandalone
             if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root";
             if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "feet_l";
             if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "feet_r";
-            if (!IsFinite(faceLandmarkGap) || faceLandmarkGap < 0f) faceLandmarkGap = 0.004f;
+            if (!IsFinite(faceLandmarkGap) || faceLandmarkGap < 0f) faceLandmarkGap = 0.00001f;
 
             if (parameters == null) return;
             for (int i = 0; i < parameters.Count; i++)
@@ -228,6 +228,8 @@ namespace Project.DollCreatorStandalone
                     return TryGetAverageLegacyMorphValue(values, out value, "body.upperArmThickness", "body.forearmThickness");
                 case "body.legThickness":
                     return TryGetAverageLegacyMorphValue(values, out value, "body.thighThickness", "body.calfThickness");
+                case "body.overallVolume":
+                    return TryGetAverageLegacyMorphValue(values, out value, "body.abdomenVolume", "body.chestVolume");
                 default:
                     value = 50f;
                     return false;
@@ -768,14 +770,43 @@ namespace Project.DollCreatorStandalone
             Transform faceRoot = FindUniqueBoneInternal(faceRootBoneName);
             if (faceRoot == null) return;
 
-            // The agreed Doll face rig uses head as the facial parent. Keep upper/lower lid
-            // landmarks ordered to avoid obvious intersections when their sliders move.
+            // Eye sliders combine spacing, height, depth and eyelid movement. Clamp their
+            // cumulative result around the imported neutral landmarks, not around the slider
+            // value alone, so several controls cannot pull the eyes out of the face.
+            Vector3 eyeBounds = new Vector3(0.000025f, 0.00002f, 0.00002f);
+            ClampFaceLandmarkRegion(DollFaceRegion.Eyes, faceRoot, eyeBounds, desiredPositions);
+            ClampFaceLandmarkRegion(DollFaceRegion.UpperEyelids, faceRoot, eyeBounds, desiredPositions);
+            ClampFaceLandmarkRegion(DollFaceRegion.LowerEyelids, faceRoot, eyeBounds, desiredPositions);
+
             Transform upperLidLeft = FindUniqueBoneInternal("eyelid_upper_l");
             Transform upperLidRight = FindUniqueBoneInternal("eyelid_upper_r");
             Transform lowerLidLeft = FindUniqueBoneInternal("eyelid_lower_l");
             Transform lowerLidRight = FindUniqueBoneInternal("eyelid_lower_r");
             EnforceEyelidSeparation(upperLidLeft, lowerLidLeft, faceRoot, desiredPositions);
             EnforceEyelidSeparation(upperLidRight, lowerLidRight, faceRoot, desiredPositions);
+        }
+
+        private void ClampFaceLandmarkRegion(
+            DollFaceRegion region,
+            Transform faceRoot,
+            Vector3 maximumNeutralDelta,
+            Dictionary<Transform, Vector3> desiredPositions)
+        {
+            foreach (KeyValuePair<Transform, DollFaceRegion> pair in faceRegionByTransform)
+            {
+                Transform landmark = pair.Key;
+                if (pair.Value != region || landmark == null || landmark.parent != faceRoot) continue;
+
+                Vector3 neutral;
+                Vector3 desired;
+                if (!neutralPositions.TryGetValue(landmark, out neutral) ||
+                    !desiredPositions.TryGetValue(landmark, out desired)) continue;
+
+                desired.x = Mathf.Clamp(desired.x, neutral.x - maximumNeutralDelta.x, neutral.x + maximumNeutralDelta.x);
+                desired.y = Mathf.Clamp(desired.y, neutral.y - maximumNeutralDelta.y, neutral.y + maximumNeutralDelta.y);
+                desired.z = Mathf.Clamp(desired.z, neutral.z - maximumNeutralDelta.z, neutral.z + maximumNeutralDelta.z);
+                desiredPositions[landmark] = desired;
+            }
         }
 
         private void EnforceEyelidSeparation(Transform upperLid, Transform lowerLid, Transform faceRoot, Dictionary<Transform, Vector3> desiredPositions)
