@@ -44,8 +44,11 @@ public class EnemyHealth : MonoBehaviour
     [Header("TARGETING")]
     [SerializeField, Min(0f)] private float aggroRange = 9f;
     [SerializeField, Min(0f)] private float targetLoseRange = 17f;
-    // Retained for existing scene serialization; nearby-defender aggro now always outranks the Core.
+    // Legacy value kept only so older enemy prefabs still deserialize cleanly.
+    // Nearby-defender aggro now always outranks the Core, so this value is intentionally unused.
+#pragma warning disable CS0414
     [SerializeField, HideInInspector, Min(0f)] private float corePriorityRange = 12f;
+#pragma warning restore CS0414
     [Header("COMBAT PROFILES — ASSIGNABLE ASSETS")]
     [Tooltip("Optional profiles for each enemy attack. Empty slots use CombatFeedbackManager's default profile.")]
     [SerializeField] private CombatAttackProfile meleeCombatProfile;
