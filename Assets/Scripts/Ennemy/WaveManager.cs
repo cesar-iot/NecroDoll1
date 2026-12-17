@@ -222,7 +222,7 @@ public class WaveManager : MonoBehaviour
         data.waveCountdownRemaining = firstWaveTimer > 0f ? firstWaveTimer : nextWaveTimer;
         data.waveSpawnQueue = spawnQueue.ToArray();
 
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         List<EnemySaveState> states = new List<EnemySaveState>(enemies.Length);
         foreach (EnemyHealth enemy in enemies)
         {
@@ -239,7 +239,7 @@ public class WaveManager : MonoBehaviour
 
     private void RestoreSavedEnemies(EnemySaveState[] states)
     {
-        EnemyHealth[] sceneEnemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] sceneEnemies = FindObjectsByType<EnemyHealth>();
         List<EnemyHealth> available = new List<EnemyHealth>(sceneEnemies);
         restoredEnemies.Clear();
 
@@ -293,14 +293,14 @@ public class WaveManager : MonoBehaviour
 
     private void RestoreSavedLoot(SaveData data)
     {
-        LootPickup[] existing = FindObjectsByType<LootPickup>(FindObjectsSortMode.None);
+        LootPickup[] existing = FindObjectsByType<LootPickup>();
         foreach (LootPickup pickup in existing)
         {
             if (pickup == null || pickup.GetComponentInParent<EnemyHealth>() != null) continue;
             Destroy(pickup.transform.root.gameObject);
         }
 
-        MaterialLootPickup[] legacyExisting = FindObjectsByType<MaterialLootPickup>(FindObjectsSortMode.None);
+        MaterialLootPickup[] legacyExisting = FindObjectsByType<MaterialLootPickup>();
         foreach (MaterialLootPickup pickup in legacyExisting)
         {
             if (pickup == null || pickup.GetComponentInParent<EnemyHealth>() != null) continue;
@@ -361,7 +361,7 @@ public class WaveManager : MonoBehaviour
         firstWaveTimer = 0f;
         currentWave = Mathf.Max(0, currentWave) + 1;
         spawnedEnemiesThisWave = 0;
-        EnemyHealth[] existingEnemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] existingEnemies = FindObjectsByType<EnemyHealth>();
         foreach (EnemyHealth enemy in existingEnemies)
             if (enemy != null) enemy.ReleaseForNextWave(currentWave);
 
@@ -477,7 +477,7 @@ public class WaveManager : MonoBehaviour
 
         float radiusSquared = Mathf.Max(1f, retreatPerimeterRadius);
         radiusSquared *= radiusSquared;
-        EnemyHealth[] allEnemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] allEnemies = FindObjectsByType<EnemyHealth>();
         List<EnemyHealth> waveEnemies = new List<EnemyHealth>();
         foreach (EnemyHealth enemy in allEnemies)
             if (enemy != null && !enemy.IsDead() && enemy.HasWaveSpawnContext() &&
@@ -485,7 +485,7 @@ public class WaveManager : MonoBehaviour
         if (waveEnemies.Count == 0) return;
 
         int defenders = 0;
-        ServantController[] servants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] servants = FindObjectsByType<ServantController>();
         foreach (ServantController servant in servants)
             if (servant != null && !servant.IsDead() &&
                 PlanarDistanceSquared(servant.transform.position, center) <= radiusSquared) defenders++;
@@ -569,7 +569,7 @@ public class WaveManager : MonoBehaviour
 
     private int CountLivingEnemies()
     {
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         int living = 0;
         foreach (EnemyHealth enemy in enemies) if (enemy != null && !enemy.IsDead()) living++;
         return living;
@@ -578,7 +578,7 @@ public class WaveManager : MonoBehaviour
     private bool AreAllLivingEnemiesRetreating(out int livingEnemies)
     {
         livingEnemies = 0;
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
 
         foreach (EnemyHealth enemy in enemies)
         {
