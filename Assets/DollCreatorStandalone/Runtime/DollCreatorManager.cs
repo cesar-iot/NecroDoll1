@@ -2448,40 +2448,61 @@ namespace Project.DollCreatorStandalone
             SkinnedMeshRenderer[] renderers = dollRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             SkinnedMeshRenderer resolvedRenderer = null;
             int rendererMatches = 0;
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                SkinnedMeshRenderer candidate = renderers[i];
-                if (candidate == null || !string.Equals(candidate.gameObject.name, rendererObjectName, StringComparison.Ordinal))
-                    continue;
 
-                resolvedRenderer = candidate;
-                rendererMatches++;
+            if (string.Equals(channelId, "eyes", StringComparison.OrdinalIgnoreCase))
+            {
+                // The renderer's GameObject name is not stable across model reimports.
+                // Identify the iris target by its material name, which is the stable asset contract.
+                for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+                {
+                    SkinnedMeshRenderer candidate = renderers[rendererIndex];
+                    if (candidate == null) continue;
+
+                    Material[] candidateMaterials = candidate.sharedMaterials;
+                    for (int slot = 0; slot < candidateMaterials.Length; slot++)
+                    {
+                        Material candidateMaterial = candidateMaterials[slot];
+                        if (candidateMaterial == null ||
+                            !string.Equals(candidateMaterial.name.Replace(" (Instance)", string.Empty),
+                                "IrisColor", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        resolvedRenderer = candidate;
+                        materialIndex = slot;
+                        rendererMatches++;
+                    }
+                }
+
+                if (rendererMatches != 1)
+                {
+                    Debug.LogWarning("[Doll Creator] Cible couleur 'eyes' non configurée : " +
+                        rendererMatches + " slot(s) de matériau 'IrisColor' trouvé(s) sous '" +
+                        dollRoot.name + "' ; un seul est attendu.", this);
+                    return;
+                }
             }
-
-            if (rendererMatches != 1)
+            else
             {
-                Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' non configurée : " +
-                    rendererMatches + " SkinnedMeshRenderer nommé '" + rendererObjectName +
-                    "' trouvé(s) sous '" + dollRoot.name + "' ; un seul est attendu.", this);
-                return;
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    SkinnedMeshRenderer candidate = renderers[i];
+                    if (candidate == null || !string.Equals(candidate.gameObject.name, rendererObjectName, StringComparison.Ordinal))
+                        continue;
+
+                    resolvedRenderer = candidate;
+                    rendererMatches++;
+                }
+
+                if (rendererMatches != 1)
+                {
+                    Debug.LogWarning("[Doll Creator] Cible couleur '" + channelId + "' non configurée : " +
+                        rendererMatches + " SkinnedMeshRenderer nommé '" + rendererObjectName +
+                        "' trouvé(s) sous '" + dollRoot.name + "' ; un seul est attendu.", this);
+                    return;
+                }
             }
 
             Material[] materials = resolvedRenderer.sharedMaterials;
-
-            // The FBX material order can change when materials are reimported. Resolve the
-            // iris by its actual material name instead of relying only on slot index 2.
-            if (string.Equals(channelId, "eyes", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 0; i < materials.Length; i++)
-                {
-                    if (materials[i] != null &&
-                        string.Equals(materials[i].name.Replace(" (Instance)", string.Empty), "IrisColor", StringComparison.OrdinalIgnoreCase))
-                    {
-                        materialIndex = i;
-                        break;
-                    }
-                }
-            }
 
             if (materialIndex < 0 || materialIndex >= materials.Length)
             {
