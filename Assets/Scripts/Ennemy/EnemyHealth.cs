@@ -467,7 +467,7 @@ public class EnemyHealth : MonoBehaviour
             }
         }
 
-        ServantController[] servants = FindObjectsByType<ServantController>(FindObjectsSortMode.None);
+        ServantController[] servants = FindObjectsByType<ServantController>();
         foreach (ServantController servant in servants)
         {
             if (servant == null || servant.IsDead()) continue;
@@ -860,7 +860,7 @@ public class EnemyHealth : MonoBehaviour
 
     private EnemyHealth FindWoundedEnemy()
     {
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         EnemyHealth closest = null;
         float closestDistance = healRange;
         foreach (EnemyHealth enemy in enemies)
@@ -874,7 +874,7 @@ public class EnemyHealth : MonoBehaviour
 
     private EnemyHealth FindNearestLivingEnemy()
     {
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         EnemyHealth closest = null;
         float closestDistance = float.PositiveInfinity;
         foreach (EnemyHealth enemy in enemies)
