@@ -1816,7 +1816,7 @@ public class DollController : MonoBehaviour
             return;
         }
 
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
         EnemyHealth best = null;
         float bestSqr = targetLockMaximumDistance * targetLockMaximumDistance;
         int mask = targetLockLayerMask.value;
