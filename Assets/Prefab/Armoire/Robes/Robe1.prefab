@@ -110,7 +110,7 @@ MonoBehaviour:
   isDefault: 1
   preview: {fileID: 0}
   rigBindingMode: 1
-  attachBoneName: 
+  attachBoneName: pelvis
   equipSlotId: 
   colorChannelId: 
   localPosition: {x: 0, y: 0, z: 0}
