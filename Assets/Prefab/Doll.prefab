@@ -74,7 +74,7 @@ MonoBehaviour:
   rigProfileVersion: 6
   faceRootBoneName: head
   enforceFaceLandmarkOrder: 1
-  faceLandmarkGap: 0.00004
+  faceLandmarkGap: 0.00001
   keepFeetAtReferenceHeight: 1
   rootMotionBoneName: root
   leftFootBoneName: feet_l
