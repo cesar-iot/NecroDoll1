@@ -94,7 +94,7 @@ namespace Project.DollCreatorStandalone
         public DollCreatorInventoryCategory category;
         public Sprite preview;
         public GameObject prefab;
-        [Tooltip("Automatic : remappe si tous les bones correspondent au rig Doll, sinon attache le prefab à un bone. Attach To Bone : conserve le rig propre. Remap To Doll Rig : relie directement le SkinnedMeshRenderer aux bones Doll. Follow Doll + Secondary Bones : synchronise les bones Doll du rig de l'asset et conserve ses bones supplémentaires pour la physique/jiggle.")]
+        [Tooltip("Automatic : mesh statique attaché à un os ; mesh skinné : conserve son squelette et synchronise ses bones correspondants avec Doll, puis tente un remap direct en secours. Attach To Bone : conserve le rig propre. Remap To Doll Rig : relie directement le SkinnedMeshRenderer aux bones Doll. Follow Doll + Secondary Bones : synchronise les bones Doll du rig de l'asset et conserve ses bones supplémentaires pour la physique/jiggle.")]
         public DollCreatorRigBindingMode rigBindingMode = DollCreatorRigBindingMode.Automatic;
         [Tooltip("Os d'attache propre à cet asset. Vide = os d'attache statique par défaut du Doll Creator (root). Pour un accessoire, indique par exemple l'os de tête ou de main.")]
         public string attachBoneName;
