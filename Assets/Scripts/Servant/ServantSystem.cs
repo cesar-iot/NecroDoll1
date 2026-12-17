@@ -498,7 +498,8 @@ public class ServantSystem : MonoBehaviour
 
     private void OnGUI()
     {
-        if (GameOverManager.IsGameOver) return;
+        // The deployed-servant selector is IMGUI, not a Canvas; suppress it while the map is open.
+        if (GameOverManager.IsGameOver || WorldMapOverlay.IsOpen) return;
 
         // Liste persistante au milieu à gauche. Elle s'agrandit au TAB et permet de lire la sélection.
         if (servants.Count > 0)
