@@ -72,6 +72,12 @@ public class WorldMapOverlay : MonoBehaviour
 
         if (mapPanel != null)
         {
+            mapCanvas = mapPanel.GetComponent<Canvas>();
+            if (mapCanvas != null)
+            {
+                originalOverrideSorting = mapCanvas.overrideSorting;
+                originalSortingOrder = mapCanvas.sortingOrder;
+            }
             UIPanelVisibility.Prepare(mapPanel, ref mapPanelCanvasGroup, true);
             mapPanelCanvasGroup.alpha = 1f;
             mapPanelCanvasGroup.interactable = false;
@@ -128,6 +134,11 @@ public class WorldMapOverlay : MonoBehaviour
     private void OnDisable()
     {
         IsOpen = false;
+        if (mapCanvas != null)
+        {
+            mapCanvas.overrideSorting = originalOverrideSorting;
+            mapCanvas.sortingOrder = originalSortingOrder;
+        }
         if (mapPanelCanvasGroup != null)
         {
             mapPanelCanvasGroup.alpha = 0f;
@@ -140,6 +151,11 @@ public class WorldMapOverlay : MonoBehaviour
     private void SetMapOpen(bool open)
     {
         IsOpen = open;
+        if (mapCanvas != null)
+        {
+            mapCanvas.overrideSorting = open || originalOverrideSorting;
+            mapCanvas.sortingOrder = open ? 1000 : originalSortingOrder;
+        }
         if (mapPanelCanvasGroup != null)
         {
             mapPanelCanvasGroup.alpha = 1f;
@@ -153,11 +169,12 @@ public class WorldMapOverlay : MonoBehaviour
 
     private void CacheFullMapLayout()
     {
-        fullMapAnchorMin = mapArea.anchorMin;
-        fullMapAnchorMax = mapArea.anchorMax;
-        fullMapPivot = mapArea.pivot;
-        fullMapPosition = mapArea.anchoredPosition;
-        fullMapSize = mapArea.sizeDelta;
+        // Expanded map fills nearly the whole screen, leaving a small safe margin.
+        fullMapAnchorMin = Vector2.zero;
+        fullMapAnchorMax = Vector2.one;
+        fullMapPivot = new Vector2(0.5f, 0.5f);
+        fullMapPosition = Vector2.zero;
+        fullMapSize = new Vector2(-48f, -48f);
     }
 
     private void AddMapFrameOutline()
