@@ -94,7 +94,7 @@ namespace Project.DollCreatorStandalone
         public DollCreatorInventoryCategory category;
         public Sprite preview;
         public GameObject prefab;
-        [Tooltip("Automatic : remappe si tous les bones correspondent au rig Doll, sinon attache le prefab à un bone. Attach To Bone : conserve le rig propre. Remap To Doll Rig : relie directement le SkinnedMeshRenderer aux bones Doll. Follow Doll + Secondary Bones : synchronise les bones Doll du rig de l'asset et conserve ses bones supplémentaires pour la physique/jiggle.")]
+        [Tooltip("Automatic : mesh statique attaché à un os ; mesh skinné : conserve son squelette et synchronise ses bones correspondants avec Doll, puis tente un remap direct en secours. Attach To Bone : conserve le rig propre. Remap To Doll Rig : relie directement le SkinnedMeshRenderer aux bones Doll. Follow Doll + Secondary Bones : synchronise les bones Doll du rig de l'asset et conserve ses bones supplémentaires pour la physique/jiggle.")]
         public DollCreatorRigBindingMode rigBindingMode = DollCreatorRigBindingMode.Automatic;
         [Tooltip("Os d'attache propre à cet asset. Vide = os d'attache statique par défaut du Doll Creator (root). Pour un accessoire, indique par exemple l'os de tête ou de main.")]
         public string attachBoneName;
@@ -351,6 +351,14 @@ namespace Project.DollCreatorStandalone
             if (uiTheme == null) uiTheme = FindFirstObjectByType<DollCreatorUITheme>();
             if (uiTheme != null) uiTheme.ApplyThemeNow();
 
+            // The shared catalog is authoritative. Re-read it before equipping defaults so
+            // the Doll prefab also works when the scene-level library helper is absent.
+            if ((inventoryItems == null || inventoryItems.Count == 0) && assetCatalog != null)
+            {
+                inventoryItems = assetCatalog.BuildInventoryItems();
+                EnsureInventoryProfiles();
+            }
+
             if (isGameplayCharacter)
             {
                 LoadActiveAppearance();
@@ -369,6 +377,11 @@ namespace Project.DollCreatorStandalone
                 UpdateCameraFocusForTab(activeTab);
                 lastAppearanceDraftFingerprint = BuildAppearanceDraftFingerprint();
             }
+
+            if (activeTab == DollCreatorMainTab.Hairstyle ||
+                activeTab == DollCreatorMainTab.ClothingAccessories ||
+                (activeTab == DollCreatorMainTab.Eyes && eyelashesSubTabActive))
+                RebuildInventoryGrid();
         }
 
         private void MigrateLegacyMorphSliderRows()
@@ -1802,44 +1815,32 @@ namespace Project.DollCreatorStandalone
             DollCreatorRigBindingMode mode = item.rigBindingMode;
             if (mode == DollCreatorRigBindingMode.Automatic)
             {
-                // Automatic binding supports three asset shapes:
-                // 1) rigid/static assets -> Attach To Bone;
-                // 2) ordinary skinned meshes whose bones all exist on Doll -> direct remap;
-                // 3) duplicated Doll rigs with asset-only secondary branches -> hybrid follower.
-                // Prefer hybrid whenever EZSoftBone is present, so its serialized Root Bones keep
-                // pointing to the asset-owned hierarchy instead of an abandoned duplicate rig.
+                // Rigid meshes attach to one Doll bone. Skinned assets first try the hybrid
+                // path: it preserves their own bindposes and extra twist/jiggle bones while
+                // synchronizing matching base bones with the Doll. Direct remapping is only a
+                // fallback for assets that cannot provide a self-contained rig hierarchy.
                 if (skinned.Length == 0)
                 {
                     mode = DollCreatorRigBindingMode.AttachToBone;
                 }
                 else
                 {
-                    bool hasEZSoftBone = DollCreatorEZSoftBoneAdapter.HasEZSoftBone(instance);
-                    string compatibilityMessage;
-                    bool canDirectRemap = CanRemapToDollRig(item.prefab, out compatibilityMessage);
-                    if (hasEZSoftBone)
+                    List<KeyValuePair<Transform, Transform>> autoBindings;
+                    int autoSecondaryCount;
+                    string hybridReason;
+                    bool canFollow = TryBuildHybridRigBoneBindings(instance, skinned,
+                        out autoBindings, out autoSecondaryCount, out hybridReason);
+
+                    if (canFollow)
                     {
-                        List<KeyValuePair<Transform, Transform>> autoBindings;
-                        int autoSecondaryCount;
-                        string hybridReason;
-                        if (TryBuildHybridRigBoneBindings(instance, skinned, out autoBindings,
-                            out autoSecondaryCount, out hybridReason))
-                            mode = DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones;
-                        else
-                            mode = canDirectRemap ? DollCreatorRigBindingMode.RemapToDollRig : DollCreatorRigBindingMode.AttachToBone;
-                    }
-                    else if (canDirectRemap)
-                    {
-                        mode = DollCreatorRigBindingMode.RemapToDollRig;
+                        mode = DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones;
                     }
                     else
                     {
-                        List<KeyValuePair<Transform, Transform>> autoBindings;
-                        int autoSecondaryCount;
-                        string hybridReason;
-                        mode = TryBuildHybridRigBoneBindings(instance, skinned, out autoBindings,
-                            out autoSecondaryCount, out hybridReason)
-                            ? DollCreatorRigBindingMode.FollowDollRigWithSecondaryBones
+                        string compatibilityMessage;
+                        bool canDirectRemap = CanRemapToDollRig(item.prefab, out compatibilityMessage);
+                        mode = canDirectRemap
+                            ? DollCreatorRigBindingMode.RemapToDollRig
                             : DollCreatorRigBindingMode.AttachToBone;
                     }
                 }
@@ -1983,17 +1984,27 @@ namespace Project.DollCreatorStandalone
             foreach (Transform source in allSourceCandidates)
             {
                 if (source == null) continue;
-                if (ambiguousBones.Contains(source.name))
+                if (IsAmbiguousDollBoneName(source.name))
                 {
                     if (sourceBones.Contains(source))
                     {
-                        error = "Le nom '" + source.name + "' existe plusieurs fois dans le rig Doll. Ce bone ne peut pas être lié sans ambiguïté.";
+                        error = "Le bone '" + source.name + "' correspond à un nom ambigu dans le rig Doll. Ce bone ne peut pas être lié sans ambiguïté.";
                         return false;
                     }
                     continue;
                 }
                 Transform target = FindUniqueBone(source.name);
-                if (target != null) map[source] = target;
+                if (target != null)
+                {
+                    map[source] = target;
+                }
+                else if (sourceBones.Contains(source) &&
+                         !string.Equals(GetCanonicalBoneName(source.name), source.name, StringComparison.Ordinal))
+                {
+                    error = "L'ancien bone '" + source.name + "' n'a pas d'équivalent unique dans le rig Doll actuel ('" +
+                        GetCanonicalBoneName(source.name) + "').";
+                    return false;
+                }
             }
 
             foreach (Transform sourceBone in sourceBones)
@@ -2687,9 +2698,118 @@ namespace Project.DollCreatorStandalone
         {
             if (string.IsNullOrWhiteSpace(boneName) || dollRoot == null) return null;
             if (uniqueBones.Count == 0 && ambiguousBones.Count == 0) RebuildBoneLookup();
-            if (ambiguousBones.Contains(boneName)) return null;
+
+            string requestedName = boneName.Trim();
+            if (ambiguousBones.Contains(requestedName)) return null;
             Transform result;
-            return uniqueBones.TryGetValue(boneName, out result) ? result : null;
+            if (uniqueBones.TryGetValue(requestedName, out result)) return result;
+
+            string canonicalName = GetCanonicalBoneName(requestedName);
+            if (string.Equals(canonicalName, requestedName, StringComparison.Ordinal) ||
+                ambiguousBones.Contains(canonicalName))
+                return null;
+
+            return uniqueBones.TryGetValue(canonicalName, out result) ? result : null;
+        }
+
+        private static string GetCanonicalBoneName(string boneName)
+        {
+            if (string.IsNullOrWhiteSpace(boneName)) return boneName;
+
+            switch (boneName.Trim())
+            {
+                case "root.x": return "root";
+                case "pelvis.x": return "pelvis";
+                case "spine_01.x": return "spine_01";
+                case "spine_02.x": return "spine_02";
+                case "neck.x": return "neck";
+                case "head.x": return "head";
+
+                case "thigh_stretch.l": return "thigh_l";
+                case "thigh_stretch.r": return "thigh_r";
+                case "leg_stretch.l": return "calf_l";
+                case "leg_stretch.r": return "calf_r";
+                case "foot.l":
+                case "foot_l": return "feet_l";
+                case "foot.r":
+                case "foot_r": return "feet_r";
+                case "toes_01.l":
+                case "toe_l": return "feet_l_end";
+                case "toes_01.r":
+                case "toe_r": return "feet_r_end";
+
+                case "shoulder.l":
+                case "shoulder_l": return "clavicle_l";
+                case "shoulder.r":
+                case "shoulder_r": return "clavicle_r";
+                case "arm_stretch.l": return "upperarm_l";
+                case "arm_stretch.r": return "upperarm_r";
+                case "forearm_stretch.l":
+                case "forearm_l": return "lowerarm_l";
+                case "forearm_stretch.r":
+                case "forearm_r": return "lowerarm_r";
+                case "hand.l": return "hand_l";
+                case "hand.r": return "hand_r";
+
+                // Facial names retained by older Auto-Rig Pro clothing/eyelash assets.
+                case "c_eye.l":
+                case "c_eye_offset.l": return "eye_l";
+                case "c_eye.r":
+                case "c_eye_offset.r": return "eye_r";
+                case "eyelid_top.l": return "eyelid_upper_l";
+                case "eyelid_top.r": return "eyelid_upper_r";
+                case "eyelid_bot.l": return "eyelid_lower_l";
+                case "eyelid_bot.r": return "eyelid_lower_r";
+                case "c_eyebrow_01.l":
+                case "c_eyebrow_full.l": return "eyebrow_l";
+                case "c_eyebrow_01.r":
+                case "c_eyebrow_full.r": return "eyebrow_r";
+                case "c_ear_01.l": return "ear_l";
+                case "c_ear_01.r": return "ear_r";
+                case "c_cheek.l": return "cheek_l";
+                case "c_cheek.r": return "cheek_r";
+                case "c_jawbone.x": return "chin";
+                case "c_nose.x": return "nose";
+                case "c_nose_tip.x": return "nose_tip";
+
+                case "c_thumb1.l": return "thumb1_l";
+                case "c_thumb1.r": return "thumb1_r";
+                case "c_thumb2.l": return "thumb2_l";
+                case "c_thumb2.r": return "thumb2_r";
+                case "c_index1.l": return "index1_l";
+                case "c_index1.r": return "index1_r";
+                case "c_index2.l": return "index2_l";
+                case "c_index2.r": return "index2_r";
+                case "c_index3.l": return "index3_l";
+                case "c_index3.r": return "index3_r";
+                case "c_middle1.l": return "middle1_l";
+                case "c_middle1.r": return "middle1_r";
+                case "c_middle2.l": return "middle2_l";
+                case "c_middle2.r": return "middle2_r";
+                case "c_middle3.l": return "middle3_l";
+                case "c_middle3.r": return "middle3_r";
+                case "c_ring1.l": return "ring1_l";
+                case "c_ring1.r": return "ring1_r";
+                case "c_ring2.l": return "ring2_l";
+                case "c_ring2.r": return "ring2_r";
+                case "c_ring3.l": return "ring3_l";
+                case "c_ring3.r": return "ring3_r";
+                case "c_pinky1.l": return "pinky1_l";
+                case "c_pinky1.r": return "pinky1_r";
+                case "c_pinky2.l": return "pinky2_l";
+                case "c_pinky2.r": return "pinky2_r";
+                case "c_pinky3.l": return "pinky3_l";
+                case "c_pinky3.r": return "pinky3_r";
+
+                default: return boneName.Trim();
+            }
+        }
+
+        private bool IsAmbiguousDollBoneName(string boneName)
+        {
+            if (string.IsNullOrWhiteSpace(boneName)) return false;
+            return ambiguousBones.Contains(boneName.Trim()) ||
+                   ambiguousBones.Contains(GetCanonicalBoneName(boneName));
         }
 
         private void RebuildBoneLookup()
@@ -2752,6 +2872,9 @@ namespace Project.DollCreatorStandalone
             report.AppendLine("Preview Camera: " + (previewCamera != null ? "assigned" : "MISSING"));
             report.AppendLine("UI Theme Settings: " + (uiTheme != null ? "assigned" : "MISSING — add DollCreatorUITheme to DollCreator_UI_Settings"));
             report.AppendLine("Physics collider registry: " + (physicsRig != null ? (physicsRig.ColliderCount + " exposed collider(s)") : "not assigned (optional)"));
+            report.AppendLine("Asset catalog: " + (assetCatalog != null
+                ? "assigned (" + (assetCatalog.itemPrefabs != null ? assetCatalog.itemPrefabs.Count : 0) + " prefab(s))"
+                : "MISSING"));
             report.AppendLine("Inventory entries: " + (inventoryItems != null ? inventoryItems.Count : 0));
             if (physicsRig != null)
             {
@@ -2759,21 +2882,6 @@ namespace Project.DollCreatorStandalone
                 report.AppendLine(physicsRig.GetValidationReport());
             }
             report.AppendLine();
-
-            Dictionary<string, int> dollBoneNameCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            if (dollRoot != null)
-            {
-                Transform[] dollTransforms = dollRoot.GetComponentsInChildren<Transform>(true);
-                for (int i = 0; i < dollTransforms.Length; i++)
-                {
-                    if (dollTransforms[i] == null || IsInsideEquippedAsset(dollTransforms[i])) continue;
-                    string boneName = dollTransforms[i].name;
-                    if (string.IsNullOrEmpty(boneName)) continue;
-                    int count;
-                    dollBoneNameCounts.TryGetValue(boneName, out count);
-                    dollBoneNameCounts[boneName] = count + 1;
-                }
-            }
 
             if (inventoryItems == null || inventoryItems.Count == 0)
                 report.AppendLine("[INFO] La bibliothèque est vide. Les assets sont à ajouter manuellement dans l'Inspector.");
@@ -2824,6 +2932,17 @@ namespace Project.DollCreatorStandalone
                                        item.category == DollCreatorInventoryCategory.Bottom || item.category == DollCreatorInventoryCategory.Shoes;
                         if (garment && !hasSkinned)
                             report.AppendLine("[WARN] " + itemName + " : aucun SkinnedMeshRenderer. Un vêtement statique ne suivra pas la morphologie Doll.");
+
+                        if (!hasSkinned)
+                        {
+                            string attachName = !string.IsNullOrWhiteSpace(item.attachBoneName)
+                                ? item.attachBoneName.Trim()
+                                : defaultStaticAttachBoneName;
+                            Transform attachBone = FindUniqueBone(attachName);
+                            report.AppendLine((attachBone != null ? "[OK] " : "[ERROR] ") + itemName +
+                                " : mesh statique, attache sur '" + attachName + "'" +
+                                (attachBone != null ? "." : " introuvable ou ambigu."));
+                        }
                         // Automatic mode prefers the hybrid copy when EZSoftBone is present,
                         // preserving the exact transforms serialized in its Root Bones list.
                         string autoRemapReason = "remappage automatique non évalué";
@@ -2867,15 +2986,19 @@ namespace Project.DollCreatorStandalone
                                 for (int b = 0; b < sourceBones.Length; b++)
                                 {
                                     if (sourceBones[b] == null) continue;
-                                    int matchCount;
-                                    if (!dollBoneNameCounts.TryGetValue(sourceBones[b].name, out matchCount)) missingBones.Add(sourceBones[b].name);
-                                    else if (matchCount > 1) ambiguousNames.Add(sourceBones[b].name);
+                                    if (FindUniqueBone(sourceBones[b].name) == null)
+                                    {
+                                        if (IsAmbiguousDollBoneName(sourceBones[b].name)) ambiguousNames.Add(sourceBones[b].name);
+                                        else missingBones.Add(sourceBones[b].name);
+                                    }
                                 }
                                 if (skinnedRenderer.rootBone != null)
                                 {
-                                    int rootMatches;
-                                    if (!dollBoneNameCounts.TryGetValue(skinnedRenderer.rootBone.name, out rootMatches)) missingBones.Add(skinnedRenderer.rootBone.name);
-                                    else if (rootMatches > 1) ambiguousNames.Add(skinnedRenderer.rootBone.name);
+                                    if (FindUniqueBone(skinnedRenderer.rootBone.name) == null)
+                                    {
+                                        if (IsAmbiguousDollBoneName(skinnedRenderer.rootBone.name)) ambiguousNames.Add(skinnedRenderer.rootBone.name);
+                                        else missingBones.Add(skinnedRenderer.rootBone.name);
+                                    }
                                 }
                             }
                             if (missingBones.Count > 0) report.AppendLine("[ERROR] " + itemName + " : bones absents du rig Doll : " + string.Join(", ", new List<string>(missingBones).ToArray()));
@@ -2897,13 +3020,13 @@ namespace Project.DollCreatorStandalone
                             string targetBone = !string.IsNullOrWhiteSpace(item.attachBoneName) ? item.attachBoneName.Trim() : defaultStaticAttachBoneName;
                             if (!string.IsNullOrWhiteSpace(targetBone))
                             {
-                                int attachMatches;
-                                if (!dollBoneNameCounts.TryGetValue(targetBone, out attachMatches))
-                                    report.AppendLine("[ERROR] " + itemName + " : os d'attache absent du rig Doll : " + targetBone);
-                                else if (attachMatches > 1)
+                                Transform resolvedAttachBone = FindUniqueBone(targetBone);
+                                if (resolvedAttachBone == null && IsAmbiguousDollBoneName(targetBone))
                                     report.AppendLine("[WARN] " + itemName + " : nom d'os d'attache ambigu : " + targetBone);
+                                else if (resolvedAttachBone == null)
+                                    report.AppendLine("[ERROR] " + itemName + " : os d'attache absent du rig Doll : " + targetBone);
                                 else
-                                    report.AppendLine("[OK] " + itemName + " : attaché au bone Doll '" + targetBone + "'.");
+                                    report.AppendLine("[OK] " + itemName + " : attaché au bone Doll '" + resolvedAttachBone.name + "'.");
                             }
                             else report.AppendLine("[WARN] " + itemName + " : aucun bone d'attache configuré ; l'asset restera sous Doll Root.");
                         }
