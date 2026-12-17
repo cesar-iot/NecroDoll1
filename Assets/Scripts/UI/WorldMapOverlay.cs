@@ -154,7 +154,7 @@ public class WorldMapOverlay : MonoBehaviour
         if (mapCanvas != null)
         {
             mapCanvas.overrideSorting = open || originalOverrideSorting;
-            mapCanvas.sortingOrder = open ? 1000 : originalSortingOrder;
+            mapCanvas.sortingOrder = open ? 30000 : originalSortingOrder;
         }
         if (mapPanelCanvasGroup != null)
         {
