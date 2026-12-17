@@ -194,6 +194,12 @@ public class WorldMapOverlay : MonoBehaviour
         fullMapBackdrop = backdropTransform.GetComponent<Image>();
         if (fullMapBackdrop != null)
         {
+            RectTransform backdropRect = fullMapBackdrop.rectTransform;
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.pivot = new Vector2(0.5f, 0.5f);
+            backdropRect.anchoredPosition = Vector2.zero;
+            backdropRect.sizeDelta = Vector2.zero;
             fullMapBackdropColor = UIThemeRuntime.WithAlpha(UIThemeRuntime.InkBackdrop, fullMapBackdrop.color.a);
             fullMapBackdrop.raycastTarget = false;
             fullMapBackdrop.gameObject.SetActive(false);
