@@ -647,7 +647,11 @@ namespace Project.DollCreatorStandalone
                 }
             }
 
-            if (enforceFaceLandmarkOrder) ApplyFaceConstraints(desiredPositions);
+            if (enforceFaceLandmarkOrder)
+            {
+                ClampEyeLandmarkOffsets(desiredPositions);
+                ApplyFaceConstraints(desiredPositions);
+            }
 
             foreach (KeyValuePair<Transform, Vector3> pair in desiredPositions)
                 if (pair.Key != null && IsFinite(pair.Value)) pair.Key.localPosition = pair.Value;
@@ -732,6 +736,31 @@ namespace Project.DollCreatorStandalone
             if (target == null || endpoint == null || string.IsNullOrWhiteSpace(target.segmentBoneName)) return false;
             Transform uniqueSegment = FindUniqueBoneInternal(target.segmentBoneName);
             return uniqueSegment != null && endpoint.parent == uniqueSegment;
+        }
+
+        private void ClampEyeLandmarkOffsets(Dictionary<Transform, Vector3> desiredPositions)
+        {
+            const float maximumLocalOffset = 0.00005f;
+            foreach (KeyValuePair<Transform, DollFaceRegion> pair in faceRegionByTransform)
+            {
+                if (pair.Key == null ||
+                    (pair.Value != DollFaceRegion.Eyes &&
+                     pair.Value != DollFaceRegion.UpperEyelids &&
+                     pair.Value != DollFaceRegion.LowerEyelids))
+                    continue;
+
+                Vector3 neutral;
+                Vector3 desired;
+                if (!neutralPositions.TryGetValue(pair.Key, out neutral) ||
+                    !desiredPositions.TryGetValue(pair.Key, out desired))
+                    continue;
+
+                Vector3 offset = desired - neutral;
+                if (!IsFinite(offset) || offset.sqrMagnitude <= maximumLocalOffset * maximumLocalOffset)
+                    continue;
+
+                desiredPositions[pair.Key] = neutral + Vector3.ClampMagnitude(offset, maximumLocalOffset);
+            }
         }
 
         private void ApplyFaceConstraints(Dictionary<Transform, Vector3> desiredPositions)
