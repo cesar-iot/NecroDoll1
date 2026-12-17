@@ -575,6 +575,25 @@ public class WaveManager : MonoBehaviour
         return living;
     }
 
+    private bool AreAllLivingEnemiesRetreating(out int livingEnemies)
+    {
+        livingEnemies = 0;
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+
+        foreach (EnemyHealth enemy in enemies)
+        {
+            if (enemy == null || enemy.IsDead() || !enemy.HasWaveSpawnContext() ||
+                enemy.GetSpawnWaveNumber() != currentWave)
+                continue;
+
+            livingEnemies++;
+            if (!enemy.IsRetreatingToSpawn())
+                return false;
+        }
+
+        return livingEnemies > 0;
+    }
+
     private void CompleteWave()
     {
         if (!waveInProgress) return;
