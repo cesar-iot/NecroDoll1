@@ -618,7 +618,7 @@ public class CathedralCore : MonoBehaviour
         data.coreDestroyed = destroyed;
 
         List<CorruptibleBodySaveState> bodies = new List<CorruptibleBodySaveState>();
-        CorruptibleObject[] existingBodies = FindObjectsByType<CorruptibleObject>(FindObjectsSortMode.None);
+        CorruptibleObject[] existingBodies = FindObjectsByType<CorruptibleObject>();
         foreach (CorruptibleObject body in existingBodies)
         {
             if (body == null || body.IsCorrupted()) continue;
@@ -645,7 +645,7 @@ public class CathedralCore : MonoBehaviour
 
         if (data != null && data.hasCorruptibleObjectSnapshot && GetAnyCorruptiblePrefab() != null)
         {
-            CorruptibleObject[] existing = FindObjectsByType<CorruptibleObject>(FindObjectsSortMode.None);
+            CorruptibleObject[] existing = FindObjectsByType<CorruptibleObject>();
             foreach (CorruptibleObject body in existing)
             {
                 if (body != null && !body.IsCorrupted())
