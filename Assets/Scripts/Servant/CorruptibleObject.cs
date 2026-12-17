@@ -180,7 +180,7 @@ public class CorruptibleObject : MonoBehaviour
 
     private CorruptibleObject FindNearestBodyInRange(Vector3 origin)
     {
-        CorruptibleObject[] bodies = FindObjectsByType<CorruptibleObject>(FindObjectsSortMode.None);
+        CorruptibleObject[] bodies = FindObjectsByType<CorruptibleObject>();
         CorruptibleObject nearest = null;
         float nearestDistance = float.PositiveInfinity;
         foreach (CorruptibleObject body in bodies)
