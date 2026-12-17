@@ -118,6 +118,11 @@ namespace Project.DollCreatorStandalone
         [NonSerialized] private Transform rootMotionBone;
         [NonSerialized] private Transform leftFootAnchor;
         [NonSerialized] private Transform rightFootAnchor;
+        [NonSerialized] private Transform headAnchor;
+        [NonSerialized] private float neutralRigHeight;
+        [NonSerialized] private float baseCharacterControllerHeight;
+        [NonSerialized] private Vector3 baseCharacterControllerCenter;
+        [NonSerialized] private bool hasCharacterControllerBaseline;
         [NonSerialized] private Vector3 neutralLeftFootWorldPosition;
         [NonSerialized] private Vector3 neutralRightFootWorldPosition;
         [NonSerialized] private bool hasFootReference;
@@ -132,7 +137,7 @@ namespace Project.DollCreatorStandalone
             dollRoot = transform;
         }
 
-        private const int CurrentRigProfileVersion = 9;
+        private const int CurrentRigProfileVersion = 10;
 
         private void Awake()
         {
@@ -352,6 +357,8 @@ namespace Project.DollCreatorStandalone
             rootMotionBone = null;
             leftFootAnchor = null;
             rightFootAnchor = null;
+            headAnchor = null;
+            neutralRigHeight = 0f;
             neutralLeftFootWorldPosition = Vector3.zero;
             neutralRightFootWorldPosition = Vector3.zero;
             hasFootReference = false;
@@ -418,7 +425,9 @@ namespace Project.DollCreatorStandalone
                 if (!neutralScales.ContainsKey(rootMotionBone)) neutralScales.Add(rootMotionBone, rootMotionBone.localScale);
             }
 
-            // Capture both foot joints in their authored neutral world positions.
+            // Capture the head and both feet in the neutral pose. Their vertical span
+            // is used to keep the gameplay CharacterController aligned with leg-length morphs.
+            headAnchor = FindUniqueBoneInternal(faceRootBoneName);
             leftFootAnchor = FindUniqueBoneInternal(leftFootBoneName);
             rightFootAnchor = FindUniqueBoneInternal(rightFootBoneName);
             if (leftFootAnchor != null)
@@ -433,6 +442,13 @@ namespace Project.DollCreatorStandalone
             }
 
             bool feetValid = leftFootAnchor != null && rightFootAnchor != null && leftFootAnchor != rightFootAnchor;
+            if (headAnchor != null && feetValid)
+            {
+                float headY = root.InverseTransformPoint(headAnchor.position).y;
+                float feetY = (root.InverseTransformPoint(leftFootAnchor.position).y +
+                               root.InverseTransformPoint(rightFootAnchor.position).y) * 0.5f;
+                neutralRigHeight = headY - feetY;
+            }
             if (keepFeetAtReferenceHeight && rootMotionBone != null && feetValid && IsFinite(leftFootAnchor.position) && IsFinite(rightFootAnchor.position))
             {
                 neutralLeftFootWorldPosition = leftFootAnchor.position;
@@ -659,10 +675,7 @@ namespace Project.DollCreatorStandalone
             }
 
             if (enforceFaceLandmarkOrder)
-            {
-                ClampEyeLandmarkOffsets(desiredPositions);
                 ApplyFaceConstraints(desiredPositions);
-            }
 
             foreach (KeyValuePair<Transform, Vector3> pair in desiredPositions)
                 if (pair.Key != null && IsFinite(pair.Value)) pair.Key.localPosition = pair.Value;
@@ -681,6 +694,43 @@ namespace Project.DollCreatorStandalone
                 if (pair.Key != null && IsFinite(pair.Value)) pair.Key.localScale = pair.Value;
 
             ApplyLegLengthHeightCompensation(leftFootBaseline, rightFootBaseline);
+            SyncCharacterControllerHeight();
+        }
+
+        private void SyncCharacterControllerHeight()
+        {
+            if (!Application.isPlaying || neutralRigHeight <= 0.000001f ||
+                headAnchor == null || leftFootAnchor == null || rightFootAnchor == null) return;
+
+            Transform root = DollRoot;
+            if (root == null) return;
+            CharacterController controller = root.GetComponent<CharacterController>();
+            if (controller == null) controller = root.GetComponentInParent<CharacterController>();
+            if (controller == null) controller = root.GetComponentInChildren<CharacterController>(true);
+            if (controller == null) return;
+
+            if (!hasCharacterControllerBaseline)
+            {
+                baseCharacterControllerHeight = controller.height;
+                baseCharacterControllerCenter = controller.center;
+                hasCharacterControllerBaseline = true;
+            }
+
+            float headY = root.InverseTransformPoint(headAnchor.position).y;
+            float feetY = (root.InverseTransformPoint(leftFootAnchor.position).y +
+                           root.InverseTransformPoint(rightFootAnchor.position).y) * 0.5f;
+            float currentRigHeight = headY - feetY;
+            if (!IsFinite(currentRigHeight) || currentRigHeight <= 0.000001f) return;
+
+            float ratio = currentRigHeight / neutralRigHeight;
+            float newHeight = Mathf.Max(controller.radius * 2f, baseCharacterControllerHeight * ratio);
+            controller.height = newHeight;
+
+            // Preserve the original capsule bottom so changing character height does not
+            // make the feet sink or float relative to the floor.
+            Vector3 center = baseCharacterControllerCenter;
+            center.y += (newHeight - baseCharacterControllerHeight) * 0.5f;
+            controller.center = center;
         }
 
         // Morph controls are centered: 50 is always the imported neutral pose, while
@@ -749,43 +799,10 @@ namespace Project.DollCreatorStandalone
             return uniqueSegment != null && endpoint.parent == uniqueSegment;
         }
 
-        private void ClampEyeLandmarkOffsets(Dictionary<Transform, Vector3> desiredPositions)
-        {
-            const float maximumLocalOffset = 0.00005f;
-            foreach (KeyValuePair<Transform, DollFaceRegion> pair in faceRegionByTransform)
-            {
-                if (pair.Key == null ||
-                    (pair.Value != DollFaceRegion.Eyes &&
-                     pair.Value != DollFaceRegion.UpperEyelids &&
-                     pair.Value != DollFaceRegion.LowerEyelids))
-                    continue;
-
-                Vector3 neutral;
-                Vector3 desired;
-                if (!neutralPositions.TryGetValue(pair.Key, out neutral) ||
-                    !desiredPositions.TryGetValue(pair.Key, out desired))
-                    continue;
-
-                Vector3 offset = desired - neutral;
-                if (!IsFinite(offset) || offset.sqrMagnitude <= maximumLocalOffset * maximumLocalOffset)
-                    continue;
-
-                desiredPositions[pair.Key] = neutral + Vector3.ClampMagnitude(offset, maximumLocalOffset);
-            }
-        }
-
         private void ApplyFaceConstraints(Dictionary<Transform, Vector3> desiredPositions)
         {
             Transform faceRoot = FindUniqueBoneInternal(faceRootBoneName);
             if (faceRoot == null) return;
-
-            // Eye sliders combine spacing, height, depth and eyelid movement. Clamp their
-            // cumulative result around the imported neutral landmarks, not around the slider
-            // value alone, so several controls cannot pull the eyes out of the face.
-            Vector3 eyeBounds = new Vector3(0.000025f, 0.00002f, 0.00002f);
-            ClampFaceLandmarkRegion(DollFaceRegion.Eyes, faceRoot, eyeBounds, desiredPositions);
-            ClampFaceLandmarkRegion(DollFaceRegion.UpperEyelids, faceRoot, eyeBounds, desiredPositions);
-            ClampFaceLandmarkRegion(DollFaceRegion.LowerEyelids, faceRoot, eyeBounds, desiredPositions);
 
             Transform upperLidLeft = FindUniqueBoneInternal("eyelid_upper_l");
             Transform upperLidRight = FindUniqueBoneInternal("eyelid_upper_r");
@@ -1041,49 +1058,49 @@ namespace Project.DollCreatorStandalone
 
             // Facial deform targets expected by the agreed Doll naming scheme.
             AddParameter(list, "face.eyeSpacing", "Écartement des yeux", "Yeux",
-                FaceTarget("eye_l", "head", new Vector3(-0.000025f, 0f, 0f), new Vector3(0.000025f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_r", "head", new Vector3(0.000025f, 0f, 0f), new Vector3(-0.000025f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_in_l", "head", new Vector3(-0.000025f, 0f, 0f), new Vector3(0.000025f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_out_l", "head", new Vector3(-0.000025f, 0f, 0f), new Vector3(0.000025f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_in_r", "head", new Vector3(0.000025f, 0f, 0f), new Vector3(-0.000025f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_out_r", "head", new Vector3(0.000025f, 0f, 0f), new Vector3(-0.000025f, 0f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eyelid_upper_l", "head", new Vector3(-0.000025f, 0f, 0f), new Vector3(0.000025f, 0f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_lower_l", "head", new Vector3(-0.000025f, 0f, 0f), new Vector3(0.000025f, 0f, 0f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_upper_r", "head", new Vector3(0.000025f, 0f, 0f), new Vector3(-0.000025f, 0f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_lower_r", "head", new Vector3(0.000025f, 0f, 0f), new Vector3(-0.000025f, 0f, 0f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eye_l", "head", new Vector3(-0.00010f, 0f, 0f), new Vector3(0.00010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_r", "head", new Vector3(0.00010f, 0f, 0f), new Vector3(-0.00010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_l", "head", new Vector3(-0.00010f, 0f, 0f), new Vector3(0.00010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_l", "head", new Vector3(-0.00010f, 0f, 0f), new Vector3(0.00010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_r", "head", new Vector3(0.00010f, 0f, 0f), new Vector3(-0.00010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_r", "head", new Vector3(0.00010f, 0f, 0f), new Vector3(-0.00010f, 0f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eyelid_upper_l", "head", new Vector3(-0.00010f, 0f, 0f), new Vector3(0.00010f, 0f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_l", "head", new Vector3(-0.00010f, 0f, 0f), new Vector3(0.00010f, 0f, 0f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0.00010f, 0f, 0f), new Vector3(-0.00010f, 0f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0.00010f, 0f, 0f), new Vector3(-0.00010f, 0f, 0f), DollFaceRegion.LowerEyelids));
             AddParameter(list, "face.eyeHeight", "Hauteur des yeux", "Yeux",
-                FaceTarget("eye_l", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_r", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_in_l", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_out_l", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_in_r", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_out_r", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.Eyes),
-                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, -0.00002f, 0f), new Vector3(0f, 0.00002f, 0f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eye_l", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_r", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_l", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_l", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_r", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_r", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.Eyes),
+                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, -0.00006f, 0f), new Vector3(0f, 0.00006f, 0f), DollFaceRegion.LowerEyelids));
             AddParameter(list, "face.eyeDepth", "Profondeur des yeux", "Yeux",
-                FaceTarget("eye_l", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.Eyes),
-                FaceTarget("eye_r", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_in_l", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_out_l", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_in_r", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.Eyes),
-                FaceTarget("eye_corner_out_r", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.Eyes),
-                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, 0f, -0.00002f), new Vector3(0f, 0f, 0.00002f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eye_l", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_r", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_l", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_l", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_in_r", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.Eyes),
+                FaceTarget("eye_corner_out_r", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.Eyes),
+                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, 0f, -0.00006f), new Vector3(0f, 0f, 0.00006f), DollFaceRegion.LowerEyelids));
             // eye_l/r are direct deform targets in the agreed naming scheme.
             // Confirm their skin weights in the imported mesh before relying on these morphs.
             AddParameter(list, "face.eyeSize", "Taille des yeux", "Yeux",
-                FaceScaleTarget("eye_l", "head", new Vector3(0.95f, 0.95f, 0.95f), new Vector3(1.05f, 1.05f, 1.05f), DollFaceRegion.Eyes),
-                FaceScaleTarget("eye_r", "head", new Vector3(0.95f, 0.95f, 0.95f), new Vector3(1.05f, 1.05f, 1.05f), DollFaceRegion.Eyes));
+                FaceScaleTarget("eye_l", "head", new Vector3(0.90f, 0.90f, 0.90f), new Vector3(1.10f, 1.10f, 1.10f), DollFaceRegion.Eyes),
+                FaceScaleTarget("eye_r", "head", new Vector3(0.90f, 0.90f, 0.90f), new Vector3(1.10f, 1.10f, 1.10f), DollFaceRegion.Eyes));
             AddParameter(list, "eyes.upperEyelidHeight", "Hauteur des paupières supérieures", "Yeux",
-                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, -0.000012f, 0f), new Vector3(0f, 0.000012f, 0f), DollFaceRegion.UpperEyelids),
-                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, -0.000012f, 0f), new Vector3(0f, 0.000012f, 0f), DollFaceRegion.UpperEyelids));
+                FaceTarget("eyelid_upper_l", "head", new Vector3(0f, -0.00004f, 0f), new Vector3(0f, 0.00004f, 0f), DollFaceRegion.UpperEyelids),
+                FaceTarget("eyelid_upper_r", "head", new Vector3(0f, -0.00004f, 0f), new Vector3(0f, 0.00004f, 0f), DollFaceRegion.UpperEyelids));
             AddParameter(list, "eyes.lowerEyelidHeight", "Hauteur des paupières inférieures", "Yeux",
-                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, -0.00001f, 0f), new Vector3(0f, 0.00001f, 0f), DollFaceRegion.LowerEyelids),
-                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, -0.00001f, 0f), new Vector3(0f, 0.00001f, 0f), DollFaceRegion.LowerEyelids));
+                FaceTarget("eyelid_lower_l", "head", new Vector3(0f, -0.00004f, 0f), new Vector3(0f, 0.00004f, 0f), DollFaceRegion.LowerEyelids),
+                FaceTarget("eyelid_lower_r", "head", new Vector3(0f, -0.00004f, 0f), new Vector3(0f, 0.00004f, 0f), DollFaceRegion.LowerEyelids));
 
             AddParameter(list, "face.jawWidth", "Largeur de la mâchoire", "Visage",
                 FaceScaleTarget("jaw_l", "head", new Vector3(0.80f, 1f, 0.80f), new Vector3(1.20f, 1f, 1.20f), DollFaceRegion.Chin),
