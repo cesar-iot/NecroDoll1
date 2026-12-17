@@ -67,10 +67,10 @@ namespace Project.DollCreatorStandalone
         {
             "root",
             "pelvis", "spine_01", "spine_02", "neck", "head",
-            "clavicle_l", "shoulder_l", "upperarm_l", "forearm_l",
-            "clavicle_r", "shoulder_r", "upperarm_r", "forearm_r",
-            "thigh_l", "calf_l", "foot_l",
-            "thigh_r", "calf_r", "foot_r"
+            "clavicle_l", "upperarm_l", "lowerarm_l",
+            "clavicle_r", "upperarm_r", "lowerarm_r",
+            "thigh_l", "calf_l", "feet_l",
+            "thigh_r", "calf_r", "feet_r"
         };
 
         private sealed class WallSample
@@ -542,20 +542,18 @@ namespace Project.DollCreatorStandalone
                 case "spine_01": return "spine_02";
                 case "spine_02": return "neck";
                 case "neck": return "head";
-                case "clavicle_l": return "shoulder_l";
-                case "clavicle_r": return "shoulder_r";
-                case "shoulder_l": return "upperarm_l";
-                case "shoulder_r": return "upperarm_r";
-                case "upperarm_l": return "forearm_l";
-                case "upperarm_r": return "forearm_r";
-                case "forearm_l": return "hand_l";
-                case "forearm_r": return "hand_r";
+                case "clavicle_l": return "upperarm_l";
+                case "clavicle_r": return "upperarm_r";
+                case "upperarm_l": return "lowerarm_l";
+                case "upperarm_r": return "lowerarm_r";
+                case "lowerarm_l": return "hand_l";
+                case "lowerarm_r": return "hand_r";
                 case "thigh_l": return "calf_l";
                 case "thigh_r": return "calf_r";
-                case "calf_l": return "foot_l";
-                case "calf_r": return "foot_r";
-                case "foot_l": return "toe_l";
-                case "foot_r": return "toe_r";
+                case "calf_l": return "feet_l";
+                case "calf_r": return "feet_r";
+                case "feet_l": return "feet_l_end";
+                case "feet_r": return "feet_r_end";
                 default: return null;
             }
         }
@@ -569,8 +567,8 @@ namespace Project.DollCreatorStandalone
             if (boneName == "head") return 1.1f;
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 1.15f;
             if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 0.75f;
-            if (boneName.StartsWith("foot", StringComparison.OrdinalIgnoreCase)) return 0.25f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 0.65f;
+            if (boneName.StartsWith("feet", StringComparison.OrdinalIgnoreCase)) return 0.25f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("lowerarm", StringComparison.OrdinalIgnoreCase)) return 0.65f;
             if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("clavicle", StringComparison.OrdinalIgnoreCase)) return 0.25f;
             return 0.25f;
         }
@@ -580,8 +578,8 @@ namespace Project.DollCreatorStandalone
             if (boneName.StartsWith("spine", StringComparison.OrdinalIgnoreCase)) return 0.105f;
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 0.085f;
             if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 0.065f;
-            if (boneName.StartsWith("foot", StringComparison.OrdinalIgnoreCase)) return 0.065f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 0.06f;
+            if (boneName.StartsWith("feet", StringComparison.OrdinalIgnoreCase)) return 0.065f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("lowerarm", StringComparison.OrdinalIgnoreCase)) return 0.06f;
             if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("clavicle", StringComparison.OrdinalIgnoreCase)) return 0.065f;
             if (boneName == "neck") return 0.055f;
             return 0.08f;
@@ -591,7 +589,7 @@ namespace Project.DollCreatorStandalone
         {
             if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 68f;
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 52f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 58f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("lowerarm", StringComparison.OrdinalIgnoreCase)) return 58f;
             if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase)) return 36f;
             if (boneName == "head" || boneName == "neck") return 30f;
             return 24f;
@@ -601,7 +599,7 @@ namespace Project.DollCreatorStandalone
         {
             if (boneName.StartsWith("thigh", StringComparison.OrdinalIgnoreCase)) return 48f;
             if (boneName.StartsWith("leg", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("calf", StringComparison.OrdinalIgnoreCase)) return 42f;
-            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("forearm", StringComparison.OrdinalIgnoreCase)) return 58f;
+            if (boneName.StartsWith("arm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("upperarm", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("lowerarm", StringComparison.OrdinalIgnoreCase)) return 58f;
             if (boneName.StartsWith("shoulder", StringComparison.OrdinalIgnoreCase) || boneName.StartsWith("clavicle", StringComparison.OrdinalIgnoreCase)) return 38f;
             if (boneName == "head") return 32f;
             return 28f;
