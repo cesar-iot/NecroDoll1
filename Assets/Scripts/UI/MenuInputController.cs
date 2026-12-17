@@ -74,7 +74,7 @@ public class MenuInputController : MonoBehaviour
         try
         {
             Scene activeScene = SceneManager.GetActiveScene();
-            EventSystem[] systems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            EventSystem[] systems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
             EventSystem eventSystem = ChooseEventSystem(systems, activeScene);
 
             if (eventSystem == null)
