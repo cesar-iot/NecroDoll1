@@ -99,8 +99,8 @@ namespace Project.DollCreatorStandalone
         [Tooltip("Quand les jambes changent de longueur, root compense la hauteur du bassin/torse puis les chevilles sont verrouillées à leur hauteur monde de référence. L'échelle des pieds reste indépendante.")]
         [SerializeField] private bool keepFeetAtReferenceHeight = true;
         [SerializeField] private string rootMotionBoneName = "root";
-        [SerializeField] private string leftFootBoneName = "foot_l";
-        [SerializeField] private string rightFootBoneName = "foot_r";
+        [SerializeField] private string leftFootBoneName = "feet_l";
+        [SerializeField] private string rightFootBoneName = "feet_r";
 
         [Header("Rig parameters")]
         [SerializeField] private List<DollRigMorphParameter> parameters = new List<DollRigMorphParameter>();
@@ -151,8 +151,8 @@ namespace Project.DollCreatorStandalone
             if (string.IsNullOrWhiteSpace(saveFileName)) saveFileName = "doll_rig_appearance_v1.json";
             if (string.IsNullOrWhiteSpace(faceRootBoneName)) faceRootBoneName = "head";
             if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root";
-            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "foot_l";
-            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "foot_r";
+            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "feet_l";
+            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "feet_r";
             if (!IsFinite(faceLandmarkGap) || faceLandmarkGap < 0f) faceLandmarkGap = 0.004f;
 
             if (parameters == null) return;
@@ -225,8 +225,8 @@ namespace Project.DollCreatorStandalone
 
             faceRootBoneName = "head";
             rootMotionBoneName = "root";
-            leftFootBoneName = "foot_l";
-            rightFootBoneName = "foot_r";
+            leftFootBoneName = "feet_l";
+            rightFootBoneName = "feet_r";
             rigProfileVersion = CurrentRigProfileVersion;
             initialized = false;
             InitializeRig(forceRecapture: true);
@@ -284,8 +284,8 @@ namespace Project.DollCreatorStandalone
 
             Transform root = DollRoot;
             if (string.IsNullOrWhiteSpace(rootMotionBoneName)) rootMotionBoneName = "root";
-            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "foot_l";
-            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "foot_r";
+            if (string.IsNullOrWhiteSpace(leftFootBoneName)) leftFootBoneName = "feet_l";
+            if (string.IsNullOrWhiteSpace(rightFootBoneName)) rightFootBoneName = "feet_r";
             if (root == null)
             {
                 Debug.LogError("[Doll Creator] Doll Root est manquant.", this);
@@ -856,18 +856,18 @@ namespace Project.DollCreatorStandalone
                 SegmentLengthTarget("thigh_l", "calf_l", 0.88f, 1.12f),
                 SegmentLengthTarget("thigh_r", "calf_r", 0.88f, 1.12f));
             AddParameter(list, "body.calfLength", "Longueur des mollets", "Corps",
-                SegmentLengthTarget("calf_l", "foot_l", 0.88f, 1.12f),
-                SegmentLengthTarget("calf_r", "foot_r", 0.88f, 1.12f));
+                SegmentLengthTarget("calf_l", "feet_l", 0.88f, 1.12f),
+                SegmentLengthTarget("calf_r", "feet_r", 0.88f, 1.12f));
 
             // Lengthen each actual stretch bone along the axis indicated by its child
             // joint. This scales the forearm/upper-arm segment itself instead of pushing
             // the elbow or wrist joint by an arbitrary local-Y offset.
             AddParameter(list, "body.upperArmLength", "Longueur des bras", "Corps",
-                SegmentLengthTarget("upperarm_l", "forearm_l", 0.90f, 1.10f),
-                SegmentLengthTarget("upperarm_r", "forearm_r", 0.90f, 1.10f));
+                SegmentLengthTarget("upperarm_l", "lowerarm_l", 0.90f, 1.10f),
+                SegmentLengthTarget("upperarm_r", "lowerarm_r", 0.90f, 1.10f));
             AddParameter(list, "body.forearmLength", "Longueur des avant-bras", "Corps",
-                SegmentLengthTarget("forearm_l", "hand_l", 0.90f, 1.10f),
-                SegmentLengthTarget("forearm_r", "hand_r", 0.90f, 1.10f));
+                SegmentLengthTarget("lowerarm_l", "hand_l", 0.90f, 1.10f),
+                SegmentLengthTarget("lowerarm_r", "hand_r", 0.90f, 1.10f));
 
             AddParameter(list, "body.shoulderWidth", "Largeur des épaules", "Corps",
                 EndpointTarget("spine_02", "clavicle_l", new Vector3(-0.015f, 0f, 0f), new Vector3(0.015f, 0f, 0f)),
@@ -895,8 +895,8 @@ namespace Project.DollCreatorStandalone
                 ScaleTarget("upperarm_l", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)),
                 ScaleTarget("upperarm_r", new Vector3(0.76f, 1f, 0.76f), new Vector3(1.24f, 1f, 1.24f)));
             AddParameter(list, "body.forearmThickness", "Épaisseur des avant-bras", "Corps",
-                ScaleTarget("forearm_l", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)),
-                ScaleTarget("forearm_r", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)));
+                ScaleTarget("lowerarm_l", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)),
+                ScaleTarget("lowerarm_r", new Vector3(0.78f, 1f, 0.78f), new Vector3(1.22f, 1f, 1.22f)));
             AddParameter(list, "body.thighThickness", "Épaisseur des cuisses", "Corps",
                 ScaleTarget("thigh_l", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.30f, 1f, 1.30f)),
                 ScaleTarget("thigh_r", new Vector3(0.70f, 1f, 0.70f), new Vector3(1.30f, 1f, 1.30f)));
@@ -907,8 +907,8 @@ namespace Project.DollCreatorStandalone
                 ScaleTarget("hand_l", Vector3.one * 0.85f, Vector3.one * 1.15f),
                 ScaleTarget("hand_r", Vector3.one * 0.85f, Vector3.one * 1.15f));
             AddParameter(list, "body.footSize", "Taille des pieds", "Corps",
-                ScaleTarget("foot_l", Vector3.one * 0.85f, Vector3.one * 1.15f),
-                ScaleTarget("foot_r", Vector3.one * 0.85f, Vector3.one * 1.15f));
+                ScaleTarget("feet_l", Vector3.one * 0.85f, Vector3.one * 1.15f),
+                ScaleTarget("feet_r", Vector3.one * 0.85f, Vector3.one * 1.15f));
 
             // Torso-volume scaling sliders were intentionally removed. spine_01 and spine_02
             // are parent bones for the neck/head/shoulder chains, so scaling them also scales
