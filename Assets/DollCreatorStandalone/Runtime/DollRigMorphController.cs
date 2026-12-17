@@ -79,8 +79,8 @@ namespace Project.DollCreatorStandalone
     }
 
     /// <summary>
-    /// Standalone morphology tester for the new Doll character.
-    /// It is intentionally independent from the existing game and all gameplay systems.
+    /// Shared skeletal morph engine for the single Doll prefab in both Character Creator and gameplay.
+    /// DollCreatorManager owns the UI, wardrobe and appearance snapshots; this component applies rig changes.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DollRigMorphController : MonoBehaviour
@@ -105,7 +105,7 @@ namespace Project.DollCreatorStandalone
         [Header("Rig parameters")]
         [SerializeField] private List<DollRigMorphParameter> parameters = new List<DollRigMorphParameter>();
 
-        [Header("Standalone save")]
+        [Header("Optional legacy standalone save API")]
         [SerializeField] private string saveFolderName = "DollCreatorStandalone";
         [SerializeField] private string saveFileName = "doll_rig_appearance_v1.json";
 
@@ -983,10 +983,8 @@ namespace Project.DollCreatorStandalone
                 SegmentLengthTarget("calf_l", "feet_l", 0.78f, 1.28f),
                 SegmentLengthTarget("calf_r", "feet_r", 0.78f, 1.28f));
 
-            // Lengthen each actual stretch bone along the axis indicated by its child
-            // joint. This scales the forearm/upper-arm segment itself instead of pushing
-            // the elbow or wrist joint by an arbitrary local-Y offset.
-            // One control moves both arm segments together, from shoulder to wrist.
+            // Scale both upper-arm and forearm segments along their own local axes.
+            // One control moves the complete arm uniformly from shoulder to wrist.
             AddParameter(list, "body.armLength", "Longueur des bras", "Corps",
                 SegmentLengthTarget("upperarm_l", "lowerarm_l", 0.75f, 1.25f),
                 SegmentLengthTarget("upperarm_r", "lowerarm_r", 0.75f, 1.25f),
