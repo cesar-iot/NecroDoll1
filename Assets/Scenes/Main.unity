@@ -1426,6 +1426,10 @@ PrefabInstance:
       propertyPath: isGameplayCharacter
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 1180271328973822649, guid: 45fa0c236ff760d47bf278a3b5354598, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
